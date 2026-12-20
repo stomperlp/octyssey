@@ -1,0 +1,38 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://player/player.gd" id="1_player"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
+size = Vector2(22, 40)
+
+[node name="Player" type="CharacterBody2D"]
+script = ExtResource("1_player")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_body")
+
+[node name="Tentacle" type="Line2D" parent="."]
+width = 7.0
+default_color = Color(0.78, 0.25, 0.55, 1)
+begin_cap_mode = 2
+end_cap_mode = 2
+
+[node name="Visual" type="Node2D" parent="."]
+position = Vector2(0, 20)
+
+[node name="Body" type="Polygon2D" parent="Visual"]
+color = Color(0.93, 0.36, 0.66, 1)
+polygon = PackedVector2Array(-7, -40, 7, -40, 11, -35, 11, -8, 9, 0, 6, -5, 3, 0, 0, -5, -3, 0, -6, -5, -9, 0, -11, -8, -11, -35)
+
+[node name="Eye" type="Polygon2D" parent="Visual"]
+position = Vector2(5, -30)
+color = Color(0.1, 0.04, 0.1, 1)
+polygon = PackedVector2Array(-2, -3, 2, -3, 2, 3, -2, 3)
+
+[node name="Slash" type="Polygon2D" parent="."]
+color = Color(1, 1, 1, 0.75)
+
+[node name="Camera2D" type="Camera2D" parent="."]
+zoom = Vector2(1.25, 1.25)
+position_smoothing_enabled = true
+position_smoothing_speed = 7.0

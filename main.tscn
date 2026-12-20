@@ -1,0 +1,10 @@
+[gd_scene format=3 uid="uid://w4q4pl47fpfd"]
+
+[ext_resource type="Script" uid="uid://d3rmppgeukchd" path="res://world/level.gd" id="1_level"]
+[ext_resource type="Script" uid="uid://bdlu15pb3cjaq" path="res://ui/hud.gd" id="2_hud"]
+
+[node name="Level" type="Node2D" unique_id=1649372752]
+script = ExtResource("1_level")
+
+[node name="Hud" type="CanvasLayer" parent="." unique_id=715313745]
+script = ExtResource("2_hud")

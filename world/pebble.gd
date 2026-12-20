@@ -1,0 +1,128 @@
+class_name Pebble
+extends RigidBody2D
+## A small rock: rolls and bounces around, can be carried with the tentacle
+## (hold the tentacle key on it) and thrown with the throw key, or slashed to
+## knock it flying. A thrown or slashed pebble hurts enemies it hits.
+
+const RADIUS := 6.0
+const COLOR := Color(0.62, 0.6, 0.56)
+const MIN_HIT_SPEED := 220.0  # thrown pebbles only hurt while moving at least this fast
+
+@export var throw_damage := 2
+
+var hold_point := Vector2.ZERO
+var _held := false
+var _thrown := false
+var _carry_velocity := Vector2.ZERO
+var _flight_velocity := Vector2.ZERO  # velocity before this step's collisions, for the hit direction
+
+
+func _ready() -> void:
+	collision_layer = Player.LAYER_PROPS
+	collision_mask = Player.LAYER_WORLD | Player.LAYER_ONEWAY | Player.LAYER_SLICK
+	mass = 0.5
+	gravity_scale = 0.6  # it sinks gently in the water
+	linear_damp = 1.2
+	angular_damp = 2.0
+	var mat := PhysicsMaterial.new()
+	mat.bounce = 0.3
+	mat.friction = 0.8
+	physics_material_override = mat
+	contact_monitor = true
+	max_contacts_reported = 4
+	body_entered.connect(_on_body_entered)
+	freeze_mode = RigidBody2D.FREEZE_MODE_KINEMATIC
+
+	var shape := CollisionShape2D.new()
+	var circle := CircleShape2D.new()
+	circle.radius = RADIUS
+	shape.shape = circle
+	add_child(shape)
+	var vis := Polygon2D.new()
+	vis.color = COLOR
+	var points := PackedVector2Array()
+	for i in 7:  # slightly lumpy heptagon
+		var r := RADIUS * (0.85 + 0.15 * float(i % 2))
+		points.append(Vector2.from_angle(TAU * i / 7.0) * r)
+	vis.polygon = points
+	add_child(vis)
+
+
+func _physics_process(delta: float) -> void:
+	if _held:
+		# Carried by the tentacle: follow the hold point, stopping at walls
+		var before := global_position
+		var to := hold_point - global_position
+		var step := to.limit_length(900.0 * delta)
+		move_and_collide(step)
+		_carry_velocity = (global_position - before) / delta
+	elif _thrown:
+		if linear_velocity.length() < MIN_HIT_SPEED * 0.7:
+			_set_thrown(false)
+		else:
+			_flight_velocity = linear_velocity
+
+
+# ---------------------------------------------------------------- tentacle API
+
+func grab() -> void:
+	_held = true
+	_set_thrown(false)
+	freeze = true
+	hold_point = global_position
+
+
+## Let go: it keeps the momentum it had while being carried.
+func release_hold() -> void:
+	_held = false
+	freeze = false
+	linear_velocity = _carry_velocity * 0.8
+
+
+func is_held() -> bool:
+	return _held
+
+
+func can_be_eaten() -> bool:
+	return false
+
+
+## Move it somewhere and stop it (setting position directly gets overwritten
+## by the physics engine for a free-moving rigid body).
+func teleport(pos: Vector2) -> void:
+	global_position = pos
+	linear_velocity = Vector2.ZERO
+	angular_velocity = 0.0
+	PhysicsServer2D.body_set_state(get_rid(), PhysicsServer2D.BODY_STATE_TRANSFORM, Transform2D(0.0, pos))
+
+
+func throw(velocity: Vector2) -> void:
+	_held = false
+	freeze = false
+	linear_velocity = velocity
+	angular_velocity = 12.0 * signf(velocity.x)
+	_flight_velocity = velocity
+	_set_thrown(true)
+
+
+## Hit by a slash: flies off like a throw.
+func slash_hit(launch_velocity: Vector2) -> void:
+	throw(launch_velocity)
+
+
+func _set_thrown(on: bool) -> void:
+	_thrown = on
+	# While flying it collides with enemies so it can hit them
+	if on:
+		collision_mask |= Player.LAYER_ENEMIES
+	else:
+		collision_mask &= ~Player.LAYER_ENEMIES
+
+
+func _on_body_entered(body: Node) -> void:
+	# Use the speed it hit with (the solver may already have bounced it back)
+	var v := _flight_velocity if _flight_velocity.length() > linear_velocity.length() else linear_velocity
+	if _thrown and body.has_method("take_hit") and v.length() >= MIN_HIT_SPEED:
+		body.call("take_hit", throw_damage, v.normalized())
+		linear_velocity *= -0.3  # bounce off
+		_set_thrown(false)
