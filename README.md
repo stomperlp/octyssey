@@ -101,6 +101,10 @@ Escape, then Settings; or from the title screen. What you change goes into
   inside that hole.
 - **A save point:** put `world/save_point.tscn` in a level, on the floor.
 - **A way to another room:** `world/gate.tscn`, one in each room, pointing at each other.
+- **A breakable wall:** `world/breakable.tscn`, on the floor. `kind` says what it takes:
+  weak a pebble, normal any weapon, strong a boulder (`world/rock.tscn`, put one nearby).
+  For a hidden one turn on `secret` and set `cover` to a shape over what's behind it.
+  `world/pearls.tscn` is a heap of pearls to find.
 - **A hoop puzzle:** `world/hoop.tscn` and `world/barrier.tscn`. Give the hoop's `opens`
   and the barrier's `id` the same name; with several hoops, all have to be lit. Hoops can
   go out again (`lit_time`), drift (`move_by`) and be turned. `world/pebble_nest.tscn`

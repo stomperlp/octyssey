@@ -2,7 +2,8 @@ class_name Pebble
 extends RigidBody2D
 ## A small rock: rolls and bounces around, can be carried with the tentacle
 ## and thrown (press the arm holding it again), or slashed to
-## knock it flying. A thrown or slashed pebble hurts enemies it hits.
+## knock it flying. A thrown or slashed pebble hurts enemies it hits, and breaks weak
+## walls (see Breakable).
 ## Place pebble.tscn in a level (the script alone has no shape or visuals).
 
 const RADIUS := 6.0  # matches the circle in pebble.tscn
@@ -138,7 +139,9 @@ func _set_thrown(on: bool) -> void:
 func _on_body_entered(body: Node) -> void:
 	# Use the speed it hit with (the solver may already have bounced it back)
 	var v := _flight_velocity if _flight_velocity.length() > linear_velocity.length() else linear_velocity
-	if _thrown and body.has_method("take_hit") and v.length() >= MIN_HIT_SPEED:
+	if _thrown and body is Breakable and v.length() >= MIN_HIT_SPEED:
+		(body as Breakable).strike(Breakable.Kind.WEAK)
+	elif _thrown and body.has_method("take_hit") and v.length() >= MIN_HIT_SPEED:
 		body.call("take_hit", throw_damage, v.normalized())
 		linear_velocity *= -0.3  # bounce off
 		_set_thrown(false)

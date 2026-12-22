@@ -11,6 +11,8 @@ extends Node2D
 ##   - save points: holes to rest in (world/save_point.tscn, see save_point.gd)
 ##   - holes: tunnels for whoever can squeeze through (world/hole.tscn, see hole.gd)
 ##   - hoops to throw pebbles through, and barriers they open (world/hoop.tscn, see hoop.gd)
+##   - walls to break with pebbles, weapons or boulders (world/breakable.tscn, see breakable.gd),
+##     and pearls to find (world/pearls.tscn)
 ##   - pickups: abilities and tools to find (world/pickup.tscn, see pickup.gd)
 ## The camera limits follow the painted area.
 ##

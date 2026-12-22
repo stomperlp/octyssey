@@ -10,14 +10,16 @@ const TOP := 12  # rows of the map above row 0
 
 func _ready() -> void:
 	get_tree().current_scene = null
+	Input.action_press("move_right")  # still held from the menu
 	Game.new_game()
 	await frames(60)
 	await _the_nest()
 	await _jumping()
 	await _guppies()
-	await _the_hoop()
+	await _weak_walls()
 	await _rings()
 	await _suckers()
+	await _the_secret()
 	await _the_way_out()
 	finish()
 
@@ -27,11 +29,18 @@ func _the_nest() -> void:
 	check("...with two bare arms and nothing else", Game.arm_count() == 2 and Game.has(Abilities.TENTACLE) and Unlocks.all().filter(Game.has).size() == 1
 		and Game.loadout.all(func(t: StringName) -> bool: return t == Tools.NONE))
 	check("...only those two are shown", _level().hud._arm_slots.filter(func(s: ArmSlot) -> bool: return s.visible).size() == 2)
+	await frames(120)
+	check("a key you still hold doesn't bring you out", _player().hole() == _level().starts_in)
+	Input.action_release("move_right")
+	for action: String in ["jump", "arm_1", "arm_2", "dash", "heal"]:
+		await tap(action)
+		await frames(10)
+	check("neither do jump and the others", _player().hole() == _level().starts_in)
 	await frames(300)
 	check("you look out of a hole for as long as you like", _player().hole() == _level().starts_in and not _player().visual.visible)
 	await tap("move_right")
 	await frames(90)
-	check("any key brings you out", _player().state == Player.State.NORMAL and _player().visual.visible and _player().is_on_floor())
+	check("a direction brings you out", _player().state == Player.State.NORMAL and _player().visual.visible and _player().is_on_floor())
 	_player().global_position = _level().starts_in.global_position + Vector2(0, 20)
 	await tap("move_up")
 	await frames(20)
@@ -80,7 +89,7 @@ func _guppies() -> void:
 		if not is_instance_valid(guppy):
 			break
 		var to := guppy.global_position.x - _player().global_position.x
-		var way := "move_right" if to > 0.0 else "move_left"
+		var way := "move_up" if absf(to) < 30.0 else "move_right" if to > 0.0 else "move_left"
 		Input.action_press(way)
 		await tap("arm_1")
 		Input.action_release(way)
@@ -109,33 +118,72 @@ func _guppies() -> void:
 	check("up the planks to the next floor", _row() < 18.0 and _col() > 89.0)
 
 
-func _the_hoop() -> void:
-	var barrier := _level().get_node("Barrier") as Barrier
+func _weak_walls() -> void:
+	await _walk_to(98.4)
+	check("a wall blocks the way", _col() < 99.0 and _level().has_node("WeakWall1"))
+	for i in 5:
+		await tap("arm_1")
+		await frames(15)
+	check("a bare tentacle doesn't break it", _level().has_node("WeakWall1"))
+	await _throw_at("WeakWall1", 91.6, 96.5)
+	check("a pebble does", not _level().has_node("WeakWall1"))
 	await _walk_to(108.4)
-	check("a barrier blocks the way", _col() < 109.0 and not barrier.open)
-	await _walk_to(91.6)
-	for i in 8:
-		if barrier.open:
-			break
-		await _walk_to(91.6)
+	check("...and there's another one", _col() < 109.0)
+	await _throw_at("WeakWall2", 101.5, 106.5)
+	check("that one too", not _level().has_node("WeakWall2"))
+	await _walk_to(113.0)
+	await tap("move_up")
+	await frames(10)
+	check("the second save hole", Game.rest_gate == "SaveRings")
+
+
+## Picks up a pebble to the right of `from` and throws it at the wall from `at`.
+func _throw_at(wall: String, from: float, at: float, way := "move_right") -> void:
+	for i in 6:
+		if not _level().has_node(wall):
+			return
+		await _walk_to(from)
 		Input.action_press("move_right")
 		await tap("arm_1")
 		await frames(12)
 		Input.action_release("move_right")
 		if _player().grabbed_by(0) == null:
 			continue
-		await _walk_to(96.5)
-		Input.action_press("move_right")
+		await _walk_to(at)
+		Input.action_press(way)
 		await frames(2)
 		await tap("arm_1")
-		Input.action_release("move_right")
-		await until(func() -> bool: return barrier.open, 90)
-	check("a pebble through the hoop opens it", barrier.open)
+		Input.action_release(way)
+		await until(func() -> bool: return not _level().has_node(wall), 90)
+
+
+func _the_secret() -> void:
+	var cover := _level().get_node("SecretCover") as CanvasItem
+	check("a secret hides across the shaft", cover.visible and Game.pearls == 0)
+	await _throw_at("SecretWall", 164.9, 163.4, "move_left")
+	check("a pebble from the save hole opens it", not _level().has_node("SecretWall"))
 	await frames(60)
-	await _walk_to(113.0)
-	await tap("move_up")
-	await frames(10)
-	check("the second save hole", Game.rest_gate == "SaveRings")
+	check("...and shows what's inside", cover.modulate.a < 0.05)
+	await _walk_to(162.8)
+	Input.action_press("move_left")
+	await hold("jump", 30)
+	Input.action_press("move_up")
+	await until(func() -> bool: return _col() < 153.5, 300)
+	Input.action_release("move_up")
+	Input.action_release("move_left")
+	await frames(20)
+	check("30 pearls", Game.pearls == 30 and not _level().has_node("SecretPearls"))
+	await _walk_to(157.4)
+	Input.action_press("move_right")
+	Input.action_press("jump")
+	await frames(30)
+	Input.action_release("jump")
+	Input.action_press("move_up")
+	await until(func() -> bool: return _col() > 162.5 and _player().is_on_floor(), 300)
+	Input.action_release("move_up")
+	Input.action_release("move_right")
+	await _walk_to(165.0)
+	check("and back again", _row() < 4.0 and _col() > 164.0)
 
 
 func _rings() -> void:

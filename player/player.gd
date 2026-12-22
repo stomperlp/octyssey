@@ -26,6 +26,7 @@ const LAYER_HOOKS := 16  # tentacle-only anchors: not solid, can't be stood on
 const LAYER_ONEWAY := 32  # planks: stand on from above only, tentacle passes through
 const LAYER_SNACKS := 64  # background critters: tentacle-only, eaten for ink
 const LAYER_SLICK := 128  # slick surfaces: solid, but you can only hang off them by your tentacles
+const LAYER_BREAKABLE := 512  # walls a slash can break (they're solid ground too)
 const LAYER_PROPS := 256  # pebbles and other things you can carry and throw
 
 const ATTACK_REACH := Vector2(42, 44)  # how far the slash sits from the body
@@ -284,6 +285,7 @@ var _room_ray := PhysicsRayQueryParameters2D.new()
 var _has_pearl := false
 var _hole: Hole = null  # the one we're in
 var _hatching := false  # in there because the game starts there
+var _hatch_ready := false  # no direction held any more since then
 var _hole_to: Hole = null  # the one we're squeezing through to
 var _hole_near: Hole = null  # we could go in there right now
 var _hole_t := 0.0
@@ -1468,10 +1470,12 @@ func _enter_hole(hole: Hole) -> void:
 		_squeeze_to(others[0])
 
 
-## The game starts in here: look out for as long as you like, any key brings you out.
+## The game starts in here: look out for as long as you like, a direction brings you out.
+## (Only one you press now, not one you still hold from the menu.)
 func hatch_from(hole: Hole) -> void:
 	_enter_hole(hole)
 	_hatching = true
+	_hatch_ready = false
 
 
 func _arrive_in_hole(hole: Hole) -> void:
@@ -1504,7 +1508,9 @@ func _state_in_hole(delta: float) -> void:
 		return
 	var aim := Vector2(_key_x(), _key_y())
 	if _hatching:
-		if aim != Vector2.ZERO or _jump_buffer_t > 0.0 or _arms.any(func(a: Arm) -> bool: return Input.is_action_just_pressed(a.action)):
+		if aim == Vector2.ZERO:
+			_hatch_ready = not Game.is_travelling()
+		elif _hatch_ready:
 			_hatching = false
 			_leave_hole()
 		return
@@ -1884,6 +1890,11 @@ func _update_attack(delta: float) -> void:
 		if target.has_method("take_hit"):
 			target.call("take_hit", attack_damage, _attack_dir)
 			_on_attack_connected(true, not grabbed)
+		elif target is Breakable:
+			if (target as Breakable).strike(Breakable.Kind.NORMAL):
+				Game.hit_stop(0.05)
+				shake(4.0)
+			_on_attack_connected(false, true)
 		elif target.has_method("slash_hit"):
 			# Pebbles: knocked flying like a throw (but not one you're carrying)
 			if holder != null:
@@ -3127,7 +3138,7 @@ func _after_move(delta: float) -> void:
 
 func _setup_queries() -> void:
 	_attack_query.shape = _attack_shape
-	_attack_query.collision_mask = LAYER_ENEMIES | LAYER_HAZARDS | LAYER_PROPS
+	_attack_query.collision_mask = LAYER_ENEMIES | LAYER_HAZARDS | LAYER_PROPS | LAYER_BREAKABLE
 	_attack_query.collide_with_areas = true
 	_attack_query.collide_with_bodies = true
 	_tent_shape.radius = tentacle_radius

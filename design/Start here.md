@@ -21,7 +21,7 @@ How they work: [[Weight classes]], [[Attacks and openings]]
 
 **Minigames:** [[Hoop game]]
 
-**Things in the world:** [[Pebbles and rocks]], [[Hoops]], [[Rings]], [[Slick walls]], [[Spikes]], [[Fish]], [[Plankton]]
+**Things in the world:** [[Pebbles and rocks]], [[Breakable walls]], [[Hoops]], [[Rings]], [[Slick walls]], [[Spikes]], [[Fish]], [[Plankton]]
 **Holes:** [[Save holes]], [[Transition holes]], [[Tunnels]]
 
 **Rules:** [[Health]], [[Ink]], [[Eating]], [[Pearls]], [[Achievements]]

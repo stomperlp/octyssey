@@ -36,9 +36,9 @@ func _play() -> void:
 	(get_tree().current_scene.get_node("Buttons/NewGame") as Button).pressed.emit()
 	(get_tree().current_scene.get_node("Slots/Slot1") as Button).pressed.emit()
 	await _frames(50)
-	Input.action_press("jump")  # out of the hole it starts in
+	Input.action_press("move_right")  # out of the hole it starts in
 	await _frames(3)
-	Input.action_release("jump")
+	Input.action_release("move_right")
 	await _frames(60)
 	Game.unlock(Tools.SLASH)
 	Game.unlock(Abilities.DASH)

@@ -212,7 +212,7 @@ func _slots() -> void:
 func _nowhere_to_write() -> void:
 	Game.new_game()
 	await frames(60)
-	await tap("jump")
+	await tap("move_right")
 	await frames(90)
 	var usual := SaveFile.path
 	SaveFile.path = "user://no_such_folder/save.cfg"

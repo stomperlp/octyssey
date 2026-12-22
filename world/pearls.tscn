@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/pearls.gd" id="1_pearls"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_heap"]
+size = Vector2(40, 24)
+
+[node name="Pearls" type="Area2D"]
+script = ExtResource("1_pearls")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -12)
+shape = SubResource("RectangleShape2D_heap")
+
+[node name="Heap" type="Polygon2D" parent="."]
+color = Color(0.7, 0.66, 0.85, 1)
+polygon = PackedVector2Array(-22, 0, -17, -6, -11, -7, -8, -13, -3, -14, 0, -18, 5, -14, 9, -12, 12, -7, 18, -5, 22, 0)
+
+[node name="Shine" type="Polygon2D" parent="."]
+position = Vector2(0, -13)
+color = Color(0.95, 0.92, 1, 1)
+polygon = PackedVector2Array(6, 0, 4.2, 4.2, 0, 6, -4.2, 4.2, -6, 0, -4.2, -4.2, 0, -6, 4.2, -4.2)

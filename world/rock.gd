@@ -2,7 +2,7 @@ class_name Rock
 extends Pebble
 ## A big rock that came down from the ceiling (see FallingRock) and now lies around.
 ## Carry and throw it, or slash it, like a pebble. It hits much harder, but breaks:
-## one throw and it's gone. The eel sends them flying as it swims through (kick), and
+## one throw and it's gone. It's the only thing that breaks strong walls (see Breakable). The eel sends them flying as it swims through (kick), and
 ## then they hurt you.
 
 const SIZE := 15.0  # matches the circle in rock.tscn
@@ -82,7 +82,10 @@ func _integrate_forces(body: PhysicsDirectBodyState2D) -> void:
 
 
 func _on_body_entered(body: Node) -> void:
-	if _thrown and not _broken and body.has_method("take_hit"):
+	if _thrown and not _broken and body is Breakable:
+		(body as Breakable).strike(Breakable.Kind.STRONG)
+		shatter.call_deferred()
+	elif _thrown and not _broken and body.has_method("take_hit"):
 		body.call("take_hit", throw_damage, _flight_velocity.normalized())
 		shatter.call_deferred()
 

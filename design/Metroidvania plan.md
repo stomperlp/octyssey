@@ -63,7 +63,7 @@ Not abilities, but good locks because they're about knowing or having enough arm
 - **Two free arms:** [[Slick walls|slick walls]]. A tool in the slot means one arm less, so your
   loadout is part of the puzzle.
 - **Three free arms:** lifting something [[Weight classes|large]] off a passage. Same idea, stronger.
-- **Something to throw:** a rock from here breaks a crust over there. You have to
+- **Something to throw:** a rock from here breaks a [[Breakable walls|wall]] over there. You have to
   carry it, which slows you and takes an arm.
 - **Something that floats:** carry a [[Puffer|pufferfish]] to sink slower. A float before you have
   Float.
