@@ -8,6 +8,7 @@ const MASK_EMPTY := Color(0.3, 0.32, 0.4)
 const INK_WIDTH := 160.0
 const INK_COLOR := Color(0.32, 0.12, 0.45)
 const INK_BACK := Color(0.03, 0.02, 0.05, 0.85)
+const ARM_SLOT_SCENE := preload("res://ui/arm_slot.tscn")
 const INK_DENIED := Color(0.9, 0.25, 0.3)
 
 var _masks: Array[ColorRect] = []
@@ -16,7 +17,7 @@ var _ink_back: ColorRect
 var _ink_fill: ColorRect
 var _ink_flash := 0.0
 var _dash_cost := 0.0
-var _limb_pips: Array[ColorRect] = []
+var _arm_slots: Array[ArmSlot] = []
 
 
 func _ready() -> void:
@@ -30,6 +31,8 @@ func _ready() -> void:
 	Game.abilities_changed.connect(_refresh_help)
 	Game.help_toggled.connect(func() -> void: _help.visible = not _help.visible)
 	Settings.reloaded.connect(_refresh_help)
+	Settings.reloaded.connect(_refresh_arms)
+	Game.loadout_changed.connect(_refresh_arms)
 	_refresh_help()
 	set_process(false)  # only runs while the ink bar is flashing
 
@@ -62,15 +65,16 @@ func bind(player: Player) -> void:
 		tick.size = Vector2(2, 10)
 		add_child(tick)
 	_dash_cost = player.dash_ink_cost
-	# Limb pips: one per limb, lit while that many actions are in use
-	for i in player.max_limbs:
-		var pip := ColorRect.new()
-		pip.size = Vector2(10, 10)
-		pip.position = Vector2(192 + i * 14, 58)
-		add_child(pip)
-		_limb_pips.append(pip)
-	player.limbs_changed.connect(_on_limbs_changed)
-	_on_limbs_changed(0, player.max_limbs)
+	# One slot per arm: its tool, its key and what it has grabbed (see ArmSlot)
+	for i in Tools.ARM_SLOTS:
+		var slot := ARM_SLOT_SCENE.instantiate() as ArmSlot
+		slot.position = Vector2(196 + i * 52, 12)
+		add_child(slot)
+		_arm_slots.append(slot)
+	_refresh_arms()
+	player.arms_changed.connect(_on_arms_changed)
+	player.arm_grab_changed.connect(_on_arm_grab_changed)
+	_on_arms_changed(0)
 	player.ink_changed.connect(_on_ink_changed)
 	player.ink_denied.connect(_on_ink_denied)
 	_on_ink_changed(player.ink, player.max_ink)
@@ -94,9 +98,18 @@ func _on_ink_changed(current: float, maximum: float) -> void:
 	_ink_fill.color = INK_COLOR if current >= _dash_cost else INK_COLOR.darkened(0.5)
 
 
-func _on_limbs_changed(used: int, _maximum: int) -> void:
-	for i in _limb_pips.size():
-		_limb_pips[i].color = Color(0.93, 0.36, 0.66) if i < used else Color(0.3, 0.2, 0.3)
+func _on_arms_changed(busy: int) -> void:
+	for i in _arm_slots.size():
+		_arm_slots[i].set_busy(busy & (1 << i) != 0)
+
+
+func _on_arm_grab_changed(arm: int, thing: Node2D, carried: bool) -> void:
+	_arm_slots[arm].set_grabbed(thing, carried)
+
+
+func _refresh_arms() -> void:
+	for i in _arm_slots.size():
+		_arm_slots[i].set_tool(Game.loadout[i], Settings.keys_text(Player.ARM_ACTIONS[i]).get_slice("/", 0))
 
 
 func _on_health_changed(current: int, _maximum: int) -> void:
@@ -116,23 +129,28 @@ func _refresh_help() -> void:
 	var on_off := func(ability: String) -> String:
 		return "ON" if Game.has_ability(ability) else "off"
 	_help.text = "\n".join([
-		"Move: %s %s %s %s   Jump: %s (hold = higher)   Attack: %s   Dash: %s   Tentacles: %s and %s" % [
+		"Move: %s %s %s %s   Jump: %s (hold = higher)   Dash: %s   Arms: %s, %s, %s and %s   Equip tools: %s" % [
 			k.call("move_left"), k.call("move_right"), k.call("move_up"), k.call("move_down"),
-			k.call("jump"), k.call("attack"), k.call("dash"), k.call("tentacle_1"), k.call("tentacle_2")],
-		"Dash and tentacle go in the direction you hold (8-way). Dash costs 15 ink; HOLD dash to go further and steer (up to 50).",
-		"Tentacle: tap to yank an enemy in or grapple a wall; HOLD to keep hold of an enemy (they wriggle free quickly). Hold a weak one (pink bar) to eat it; chewing takes a moment.",
-		"Eating heals and refills lots of ink; slashing enemies refills a little. Yellow critters: tentacle them for a snack of ink.",
+			k.call("jump"), k.call("dash"), k.call("arm_1"), k.call("arm_2"), k.call("arm_3"), k.call("arm_4"), k.call("menu")],
+		"Slashes, tentacles and throws go where you point. Brackets show what a tentacle would grab (grey: it would slip off). Healthy enemies fight being held: weaken them first. Dash goes in the direction you hold (8-way), costs 15 ink; HOLD dash to go further and steer (up to 50).",
+		"Every arm uses the tool in its slot. An empty slot is a bare tentacle: press to send it out, press again to pull it back.",
+		"Holding something? Press that arm again to throw it, diagonally too. It goes for the enemy with the arrow.",
+		"Point an arm into the ground, wall or ceiling you're on to plant it there: each planted arm makes you faster. Press it again to let go; jumping frees them all.",
+		"Planted? Hold away from the surface to lean out: off a wall, down from a ceiling, or up off the ground. Let go to swing back. With two arms planted you can walk around out there.",
+		"Green walls are slick: one arm only lets you dangle. Climb them with two, on the same wall or one on each side.",
+		"Holding a wall, throw another arm at the wall opposite to climb between them. Floor and ceiling work too. Let go with one side to swing over to the other.",
+		"Weak enemies you hold (pink bar) get eaten. Chewing takes a moment: you're slow and can't use your arms.",
+		"Bigger enemies need more bare tentacles to pick up (dots above them): normal 2, large 3. Fewer slow them down. Huge ones can only be slowed; 4 stun them.",
+		"Shell shield: hold it to block from the front (hold up: from above). Blocks cost ink and daze the attacker.",
+		"Eating heals and refills lots of ink; slashing enemies refills a little. Yellow critters: tentacle them for a snack of ink. Dead enemies drop some: just touch those.",
 		"Heal: hold %s on the ground, a wall or a ceiling (33 ink per mask)." % k.call("heal"),
-		"Two tentacles, one key each, working separately: hold two things, grapple with one while carrying with the other, swing hand over hand.",
-		"Limbs (pips next to the ink bar): up to 2 actions at once (slash, tentacle 1, tentacle 2).",
+		"Arms work separately: hold two things, grapple with one while carrying with another, swing hand over hand.",
 		"Float: keep holding jump while falling to sink slowly. Slashing or getting hit stops it; press jump again to float on.",
-		"Enemy weights: tiny (throw them), small, normal (heavy, fights back), large/huge (can't grab: you latch on, let go to push off).",
-		"Throw the tentacle at an angle into the floor, a wall or a ceiling for a burst of speed along it.",
-		"Pebbles: hold a tentacle on one to carry it, %s to throw it (one per press), or slash it to knock it flying. Both hurt enemies." % k.call("throw"),
+		"Pebbles: grab and throw them, or slash them to knock them flying. Both hurt enemies.",
 		"Hold up/down while attacking to aim (also into the floor/ceiling you're on; on a wall, hold toward it to slash it). Down-slash bounces off enemies and spikes.",
 		"Cling: walk or jump into a wall, or hold up against a ceiling. Up/down to climb, jump to leap off or let go of a ceiling.",
-		"Hold down at a ledge edge to hang off its side; keep holding to wrap underneath. Hold up at a ceiling's end to wrap back up.",
-		"Teal rings: tentacle them to hang, jump to launch. Hook two points (one per tentacle) to hang between them; a hooked arm's key lets go and re-throws it. Planks: down + jump drops through.",
+		"With an arm planted you go round corners: down at the edge of a ledge, or just keep going on walls and ceilings.",
+		"Teal rings: tentacle them to hang, jump to launch. Hook two points to hang between them; a hooked arm's key lets go. Planks: down + jump drops through.",
 		"%s cling [%s]   %s dash [%s]   %s tentacle [%s]   %s float [%s]   %s hitboxes   %s restart   %s reload settings.cfg   %s hide this" % [
 			k.call("debug_toggle_cling"), on_off.call("wall_cling"),
 			k.call("debug_toggle_dash"), on_off.call("dash"),

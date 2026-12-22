@@ -1,17 +1,19 @@
 class_name Pebble
 extends RigidBody2D
 ## A small rock: rolls and bounces around, can be carried with the tentacle
-## (hold the tentacle key on it) and thrown with the throw key, or slashed to
+## and thrown (press the arm holding it again), or slashed to
 ## knock it flying. A thrown or slashed pebble hurts enemies it hits.
+## Place pebble.tscn in a level (the script alone has no shape or visuals).
 
-const RADIUS := 6.0
-const COLOR := Color(0.62, 0.6, 0.56)
+const RADIUS := 6.0  # matches the circle in pebble.tscn
 const MIN_HIT_SPEED := 220.0  # thrown pebbles only hurt while moving at least this fast
 
+@export var icon: Texture2D  ## shown in the hotbar when grabbed; empty = drawn from its shapes
 @export var throw_damage := 2
 
 var hold_point := Vector2.ZERO
 var _held := false
+var _held_t := 0.0
 var _thrown := false
 var _carry_velocity := Vector2.ZERO
 var _flight_velocity := Vector2.ZERO  # velocity before this step's collisions, for the hit direction
@@ -33,27 +35,15 @@ func _ready() -> void:
 	body_entered.connect(_on_body_entered)
 	freeze_mode = RigidBody2D.FREEZE_MODE_KINEMATIC
 
-	var shape := CollisionShape2D.new()
-	var circle := CircleShape2D.new()
-	circle.radius = RADIUS
-	shape.shape = circle
-	add_child(shape)
-	var vis := Polygon2D.new()
-	vis.color = COLOR
-	var points := PackedVector2Array()
-	for i in 7:  # slightly lumpy heptagon
-		var r := RADIUS * (0.85 + 0.15 * float(i % 2))
-		points.append(Vector2.from_angle(TAU * i / 7.0) * r)
-	vis.polygon = points
-	add_child(vis)
-
 
 func _physics_process(delta: float) -> void:
 	if _held:
 		# Carried by the tentacle: follow the hold point, stopping at walls
 		var before := global_position
 		var to := hold_point - global_position
-		var step := to.limit_length(900.0 * delta)
+		_held_t += delta
+		var pull := lerpf(0.15, 1.0, smoothstep(0.0, 1.0, _held_t / 0.15))  # a tug, then it swings in
+		var step := (to * minf(1.0, 22.0 * delta) * pull).limit_length(900.0 * delta)
 		move_and_collide(step)
 		_carry_velocity = (global_position - before) / delta
 	elif _thrown:
@@ -67,20 +57,35 @@ func _physics_process(delta: float) -> void:
 
 func grab() -> void:
 	_held = true
+	collision_mask &= ~Player.LAYER_ONEWAY  # carried things don't snag on planks
+	_held_t = 0.0
 	_set_thrown(false)
 	freeze = true
+	# Godot puts a re-frozen body back where it was last frozen (where it was last
+	# thrown from) unless it's told where it is now
+	PhysicsServer2D.body_set_state(get_rid(), PhysicsServer2D.BODY_STATE_TRANSFORM, global_transform)
 	hold_point = global_position
 
 
 ## Let go: it keeps the momentum it had while being carried.
 func release_hold() -> void:
 	_held = false
-	freeze = false
-	linear_velocity = _carry_velocity * 0.8
+	collision_mask |= Player.LAYER_ONEWAY
+	# Deferred: we can be dropped from inside a physics callback (hitting spikes)
+	set_deferred("freeze", false)
+	set_deferred("linear_velocity", _carry_velocity * 0.8)
 
 
 func is_held() -> bool:
 	return _held
+
+
+func half_size() -> Vector2:
+	return Vector2(RADIUS, RADIUS)
+
+
+func drawn_rect(_side := 0) -> Rect2:
+	return Rect2(-RADIUS, -RADIUS, RADIUS * 2.0, RADIUS * 2.0)
 
 
 func can_be_eaten() -> bool:
@@ -98,6 +103,7 @@ func teleport(pos: Vector2) -> void:
 
 func throw(velocity: Vector2) -> void:
 	_held = false
+	collision_mask |= Player.LAYER_ONEWAY
 	freeze = false
 	linear_velocity = velocity
 	angular_velocity = 12.0 * signf(velocity.x)

@@ -1,0 +1,31 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/snack.gd" id="1_snack"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_grab"]
+radius = 14.0
+
+[node name="Snack" type="StaticBody2D"]
+z_index = -1
+script = ExtResource("1_snack")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_grab")
+
+[node name="Visual" type="Node2D" parent="."]
+modulate = Color(1, 1, 1, 0.85)
+
+[node name="Blob1" type="Polygon2D" parent="Visual"]
+position = Vector2(-4, 1)
+color = Color(0.9, 0.82, 0.45, 1)
+polygon = PackedVector2Array(3.5, 0, 2.47487, 2.47487, 2.14313e-16, 3.5, -2.47487, 2.47487, -3.5, 4.28626e-16, -2.47487, -2.47487, -6.4294e-16, -3.5, 2.47487, -2.47487)
+
+[node name="Blob2" type="Polygon2D" parent="Visual"]
+position = Vector2(3, -2)
+color = Color(0.9, 0.82, 0.45, 1)
+polygon = PackedVector2Array(3.5, 0, 2.47487, 2.47487, 2.14313e-16, 3.5, -2.47487, 2.47487, -3.5, 4.28626e-16, -2.47487, -2.47487, -6.4294e-16, -3.5, 2.47487, -2.47487)
+
+[node name="Blob3" type="Polygon2D" parent="Visual"]
+position = Vector2(1, 4)
+color = Color(0.9, 0.82, 0.45, 1)
+polygon = PackedVector2Array(3.5, 0, 2.47487, 2.47487, 2.14313e-16, 3.5, -2.47487, 2.47487, -3.5, 4.28626e-16, -2.47487, -2.47487, -6.4294e-16, -3.5, 2.47487, -2.47487)

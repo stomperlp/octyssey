@@ -1,0 +1,49 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/gate.gd" id="1_gate"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_door"]
+size = Vector2(32, 56)
+
+[node name="Gate" type="Area2D"]
+z_index = -1
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("1_gate")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -28)
+shape = SubResource("RectangleShape2D_door")
+
+[node name="Visual" type="Node2D" parent="."]
+
+[node name="Frame" type="Polygon2D" parent="Visual"]
+color = Color(0.5, 0.4, 0.33, 1)
+polygon = PackedVector2Array(-25, 0, -25, -46, -20, -58, -11, -66, 0, -69, 11, -66, 20, -58, 25, -46, 25, 0)
+
+[node name="Inside" type="Polygon2D" parent="Visual"]
+color = Color(0.03, 0.06, 0.1, 1)
+polygon = PackedVector2Array(-19, 0, -19, -44, -15, -54, -8, -60, 0, -62, 8, -60, 15, -54, 19, -44, 19, 0)
+
+[node name="Glow" type="Node2D" parent="Visual"]
+position = Vector2(0, -30)
+
+[node name="Outer" type="Polygon2D" parent="Visual/Glow"]
+color = Color(0.2, 0.6, 0.62, 0.45)
+polygon = PackedVector2Array(-14, 28, -14, -12, -10, -22, 0, -27, 10, -22, 14, -12, 14, 28)
+
+[node name="Inner" type="Polygon2D" parent="Visual/Glow"]
+color = Color(0.5, 0.95, 0.88, 0.55)
+polygon = PackedVector2Array(-7, 28, -7, -8, 0, -17, 7, -8, 7, 28)
+
+[node name="Prompt" type="Label" parent="."]
+z_index = 20
+offset_left = -120.0
+offset_top = -100.0
+offset_right = 120.0
+offset_bottom = -76.0
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 14
+text = "Enter"
+horizontal_alignment = 1

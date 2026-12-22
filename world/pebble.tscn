@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/pebble.gd" id="1_pebble"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_body"]
+radius = 6.0
+
+[node name="Pebble" type="RigidBody2D"]
+script = ExtResource("1_pebble")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_body")
+
+[node name="Visual" type="Polygon2D" parent="."]
+color = Color(0.62, 0.6, 0.56, 1)
+polygon = PackedVector2Array(5.1, 0, 3.74094, 4.69099, -1.13486, 4.97213, -5.40581, 2.6033, -4.59494, -2.21281, -1.33513, -5.84957, 3.1798, -3.98734)

@@ -10,7 +10,7 @@ const USER_PATH := "user://settings.cfg"
 
 const GAMEPLAY_ACTIONS: Array[StringName] = [
 	&"move_left", &"move_right", &"move_up", &"move_down",
-	&"jump", &"attack", &"dash", &"tentacle_1", &"tentacle_2", &"heal", &"throw",
+	&"jump", &"dash", &"arm_1", &"arm_2", &"arm_3", &"arm_4", &"heal", &"menu",
 ]
 const DEBUG_ACTIONS: Array[StringName] = [
 	&"debug_toggle_cling", &"debug_toggle_dash", &"debug_toggle_help",

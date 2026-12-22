@@ -13,7 +13,13 @@ script = ExtResource("1_crawler")
 weight = 3
 speed = 40.0
 max_health = 48
-edible = false
+heal_value = 3
+ink_value = 80.0
+hold_follow = 3.5
+hold_max_speed = 220.0
+holder_speed_mult = 0.4
+struggle_time = 1.5
+break_free_damage = 1
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 shape = SubResource("RectangleShape2D_body")

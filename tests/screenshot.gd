@@ -21,17 +21,17 @@ func _ready() -> void:
 	player.global_position = Vector2(8 * 32, 23 * 32 - 21)
 	player.facing = 1
 	await _f(40)
-	Input.action_press("attack")
+	Input.action_press("arm_2")
 	await _f(2)
-	Input.action_release("attack")
+	Input.action_release("arm_2")
 	await _f(3)
 	get_viewport().get_texture().get_image().save_png(out)
 	await _f(30)
 	player.facing = -1
-	Input.action_press("tentacle_1")
+	Input.action_press("arm_3")
 	await _f(3)
 	get_viewport().get_texture().get_image().save_png(out.replace(".png", "_tentacle.png"))
-	Input.action_release("tentacle_1")
+	Input.action_release("arm_3")
 	get_tree().quit()
 
 func _f(n: int) -> void:

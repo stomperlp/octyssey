@@ -1,0 +1,24 @@
+[gd_resource type="TileSet" format=3]
+
+[ext_resource type="Texture2D" path="res://world/terrain_tiles.png" id="1_wcmi1"]
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_wsd7f"]
+resource_name = "Terrain"
+texture = ExtResource("1_wcmi1")
+texture_region_size = Vector2i(32, 32)
+0:0/0 = 0
+0:0/0/custom_data_0 = "solid"
+1:0/0 = 0
+1:0/0/custom_data_0 = "slick"
+2:0/0 = 0
+2:0/0/custom_data_0 = "plank"
+3:0/0 = 0
+3:0/0/custom_data_0 = "hook"
+4:0/0 = 0
+4:0/0/custom_data_0 = "spikes"
+
+[resource]
+tile_size = Vector2i(32, 32)
+custom_data_layer_0/name = "kind"
+custom_data_layer_0/type = 4
+sources/0 = SubResource("TileSetAtlasSource_wsd7f")

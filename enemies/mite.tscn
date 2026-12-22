@@ -16,6 +16,7 @@ max_health = 8
 heal_value = 0
 ink_value = 25.0
 throw_damage = 3
+resist = 0.4
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 shape = SubResource("RectangleShape2D_body")
