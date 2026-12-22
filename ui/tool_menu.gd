@@ -50,10 +50,11 @@ func _ready() -> void:
 	Game.loadout_changed.connect(_refresh)
 	Game.unlocks_changed.connect(_refresh)
 	Settings.reloaded.connect(_refresh)
+	Game.leaving.connect(close)
 
 
 func open() -> void:
-	if visible or get_tree().paused or Game.is_travelling():
+	if visible or get_tree().paused or not Game.is_playing() or Game.is_travelling():
 		return
 	visible = true
 	get_tree().paused = true
@@ -132,12 +133,12 @@ func _refresh() -> void:
 			(slot.get_node("Icon") as TextureRect).texture = Tools.icon(Game.loadout[i])
 	if focused != null and focused.has_meta("tool"):
 		_info.text = _tool_text(focused.get_meta("tool"))
-	elif focused in _slots:
+	elif focused is TextureButton and focused in _slots:
 		var i := _slots.find(focused)
 		_info.text = _tool_text(Game.loadout[i]) if i < Tools.ARM_SLOTS else "A leg. Trinkets will go here later."
 	_hint.text = "Highlight a tool and press the arm that should get it, or pick a slot and then a tool.   %s: close" % Settings.keys_text("menu")
 	_controls.text = _controls_text()
-	_abilities.text = "\n\n".join(Abilities.INFO.keys().filter(Game.has).map(func(a: StringName) -> String:
+	_abilities.text = "\n[font_size=6] [/font_size]\n".join(Abilities.INFO.keys().filter(Game.has).map(func(a: StringName) -> String:
 		return "[color=%s]%s[/color]\n%s" % [ABILITY_COLOR, Unlocks.title(a), Unlocks.how_to(a)]))
 
 
@@ -148,6 +149,6 @@ func _tool_text(tool: StringName) -> String:
 func _controls_text() -> String:
 	var keys := func(actions: Array) -> String:
 		return " ".join(actions.map(func(a: StringName) -> String: return Settings.keys_text(a).get_slice("/", 0)))
-	return "Move and aim  %s      Jump  %s      Arms  %s      Heal  hold %s" % [
+	return "Move and aim  %s      Jump  %s      Arms  %s      Heal  hold %s      Pause  %s" % [
 		keys.call([&"move_up", &"move_left", &"move_down", &"move_right"]), keys.call([&"jump"]),
-		keys.call(Player.ARM_ACTIONS), keys.call([&"heal"])]
+		keys.call(Player.ARM_ACTIONS), keys.call([&"heal"]), keys.call([&"pause"])]

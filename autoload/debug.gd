@@ -1,8 +1,11 @@
 extends CanvasLayer
 ## Everything for testing the game (autoloaded as "Debug"). Hidden until you press
 ## its key (F1): a small panel in the corner that lists the debug keys and every
-## ability and tool there is. While it's open, the number keys give or take them.
-## The keys are in settings.cfg under [debug_keys]. Exported release builds have none
+## ability and tool there is. While it's open, the number keys give or take
+## them, 0 makes the game forget what became of the bosses, and
+## Delete starts a new game.
+## The same things are in the settings menu, on the tab "Debug", where the keys can be
+## changed too. Exported release builds have none
 ## of this.
 
 signal hitboxes_toggled
@@ -10,6 +13,11 @@ signal hitboxes_toggled
 const WIDTH := 236.0
 const ON := Color(0.75, 1.0, 0.8)
 const OFF := Color(0.55, 0.58, 0.66)
+
+var hitboxes := false:
+	set(value):
+		hitboxes = value
+		hitboxes_toggled.emit()
 
 var _rows: Array[Label] = []
 var _keys: Label
@@ -19,6 +27,8 @@ func _ready() -> void:
 	layer = 90
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	visible = OS.is_debug_build() and Settings.get_value("debug", "show_panel", false)
+	hitboxes = OS.is_debug_build() and Settings.get_value("debug", "show_hitboxes", false)
+	GuiScale.add(self, Vector2(1280, 0))
 	set_process_unhandled_input(OS.is_debug_build())
 	var panel := PanelContainer.new()
 	panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
@@ -52,7 +62,7 @@ func _refresh() -> void:
 	for i in all.size():
 		_rows[i].text = " %d  %s" % [i + 1, Unlocks.title(all[i])]
 		_rows[i].modulate = ON if Game.has(all[i]) else OFF
-	_keys.text = " %s hitboxes   %s restart\n %s reload settings   %s close" % [
+	_keys.text = " 0  bosses are back\n Delete  new game\n %s hitboxes   %s restart\n %s reload settings   %s close" % [
 		Settings.keys_text("debug_hitboxes"), Settings.keys_text("debug_restart"),
 		Settings.keys_text("debug_reload"), Settings.keys_text("debug_panel")]
 
@@ -63,13 +73,30 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("debug_panel"):
 		visible = not visible
 	elif event.is_action_pressed("debug_hitboxes"):
-		hitboxes_toggled.emit()
+		hitboxes = not hitboxes
 	elif event.is_action_pressed("debug_reload"):
-		Settings.load_settings()
+		reload()
 	elif event.is_action_pressed("debug_restart"):
 		Game.restart()
 	elif visible and event is InputEventKey:
+		if (event as InputEventKey).physical_keycode == KEY_0:
+			revive_bosses()
+			return
+		if (event as InputEventKey).physical_keycode == KEY_DELETE:
+			Game.new_game()
+			return
 		var i := (event as InputEventKey).physical_keycode - KEY_1
 		if i >= 0 and i < mini(_rows.size(), 9):
 			var what := Unlocks.all()[i]
 			Game.set_unlocked(what, not Game.has(what))
+
+
+func revive_bosses() -> void:
+	Game.forget_fates()
+	Game.restart()
+
+
+## Reads settings.cfg again, and gives you what it says you start with.
+func reload() -> void:
+	Settings.load_settings()
+	Game.reset_unlocks()

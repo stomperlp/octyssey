@@ -806,7 +806,7 @@ func _run_snacks_heal_cooldown() -> void:
 			overlay = n
 	check("hitbox overlay exists, hidden by default", overlay != null and not overlay.visible)
 	if overlay:
-		Debug.hitboxes_toggled.emit()
+		Debug.hitboxes = not Debug.hitboxes
 		await frames(3)
 		check("F6 shows it and it finds the level's real shapes (%d)" % overlay._shapes.size(),
 			overlay.visible and overlay._shapes.size() > 20)
@@ -823,7 +823,7 @@ func _run_snacks_heal_cooldown() -> void:
 		check("overlay gets the live slash hitbox (size %s)" % str(slash_q.get("shape", RectangleShape2D.new()).size),
 			not slash_q.is_empty() and slash_q["shape"] == player._attack_shape
 			and (slash_q["xform"] as Transform2D).origin.is_equal_approx(player._attack_query.transform.origin))
-		Debug.hitboxes_toggled.emit()
+		Debug.hitboxes = not Debug.hitboxes
 		await frames(2)
 		check("F6 again hides it", not overlay.visible)
 

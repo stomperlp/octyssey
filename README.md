@@ -16,7 +16,10 @@ Open the folder in Godot and press play, or run `godot --path .`
 | Heal (hold) | F, C | B |
 | Menu: tools and abilities | Tab, I | Start |
 
-The menu lists what you can do right now. All keys are in `settings.cfg`.
+| Pause, settings | Escape | Back |
+
+The tool menu lists what you can do right now. All keys can be changed in the settings.
+The table has the keys of an English keyboard; the game shows the ones on yours.
 
 Things the game doesn't tell you yet:
 
@@ -30,31 +33,55 @@ Things the game doesn't tell you yet:
 - **Between two walls.** Holding one, throw an arm at the other to climb between them.
 - **Slash down** in the air to bounce off enemies and spikes.
 - **Planks.** Down and jump drops through.
-- **Doors.** Up, standing in front of one.
-- **Holes.** Up slips you in, if you've learned to squeeze.
+- **Holes.** Up, standing in front of one. Blue-green rim with an arrow: to another room.
+  Golden rim with a pearl: rest and save. Plain dark ones: slip in, if you've learned to
+  squeeze.
 
 ## Testing
 
 F1 opens a small panel in the corner. While it's open, the number keys give you
 abilities and tools or take them away. What you don't have can be found in the world,
-so take something away to try its pickup.
+so take something away to try its pickup. 0 brings beaten bosses back.
 
 F6 shows hitboxes, F5 reloads `settings.cfg`, R restarts the level. None of this
 exists in exported release builds.
 
+All of that is in the settings too, on the tab "Debug".
+
 `tests/run.sh` runs every test, in about ten seconds.
+`tests/crash.sh` kills the game at all sorts of moments and checks the save (a minute).
 `tests/eel_sim.tscn` and `tests/combat_sim.tscn` let bots fight, for tuning.
+
+## Saving
+
+Press up at a hole with a golden rim and a pearl in it: heals you and saves. Continue on
+the title screen brings you back there. Nothing else saves, so what you did since is lost
+when you quit. Dying doesn't take you back to the save, only to the last hole you came
+through or rested at.
+
+The save is `user://save.cfg`, with the one before it as `save.cfg.old`. It has a
+checksum: if the game is killed while writing, or the file gets damaged, the older one is
+used. (So editing it by hand doesn't work.)
+
+A new game keeps the old save until you save for the first time. A single room run from
+the editor, and tests, never touch it.
+
+## Settings
+
+Escape, then Settings; or from the title screen. What you change goes into
+`user://settings.cfg`, which wins over the defaults in `settings.cfg`. If a change in
+`settings.cfg` does nothing, that's why: use "Reset this tab".
 
 ## Where things are
 
 | Folder | |
 |---|---|
-| `autoload/` | `Settings` (settings.cfg), `Game` (what you own, travelling, restarting), `Debug` |
+| `autoload/` | `Settings` (settings.cfg), `Game` (what you own, travelling, restarting, saving), `Debug` |
 | `player/` | The octopus, its arms, and the lists of `Abilities` and `Tools` |
 | `enemies/` | `Crawler` is the base of them all, `Attacker` of those with real attacks. The eel stands alone |
-| `levels/` | The rooms: `reef` (start), `combat_room`, `eel_den` |
-| `world/` | What you put in a room: terrain, doors, holes, pickups, rocks, fish |
-| `ui/` | HUD, menu, boss bar, hitbox overlay |
+| `levels/` | The rooms: `reef` (start), `combat_room`, `eel_den`, `eel_cave` |
+| `world/` | What you put in a room: terrain, gates, save points, holes, pickups, rocks, fish |
+| `ui/` | Title screen, settings, pause and tool menus, HUD, dialogs, boss bar, hitbox overlay |
 | `design/` | Notes and plans. Start with `Metroidvania plan.md` |
 
 ## Adding things
@@ -65,5 +92,11 @@ exists in exported release builds.
 - **A tool:** the same in `player/tools.gd`, plus an icon in `ui/textures/`.
 - **A way to gain it:** put `world/pickup.tscn` in a level and set `gives`. In a boss
   room, call that pickup `Reward`. Anything else can call `Game.unlock(...)`.
+- **Someone to talk to:** put `world/talk_spot.tscn` in a level, connect to `talked` and
+  call `Dialog.say(...)`. `levels/eel_cave.gd` shows how, choices included.
+- **A save point:** put `world/save_point.tscn` in a level, on the floor.
+- **A way to another room:** `world/gate.tscn`, one in each room, pointing at each other.
+- **A setting:** a default in `settings.cfg` and a line in `ui/settings_menu.gd`.
+- **Sound:** play music on the bus "Music", the rest on "Effects", so the volumes work.
 - **A tunnel:** two or more `world/hole.tscn` with the same `tunnel` name.
 - **A new class:** restart the running game. Godot only looks for them at the start.

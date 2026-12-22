@@ -109,10 +109,8 @@ fights the shield helped most against it, which is why it comes after.
 
 # Next
 
-- **Saving.** What you own is forgotten when you close the game. There's one list to
-  save now, so this is small, and it comes before more abilities.
-- **Remember beaten bosses.** The eel is back when you return. Since it fled, it can
-  turn up again on purpose, somewhere else.
+- **Where the save holes go.** There are two: at the start, and right before the eel. How
+  far apart they are decides how much a mistake costs.
 - **One more use for each lock.** Nothing in the reef needs Float or the shield yet.
 - **A map.** Not needed for three rooms, but decide early whether it's found or drawn.
 

@@ -31,8 +31,8 @@ var _font: Font
 func _ready() -> void:
 	z_index = 100
 	_font = ThemeDB.fallback_font
-	visible = Settings.get_value("debug", "show_hitboxes", false)
-	Debug.hitboxes_toggled.connect(func() -> void: visible = not visible)
+	visible = Debug.hitboxes
+	Debug.hitboxes_toggled.connect(func() -> void: visible = Debug.hitboxes)
 	set_process(true)
 
 

@@ -71,9 +71,13 @@ func grab() -> void:
 func release_hold() -> void:
 	_held = false
 	collision_mask |= Player.LAYER_ONEWAY
-	# Deferred: we can be dropped from inside a physics callback (hitting spikes)
-	set_deferred("freeze", false)
-	set_deferred("linear_velocity", _carry_velocity * 0.8)
+	_come_loose.call_deferred()  # we can be dropped from inside a physics callback (hitting spikes)
+
+
+func _come_loose() -> void:
+	if not _held:  # (another arm may have caught it by now)
+		freeze = false
+		linear_velocity = _carry_velocity * 0.8
 
 
 func is_held() -> bool:

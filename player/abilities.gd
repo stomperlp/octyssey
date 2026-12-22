@@ -11,6 +11,7 @@ const WALL_CLING := &"wall_cling"
 const DASH := &"dash"
 const FLOAT := &"float"
 const SQUEEZE := &"squeeze"
+const PEARL := &"pearl"  # Kresnek's; only from robbing it
 
 ## {action} in a text becomes the key for that action (see Unlocks.how_to).
 const INFO := {
@@ -33,5 +34,9 @@ const INFO := {
 	SQUEEZE: {
 		"name": "Squeeze",
 		"text": "{move_up} at a round hole slips you inside. Point at another hole to go there, {jump} to come out.",
+	},
+	PEARL: {
+		"name": "Kresnek's pearl",
+		"text": "Stolen from the eel's cave. You can take one more hit.",
 	},
 }

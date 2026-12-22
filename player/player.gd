@@ -279,6 +279,7 @@ var _arms_shown := -1
 var _room_shape := RectangleShape2D.new()
 var _room_query := PhysicsShapeQueryParameters2D.new()
 var _room_ray := PhysicsRayQueryParameters2D.new()
+var _has_pearl := false
 var _hole: Hole = null  # the one we're in
 var _hole_to: Hole = null  # the one we're squeezing through to
 var _hole_near: Hole = null  # we could go in there right now
@@ -331,8 +332,10 @@ func _ready() -> void:
 	_jump_velocity = _launch_speed_for_height(jump_height, jump_push_time)
 	_pogo_velocity = _launch_speed_for_height(pogo_height)
 	_setup_queries()
+	_update_max_health()
 	health = max_health
 	ink = max_ink
+	Game.unlocks_changed.connect(_update_max_health)
 	Game.eat_threshold = attack_damage * eat_threshold_mult
 	_safe_pos = global_position
 	slash.visible = false
@@ -1418,7 +1421,7 @@ func _look_for_holes() -> void:
 		var closest := INF
 		for hole: Hole in get_tree().get_nodes_in_group("holes"):
 			var to := hole.global_position + hole.out * Hole.RADIUS * 1.2 - global_position
-			if absf(to.x) <= HOLE_REACH.x and absf(to.y) <= HOLE_REACH.y and to.length() < closest and not hole.connected().is_empty():
+			if absf(to.x) <= HOLE_REACH.x and absf(to.y) <= HOLE_REACH.y and to.length() < closest and hole.leads_somewhere():
 				closest = to.length()
 				near = hole
 	if near == _hole_near:
@@ -1451,6 +1454,9 @@ func _enter_hole(hole: Hole) -> void:
 	_hole_aim_t = INF
 	Puff.pop(get_parent(), global_position, INK_PUFF_COLOR, 12, body_size * 0.4)
 	_arrive_in_hole(hole)
+	if hole.target_level != "":
+		Game.travel(hole.target_level, hole.target_gate, self)
+		return
 	var others := hole.connected()
 	for other in others:
 		other.hint(others.size() > 1)
@@ -2776,6 +2782,17 @@ func _free_arm(arm: Arm) -> void:
 	arm.cd = tentacle_recovery  # short beat before this arm is ready again
 
 
+## Kresnek's pearl is worth a mask.
+func _update_max_health() -> void:
+	if Game.has(Abilities.PEARL) == _has_pearl:
+		return
+	_has_pearl = not _has_pearl
+	var more := 1 if _has_pearl else -1
+	max_health += more
+	health = maxi(1, health + more)
+	health_changed.emit(health, max_health)
+
+
 func heal(amount: int) -> void:
 	if amount > 0 and health < max_health:
 		health = mini(health + amount, max_health)
@@ -2988,7 +3005,7 @@ func let_go() -> void:
 
 
 func shake(amount: float) -> void:
-	_shake = maxf(_shake, amount)
+	_shake = maxf(_shake, amount * Settings.get_value("general", "screen_shake", 1.0))
 
 
 # ---------------------------------------------------------------- helpers

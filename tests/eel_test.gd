@@ -455,6 +455,7 @@ func _fresh(awake: bool) -> void:
 	if level != null:
 		level.queue_free()
 		await get_tree().process_frame
+	Game.forget_fates()
 	level = (load("res://levels/eel_den.tscn") as PackedScene).instantiate()
 	add_child(level)
 	player = level.player

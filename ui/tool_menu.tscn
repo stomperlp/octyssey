@@ -380,5 +380,5 @@ offset_top = 146.0
 offset_right = 290.0
 offset_bottom = 650.0
 mouse_filter = 2
-theme_override_font_sizes/normal_font_size = 14
+theme_override_font_sizes/normal_font_size = 13
 bbcode_enabled = true

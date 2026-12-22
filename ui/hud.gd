@@ -1,9 +1,10 @@
 class_name Hud
 extends CanvasLayer
-## Health masks, the ink meter, the four arms, and a note when you gain something.
+## Health masks, the ink meter, the four arms, and notes: what you just gained, "Saved".
 
 const MASK_FULL := Color(0.95, 0.95, 1.0)
 const MASK_EMPTY := Color(0.3, 0.32, 0.4)
+const MOST_MASKS := 6  # that fit next to the arms
 const INK_WIDTH := 160.0
 const INK_COLOR := Color(0.32, 0.12, 0.45)
 const INK_BACK := Color(0.03, 0.02, 0.05, 0.85)
@@ -31,20 +32,20 @@ func _ready() -> void:
 	_note.add_theme_constant_override("outline_size", 5)
 	_note.add_theme_color_override("font_outline_color", Color.BLACK)
 	_note.modulate.a = 0.0
-	add_child(_note)
+	var low := CanvasLayer.new()
+	low.layer = layer
+	add_child(low)
+	low.add_child(_note)
+	GuiScale.add(low, Vector2(640, 720))
+	GuiScale.add(self)
 	Game.unlocked.connect(_on_unlocked)
+	Game.said.connect(_show_note.bind(2.0))
 	Settings.reloaded.connect(_refresh_arms)
 	Game.loadout_changed.connect(_refresh_arms)
 	set_process(false)  # only runs while the ink bar is flashing
 
 
 func bind(player: Player) -> void:
-	for i in player.max_health:
-		var mask := ColorRect.new()
-		mask.size = Vector2(22, 28)
-		mask.position = Vector2(20 + i * 30, 20)
-		add_child(mask)
-		_masks.append(mask)
 	player.health_changed.connect(_on_health_changed)
 	_on_health_changed(player.health, player.max_health)
 
@@ -113,7 +114,15 @@ func _refresh_arms() -> void:
 		_arm_slots[i].set_tool(Game.loadout[i], Settings.keys_text(Player.ARM_ACTIONS[i]).get_slice("/", 0))
 
 
-func _on_health_changed(current: int, _maximum: int) -> void:
+func _on_health_changed(current: int, maximum: int) -> void:
+	while _masks.size() < mini(maximum, MOST_MASKS):
+		var mask := ColorRect.new()
+		mask.size = Vector2(22, 28)
+		mask.position = Vector2(20 + _masks.size() * 30, 20)
+		add_child(mask)
+		_masks.append(mask)
+	while _masks.size() > maximum:
+		(_masks.pop_back() as ColorRect).queue_free()
 	for i in _masks.size():
 		var color := MASK_FULL if i < current else MASK_EMPTY
 		if _masks[i].color != color and is_inside_tree():
@@ -126,10 +135,14 @@ func _on_health_changed(current: int, _maximum: int) -> void:
 
 ## Says what you just gained and how to use it, then fades away.
 func _on_unlocked(what: StringName) -> void:
-	_note.text = "%s\n%s" % [Unlocks.title(what), Unlocks.how_to(what)]
+	_show_note("%s\n%s" % [Unlocks.title(what), Unlocks.how_to(what)], NOTE_TIME)
+
+
+func _show_note(text: String, how_long: float) -> void:
+	_note.text = text
 	if _note_tween != null:
 		_note_tween.kill()
 	_note_tween = create_tween()
 	_note_tween.tween_property(_note, "modulate:a", 1.0, 0.3)
-	_note_tween.tween_interval(NOTE_TIME)
+	_note_tween.tween_interval(how_long)
 	_note_tween.tween_property(_note, "modulate:a", 0.0, 0.8)

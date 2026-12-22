@@ -1,13 +1,17 @@
 extends Node
 ## Global game state (autoloaded as "Game"): what you've unlocked, what's in your
-## arms, hit-stop, restarting and travelling between levels. Controls live in
-## settings.cfg (see Settings), debug keys in Debug.
+## arms, what became of the bosses, hit-stop, restarting, travelling between
+## levels and saving. Controls live in settings.cfg (see Settings), debug keys in Debug.
 
 signal unlocked(what: StringName)  ## just gained it while playing
 signal unlocks_changed  ## gained, lost or reset something
 signal loadout_changed
+signal said(text: String)  ## a short note for the player
+signal leaving  ## off to another room or the title screen: close your menus
 
 const FADE_TIME := 0.22
+const TITLE := "res://ui/title_screen.tscn"
+const FIRST_LEVEL := "res://levels/reef.tscn"
 
 ## Small enemies at or below this health can be eaten. Set by the player
 ## from its nail damage (see Player.eat_threshold_mult).
@@ -17,23 +21,27 @@ var eat_threshold := 5.0
 ## placeholders for now. Kept while travelling between levels.
 var loadout: Array[StringName] = []
 
-## The gate we last came through, and the level it's in. Dying or restarting
-## there puts you back at that gate instead of at the Player node's spot.
+## The gate we last came through (or the save hole we last used), and the level it's in.
+## Dying or restarting there puts you back at it instead of at the Player node's spot.
 var arrival_level := ""
 var arrival_gate := ""
 
 var _owned: Array[StringName] = []
+var _fates := {}
 var _carry := {}  # health and ink taken along through a gate
 var _travelling := false
+var _restarting := false
+var _real_game := false  # started from the title screen
+var _played := 0.0  # seconds
+var _unsaved_for := -1.0  # seconds since the last save, or -1 if there was none
 var _hit_stop_active := false
 var _fade: ColorRect
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	_reset_unlocks()
+	reset_unlocks()
 	_reset_loadout()
-	Settings.reloaded.connect(_reset_unlocks)
 	var layer := CanvasLayer.new()
 	layer.layer = 100
 	add_child(layer)
@@ -42,7 +50,18 @@ func _ready() -> void:
 	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(_fade)
+	layer.add_child(FpsCounter.new())
 	add_child((load("res://ui/tool_menu.tscn") as PackedScene).instantiate())
+	for menu: CanvasLayer in [PauseMenu.new(), SettingsMenu.new()]:
+		menu.name = "PauseMenu" if menu is PauseMenu else "SettingsMenu"
+		add_child.call_deferred(menu)  # (they need Debug, which comes after us)
+
+
+func _process(delta: float) -> void:
+	if _real_game and not get_tree().paused:
+		_played += delta
+		if _unsaved_for >= 0.0:
+			_unsaved_for += delta
 
 
 # ---------------------------------------------------------------- unlocks
@@ -78,9 +97,26 @@ func set_unlocked(what: StringName, on: bool) -> void:
 	unlocks_changed.emit()
 
 
-func _reset_unlocks() -> void:
+## Back to what you start a new game with.
+func reset_unlocks() -> void:
 	for what in Unlocks.all():
 		set_unlocked(what, Settings.get_value("tools" if Unlocks.fits_arm(what) else "abilities", what, true))
+
+
+# ---------------------------------------------------------------- bosses
+
+## What became of a boss. 0 (nothing yet) until something sets it. What the numbers
+## mean is up to the boss, see Eel.Fate.
+func fate(boss: StringName) -> int:
+	return _fates.get(boss, 0)
+
+
+func set_fate(boss: StringName, what: int) -> void:
+	_fates[boss] = what
+
+
+func forget_fates() -> void:
+	_fates.clear()
 
 
 # ---------------------------------------------------------------- arms
@@ -131,33 +167,49 @@ func _starting_tool(slot: int) -> StringName:
 
 # ---------------------------------------------------------------- levels
 
+## Playing, rather than on the title screen?
+func is_playing() -> bool:
+	return get_tree().get_first_node_in_group("player") != null
+
+
 func is_travelling() -> bool:
-	return _travelling
+	return _travelling or _restarting
 
 
 func restart() -> void:
-	if _travelling:
+	if is_travelling() or not is_playing():
 		return
+	_restarting = true
+	leaving.emit()
 	_carry.clear()  # start over with full health
 	Engine.time_scale = 1.0
-	get_tree().reload_current_scene.call_deferred()
+	await get_tree().process_frame
+	if get_tree().current_scene != null and get_tree().reload_current_scene() == OK:
+		await get_tree().scene_changed
+	get_tree().paused = false
+	_restarting = false
 
 
 ## Through a gate: fade out, switch level, come out of `gate` over there.
 func travel(level_path: String, gate: String, player: Player) -> void:
-	if _travelling:
+	if is_travelling():
 		return
 	if not ResourceLoader.exists(level_path):
 		push_error("This gate's target_level isn't set or doesn't exist: \"%s\"" % level_path)
 		return
-	_travelling = true
 	_carry = {"health": player.health, "ink": player.ink}
+	_go(level_path, gate)
+
+
+func _go(scene: String, gate := "") -> void:
+	_travelling = true
+	leaving.emit()
 	get_tree().paused = true
 	await _fade_to(1.0)
-	arrival_level = ResourceUID.ensure_path(level_path)
+	arrival_level = ResourceUID.ensure_path(scene)
 	arrival_gate = gate
 	Engine.time_scale = 1.0
-	if get_tree().change_scene_to_file(level_path) == OK:
+	if get_tree().change_scene_to_file(scene) == OK:
 		await get_tree().scene_changed
 	get_tree().paused = false
 	_travelling = false
@@ -169,13 +221,13 @@ func travel(level_path: String, gate: String, player: Player) -> void:
 func arrive(level: Node, player: Player) -> void:
 	if arrival_gate == "" or level.scene_file_path != arrival_level:
 		return
-	var gate := level.find_child(arrival_gate) as Gate
+	var gate := level.find_child(arrival_gate) as Spot
 	if gate == null:
-		push_error("%s has no Gate called \"%s\"" % [arrival_level, arrival_gate])
+		push_error("%s has no Gate or SavePoint called \"%s\"" % [arrival_level, arrival_gate])
 	else:
 		player.arrive_at(gate.arrival_position(player.body_size.y))
 	if not _carry.is_empty():
-		player.health = _carry["health"]
+		player.health = mini(_carry["health"], player.max_health)
 		player.ink = _carry["ink"]
 		_carry.clear()
 
@@ -186,11 +238,93 @@ func _fade_to(alpha: float) -> void:
 	await tween.finished
 
 
+# ---------------------------------------------------------------- starting and saving
+
+## From the title screen. An older save stays until you save this one.
+func new_game() -> void:
+	if is_travelling():
+		return
+	_real_game = true
+	_played = 0.0
+	_unsaved_for = -1.0
+	forget_fates()
+	reset_unlocks()
+	_reset_loadout()
+	loadout_changed.emit()
+	_carry.clear()
+	_go(FIRST_LEVEL)
+
+
+## Picks up at the save hole you last used. False if there's no save to go by.
+func continue_game() -> bool:
+	var data := SaveFile.read()
+	if data.is_empty() or is_travelling():
+		return false
+	_real_game = true
+	_played = data.get("played", 0)
+	_unsaved_for = 0.0
+	var owned: Array = data.get("owned", [])
+	for what in Unlocks.all():
+		set_unlocked(what, what in owned)
+	var arms: Array = data.get("arms", [])
+	loadout.fill(Tools.NONE)
+	for slot in mini(arms.size(), Tools.ARM_SLOTS):
+		equip(slot, StringName(str(arms[slot])))
+	loadout_changed.emit()
+	_fates = data.get("fates", {})
+	_carry.clear()
+	var level: String = data.get("level", "")
+	if ResourceLoader.exists(level):
+		_go(level, data.get("gate", ""))
+	else:
+		_go(FIRST_LEVEL)
+	return true
+
+
+## Everything since the last save is gone.
+func to_title() -> void:
+	if is_travelling():
+		return
+	_real_game = false
+	_go(TITLE)
+
+
+## Remembers everything, and that this is where you are. Only for a game started from
+## the title screen: a test, or one room run from the editor, leaves your save alone.
+func save_at(spot: Spot) -> Error:
+	var level := spot.owner as Level
+	arrival_level = level.scene_file_path
+	arrival_gate = spot.name
+	if not _real_game:
+		return ERR_UNAVAILABLE
+	var err := SaveFile.write({"owned": _owned, "arms": loadout.slice(0, Tools.ARM_SLOTS), "fates": _fates,
+		"level": arrival_level, "gate": arrival_gate, "room": level.title, "played": int(_played)})
+	if err == OK:
+		_unsaved_for = 0.0
+	return err
+
+
+## For the pause menu.
+func last_saved_text() -> String:
+	if not _real_game:
+		return "This room was started on its own: nothing is saved."
+	if _unsaved_for < 0.0:
+		return "Not saved yet."
+	return "Last saved %s ago." % time_text(_unsaved_for)
+
+
+func time_text(seconds: float) -> String:
+	var minutes := int(seconds / 60.0)
+	if minutes < 1:
+		return "less than a minute"
+	return "%d min" % minutes if minutes < 60 else "%d h %02d min" % [minutes / 60, minutes % 60]
+
+
 # ---------------------------------------------------------------- hit-stop
 
 ## Freezes the game for a split second so hits feel weighty.
 func hit_stop(duration: float) -> void:
-	if _hit_stop_active:
+	if _hit_stop_active or not Settings.get_value("general", "hit_freeze", true):
 		return
 	_hit_stop_active = true
 	Engine.time_scale = 0.05

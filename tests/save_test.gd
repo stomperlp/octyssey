@@ -1,0 +1,183 @@
+extends TestCase
+## Checks the save holes, picking a game up again, and that a save survives being cut off
+## or damaged. (tests/crash.sh does the same by really killing the game.) Run with:
+##   godot --headless --fixed-fps 60 --path . res://tests/save_test.tscn
+
+const REEF := "res://levels/reef.tscn"
+const ARENA := "res://levels/combat_room.tscn"
+
+
+func _ready() -> void:
+	if get_tree().current_scene == self:
+		get_tree().current_scene = null
+	await get_tree().process_frame
+	await _save_holes()
+	await _picking_it_up()
+	_cut_off()
+	await _nowhere_to_write()
+	finish()
+
+
+func _save_holes() -> void:
+	get_tree().change_scene_to_file(REEF)
+	await get_tree().scene_changed
+	await frames(10)
+	await _rest("SaveStart")
+	check("a room run on its own leaves your save alone", not SaveFile.exists_at_all())
+
+	Game.new_game()
+	await frames(60)
+	check("a new game starts in the first room", _path() == REEF and _player() != null and not get_tree().paused)
+	check("...and says it isn't saved", Game.last_saved_text() == "Not saved yet.")
+	Game.unlock(Abilities.PEARL)
+	Game.set_unlocked(Abilities.DASH, false)
+	Game.equip(0, Tools.SLASH)  # swaps with the shield
+	Game.set_fate(Eel.KRESNEK, Eel.Fate.ROBBED)
+	check("gaining something doesn't save by itself", not SaveFile.exists_at_all())
+	_player().health = 2
+	_player().ink = 5.0
+	var spot := _spot("SaveStart")
+	check("a save hole you haven't used is dim", not spot.is_yours())
+	_player().global_position = spot.arrival_position(_player().body_size.y)
+	await frames(10)
+	check("standing at it shows the prompt (%s)" % spot._prompt.text, spot._prompt.visible)
+	await tap("move_up")
+	await frames(5)
+	check("resting heals and fills up your ink", _player().health == _player().max_health and _player().ink == _player().max_ink)
+	check("...saves", not SaveFile.read().is_empty() and spot.is_yours())
+	check("...and says so", _note() == "Saved")
+	_player()._invuln_t = 0.0
+	_player().global_position = Vector2(500, 600)
+	_player().take_damage(99, Vector2.ZERO)
+	await frames(40)
+	check("dying in this room brings you back to it", _player().global_position.distance_to(_spot("SaveStart").global_position) < 40.0)
+
+
+func _picking_it_up() -> void:
+	Game.unlock(Abilities.DASH)  # not saved
+	Game.to_title()
+	await frames(60)
+	check("quitting goes to the title screen", _path() == Game.TITLE)
+	Game.reset_unlocks()
+	Game.forget_fates()
+	check("it continues", Game.continue_game())
+	await frames(60)
+	check("...at the save hole", _path() == REEF and _player().global_position.distance_to(_spot("SaveStart").global_position) < 40.0)
+	check("...with what you had when you saved", Game.has(Abilities.PEARL) and not Game.has(Abilities.DASH) and _player().max_health == 6)
+	check("...in the same arms", Game.loadout[0] == Tools.SLASH and Game.loadout[1] == Tools.SHIELD)
+	check("...and what you did stays done", Game.fate(Eel.KRESNEK) == Eel.Fate.ROBBED)
+
+	Game.travel(ARENA, "GateToReef", _player())
+	await frames(60)
+	Game.to_title()
+	await frames(60)
+	Game.continue_game()
+	await frames(60)
+	check("going through a hole doesn't save: you're back at the save hole", _path() == REEF)
+	Game.travel(ARENA, "GateToReef", _player())
+	await frames(60)
+	await _rest("SaveEel")
+	var data := SaveFile.read()
+	check("the other save hole works too (%s)" % data.get("room"), data["level"] == ARENA and data["gate"] == "SaveEel" and data["room"] == "The arena")
+
+	Game.new_game()
+	await frames(60)
+	check("a new game leaves the old save alone until you save", SaveFile.read()["level"] == ARENA and not Game.has(Abilities.PEARL))
+	var gone := data.duplicate()
+	gone["level"] = "res://levels/gone.tscn"
+	SaveFile.write(gone)
+	Game.to_title()
+	await frames(60)
+	Game.continue_game()
+	await frames(60)
+	check("saved in a room that's gone since: starts in the first one", _path() == REEF and Game.has(Abilities.PEARL))
+
+
+## Every way a file can be cut short or damaged.
+func _cut_off() -> void:
+	SaveFile.erase()
+	SaveFile.write({"number": 1, "owned": [&"tentacle"]})
+	SaveFile.write({"number": 2, "owned": [&"tentacle", &"dash"]})
+	var whole := FileAccess.get_file_as_bytes(SaveFile.path)
+	var wrong := 0
+	for length in whole.size():
+		_put(SaveFile.path, whole.slice(0, length))
+		if SaveFile.read().get("number") not in ([1] if length < whole.size() - 1 else [1, 2]):
+			wrong += 1
+	check("cut off after any of its %d bytes, the save before it is used" % whole.size(), wrong == 0)
+	seed(4)
+	for i in 300:
+		var bad := whole.duplicate()
+		var at := randi() % bad.size()
+		bad[at] = randi() % 256
+		_put(SaveFile.path, bad)
+		var data := SaveFile.read()
+		if data.get("number") not in [1, 2] or (data["number"] == 2 and data["owned"] != [&"tentacle", &"dash"]):
+			wrong += 1
+	check("a wrong byte anywhere never gets through", wrong == 0)
+	# Closed between putting the old one aside and the new one in place
+	_put(SaveFile.path + ".new", whole)
+	DirAccess.remove_absolute(SaveFile.path)
+	check("closed right between the two, the new one is used", SaveFile.read().get("number") == 2)
+	# Closed while writing the new one
+	_put(SaveFile.path, whole)
+	_put(SaveFile.path + ".new", whole.slice(0, 40))
+	check("closed while writing, the one before counts", SaveFile.read().get("number") == 2)
+	check("...and the next save works as always", SaveFile.write({"number": 3}) == OK and SaveFile.read().get("number") == 3)
+	# A damaged save doesn't push out the good spare
+	_put(SaveFile.path, "garbage".to_utf8_buffer())
+	_put(SaveFile.path + ".old", whole)
+	SaveFile.write({"number": 4})
+	DirAccess.remove_absolute(SaveFile.path)
+	check("a damaged save never replaces the good spare", SaveFile.read().get("number") == 2)
+	for file in SaveFile._files():
+		_put(file, "garbage".to_utf8_buffer())
+	check("nothing left to use: it says so and doesn't continue", SaveFile.is_damaged() and not Game.continue_game())
+	SaveFile.erase()
+	check("no save at all isn't a damaged one", not SaveFile.is_damaged() and SaveFile.read().is_empty())
+
+
+func _nowhere_to_write() -> void:
+	Game.new_game()
+	await frames(60)
+	var usual := SaveFile.path
+	SaveFile.path = "user://no_such_folder/save.cfg"
+	Engine.print_error_messages = false
+	await _rest("SaveStart")
+	Engine.print_error_messages = true
+	check("if it can't be written you're told (%s)" % _note(), _note().begins_with("Couldn't save"))
+	check("...and it doesn't count as saved", Game.last_saved_text() == "Not saved yet.")
+	SaveFile.path = usual
+
+
+func _rest(spot: String) -> void:
+	_player().global_position = _spot(spot).arrival_position(_player().body_size.y)
+	await frames(10)
+	await tap("move_up")
+	await frames(5)
+
+
+func _put(path: String, bytes: PackedByteArray) -> void:
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_buffer(bytes)
+	file.close()
+
+
+func _note() -> String:
+	return (_level() as Level).hud._note.text
+
+
+func _spot(spot: String) -> SavePoint:
+	return _level().get_node(spot)
+
+
+func _level() -> Node:
+	return get_tree().current_scene
+
+
+func _path() -> String:
+	return _level().scene_file_path
+
+
+func _player() -> Player:
+	return _level().get_node_or_null("Player")

@@ -176,6 +176,17 @@ polygon = PackedVector2Array(16.7, -8, 15.6, -5.1, 13.1, -3.1, 9.9, -3.1, 7.4, -
 color = Color(0.05, 0.05, 0.05, 1)
 polygon = PackedVector2Array(14.5, -8, 13.9, -5.3, 12.6, -4.1, 11.4, -5.3, 10.8, -8, 11.4, -10.8, 12.6, -12, 13.9, -10.8)
 
+[node name="Scar" type="Node2D" parent="Head/Visual/JawTop"]
+visible = false
+
+[node name="Cut" type="Polygon2D" parent="Head/Visual/JawTop/Scar"]
+color = Color(0.86, 0.5, 0.48, 1)
+polygon = PackedVector2Array(16.5, -16.5, 18.5, -15.5, 12.8, -7, 8, 1.5, 6.2, 0.4, 10.6, -8)
+
+[node name="Stitch" type="Polygon2D" parent="Head/Visual/JawTop/Scar"]
+color = Color(0.86, 0.5, 0.48, 1)
+polygon = PackedVector2Array(9.5, -12.5, 17, -8.4, 16.4, -7, 8.9, -11.1)
+
 [node name="Bite" type="Area2D" parent="Head"]
 collision_layer = 0
 collision_mask = 2

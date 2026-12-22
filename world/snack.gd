@@ -102,7 +102,7 @@ func get_eaten() -> int:
 	visible = false
 	collision_layer = 0  # immediately undetectable, so it can't be eaten twice in one frame
 	set_physics_process(false)
-	get_tree().create_timer(respawn_time).timeout.connect(_respawn)
+	get_tree().create_timer(respawn_time, false).timeout.connect(_respawn)
 	return heal_value
 
 

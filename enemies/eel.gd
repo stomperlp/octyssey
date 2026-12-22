@@ -1,6 +1,6 @@
 class_name Eel
 extends Node2D
-## First boss: a moray eel. The head swims, and everything behind it follows the
+## First boss: Kresnek the Devourer, a moray eel. The head swims, and everything behind it follows the
 ## exact path it took. It doesn't wander: it STALKS you, circling at a distance, and
 ## waits for a moment when you're busy or can't dodge (Player.is_exposed) - or until
 ## it runs out of patience. It holds back while your shield is in the way. Then:
@@ -19,7 +19,10 @@ extends Node2D
 ## Fish: while it's hurt it goes after the ones swimming around (FEED) and heals itself
 ## with them, unless you eat them first. While it chews it's an easy target.
 ## The holes are its home: an octopus sitting in one gets dragged out by its teeth.
-## Beaten, it doesn't die but flees into a hole, and is gone.
+## Beaten, it doesn't die but flees into a hole. You can follow it to its cave (see
+## EelCave) and decide what becomes of it (Fate). Challenged again, it fights for its
+## life (make_desperate): angry from the start, even faster below half health, and this
+## time it doesn't flee.
 ##
 ## Touching it hurts: keep out of its way, or jump over it. Not while it's worn out
 ## (RECOVER) or slapping: those are your openings. After `hits_per_opening` hits it
@@ -32,10 +35,16 @@ extends Node2D
 signal health_changed(current: int, maximum: int)
 signal enraged
 signal defeated(hole: Hole)  ## it has fled into this one
+signal died
 
-enum State { ASLEEP, HIDDEN, LURK, POKE, EMERGING, STALK, FEED, WINDUP, STRIKE, RECOVER, RETREAT, TO_WALL, SLAP, FLEEING, GONE }
+enum State { ASLEEP, HIDDEN, LURK, POKE, EMERGING, STALK, FEED, WINDUP, STRIKE, RECOVER, RETREAT, TO_WALL, SLAP, FLEEING, DYING, GONE, RESTING }
 enum Attack { NONE, DASH, SNAP, POKE, AMBUSH, SLAP }
 
+## What became of it (Game.fate). REMATCH: you challenged it again.
+enum Fate { WILD, BEATEN, SPARED, ROBBED, REMATCH, DEAD }
+
+const KRESNEK := &"kresnek"
+const NAME := "Kresnek the Devourer"
 const ROCK_SCENE := preload("res://world/falling_rock.tscn")
 const GLINT_COLOR := Color(1.0, 0.95, 0.6)
 const LINE_COLOR := Color(0.8, 1.0, 0.75, 0.2)
@@ -52,6 +61,12 @@ const NOTICE_TIME := 0.12  # you have to be exposed this long before it pounces
 @export var max_health := 184
 @export_range(0.0, 1.0, 0.05) var enrage_at := 0.5  ## share of its health
 @export var enraged_tempo := 1.3  ## how much faster it is once angry
+
+@export_group("Fighting for its life")
+@export var desperate_health := 240
+@export var desperate_tempo := 1.5  ## below half health; above it's enraged_tempo
+@export var desperate_follow_ups := 2  ## extra dashes after a miss, below half health
+@export var desperate_feed_every := 7.0
 
 @export_group("Moving")
 @export var spacing := 44.0  ## between the middles of two pieces
@@ -125,6 +140,7 @@ var state := State.ASLEEP
 var attack := Attack.NONE
 var health := 0
 var angry := false
+var desperate := false  # the rematch
 var attacks_done := 0  # this round
 var attacks_started := 0  # ever; for tests and tuning
 var hole: Hole  # the one it's in, going to or coming out of
@@ -154,6 +170,8 @@ var _follow_ups := 0
 var _pokes_left := 0
 var _poke_dir := Vector2.ZERO
 var _sunk := 0.0  # how much of it has gone into a hole
+var _frantic := false  # the rematch, below half health
+var _pieces_left := 0
 var _prey: Fish
 var _hunger_t := 0.0
 var _fed_t := 0.0
@@ -207,8 +225,40 @@ func wake() -> void:
 		_length = 0.0  # straight to the eyes lighting up
 
 
+## The rematch. Call before wake().
+func make_desperate() -> void:
+	desperate = true
+	angry = true
+	max_health = desperate_health
+	health = max_health
+	feed_every = desperate_feed_every
+	show_scar()
+
+
+func show_scar() -> void:
+	($Head/Visual/JawTop/Scar as Node2D).visible = true
+
+
+## Lies there quietly instead of fighting, stretched out along `body` from head to tail.
+func rest_along(body: PackedVector2Array) -> void:
+	_trail = body
+	_heading = (body[0] - body[1]).angle()
+	_enter(State.RESTING)
+	visible = true
+
+
+## Had enough of you: disappears into a hole.
+func slip_away() -> void:
+	_enter(State.FLEEING)
+	_t = FLEE_SHOCK
+	hole = _nearest_hole()
+	_route(hole.mouth())
+
+
 ## How fast everything goes: 1 at first, more once it's angry.
 func tempo() -> float:
+	if _frantic:
+		return desperate_tempo
 	return enraged_tempo if angry else 1.0
 
 
@@ -229,11 +279,11 @@ func _lock_time() -> float:
 
 
 func is_out() -> bool:
-	return state not in [State.ASLEEP, State.HIDDEN, State.LURK, State.FLEEING, State.GONE]
+	return state not in [State.ASLEEP, State.HIDDEN, State.LURK, State.FLEEING, State.DYING, State.GONE, State.RESTING]
 
 
 func is_beaten() -> bool:
-	return state in [State.FLEEING, State.GONE]
+	return state in [State.FLEEING, State.DYING, State.GONE]
 
 
 ## Worn out, stunned or busy slapping: hits do full damage and touching it is safe.
@@ -305,6 +355,8 @@ func _physics_process(delta: float) -> void:
 			_slap()
 		State.FLEEING:
 			_flee(delta)
+		State.DYING:
+			_fall_apart()
 	_place(delta)
 	if _biting:
 		_bite()
@@ -428,7 +480,7 @@ func _attack(what: Attack, windup: float) -> void:
 	attack = what
 	attacks_started += 1
 	attacks_done += 1
-	_follow_ups = dash_follow_ups if angry and what == Attack.DASH else 0
+	_follow_ups = (desperate_follow_ups if _frantic else dash_follow_ups) if angry and what == Attack.DASH else 0
 	_enter(State.WINDUP, windup)
 
 
@@ -684,9 +736,13 @@ func _leave(step: float) -> bool:
 
 
 func _nearest_hole() -> Hole:
+	return nearest_hole_to(head.global_position)
+
+
+func nearest_hole_to(at: Vector2) -> Hole:
 	var best: Hole = null
 	for h in _holes:
-		if best == null or h.global_position.distance_to(head.global_position) < best.global_position.distance_to(head.global_position):
+		if best == null or h.global_position.distance_to(at) < best.global_position.distance_to(at):
 			best = h
 	return best
 
@@ -755,7 +811,14 @@ func take_damage(damage: int) -> void:
 	health = maxi(0, health - damage)
 	health_changed.emit(health, max_health)
 	if health <= 0:
-		_give_up()
+		if desperate:
+			_die()
+		else:
+			_give_up()
+	elif desperate and not _frantic and health <= max_health * enrage_at:
+		_frantic = true
+		enraged.emit()
+		_shake(8.0)
 	elif not angry and health <= max_health * enrage_at:
 		angry = true
 		_slap_due = true
@@ -789,6 +852,32 @@ func _give_up() -> void:
 	_length = 1.0 if inside else 0.0  # (see _leave)
 	_shake(10.0)
 	_drop_snacks()
+
+
+## The end, after the rematch: goes to pieces from the tail to the head.
+func _die() -> void:
+	if is_instance_valid(_prey):
+		_prey.hunted = false
+	_enter(State.DYING)
+	attack = Attack.NONE
+	_pieces_left = _parts.size()
+	_player.let_go()
+	_shake(10.0)
+	_drop_snacks()
+
+
+func _fall_apart() -> void:
+	if _t < FLEE_SHOCK + (_parts.size() - _pieces_left) * 0.25:
+		return
+	if _pieces_left == 0:
+		_enter(State.GONE)
+		_set_out(false)
+		died.emit()
+		return
+	_pieces_left -= 1
+	var part := _parts[_pieces_left]
+	Puff.pop(get_parent(), part.global_position, _skin.default_color, 24 if _pieces_left == 0 else 14, Vector2(12, 12))
+	_shake(4.0)
 
 
 func _flee(delta: float) -> void:
@@ -992,13 +1081,13 @@ func _place(delta: float) -> void:
 		var at := _on_trail(maxf(0.0, back - _sunk))
 		if i > 0:
 			at += _slap_side * _slap_lift * i / (_parts.size() - 1.0)
-		var inside := back < _sunk or back > length + 1.0
+		var inside := back < _sunk or back > length + 1.0 or (state == State.DYING and i >= _pieces_left)
 		if part.out == inside:
 			part.set_out(not inside)
 			part.velocity = Vector2.ZERO
 		elif delta > 0.0:
 			part.velocity = (at - part.global_position) / delta
-		if state == State.FLEEING:
+		if state in [State.FLEEING, State.DYING, State.RESTING]:
 			part.set_solid(false)  # leave it alone
 		# Grows as it comes out of the dark
 		part.visual.scale.x = clampf(minf(back - _sunk, length - back) / 22.0 + 0.55, 0.55, 1.0) if back > 0.0 else 1.0
@@ -1036,7 +1125,7 @@ func _animate(delta: float) -> void:
 		open = 0.75
 	elif state == State.RECOVER and _fed_t > -chew_time and attack == Attack.NONE:
 		open = 0.35 + 0.35 * sin(_t * 22.0)  # chewing
-	elif _crashed or state == State.FLEEING:
+	elif _crashed or state in [State.FLEEING, State.DYING]:
 		open = 0.5
 	_jaw = lerpf(_jaw, open, minf(1.0, 25.0 * delta))
 	_jaw_top.rotation = -_jaw * 0.6
@@ -1053,7 +1142,7 @@ func _animate(delta: float) -> void:
 		tint = Color(0.8, 0.8, 0.9)
 	if _fed_t > 0.0:
 		tint = FED_COLOR
-	if _flash_t > 0.0 or (state == State.FLEEING and _t < FLEE_SHOCK and fmod(_t, 0.16) < 0.08):
+	if _flash_t > 0.0 or ((state == State.DYING or state == State.FLEEING and _t < FLEE_SHOCK) and fmod(_t, 0.16) < 0.08):
 		tint = Color(3, 3, 3)
 	var points := PackedVector2Array()
 	for i in _parts.size():
@@ -1065,7 +1154,7 @@ func _animate(delta: float) -> void:
 		visual.scale.y = -1.0 if cos(_parts[i].global_rotation) < -0.05 else 1.0  # never upside down
 		if _parts[i].visible:
 			points.append(_skin.to_local(visual.global_position))
-	if not _trail.is_empty() and not points.is_empty() and not (head.out and tail.out):
+	if not _trail.is_empty() and not points.is_empty() and state != State.DYING and not (head.out and tail.out):
 		# The rest is inside the hole
 		if head.out:
 			points.append(_skin.to_local(_trail[-1]))

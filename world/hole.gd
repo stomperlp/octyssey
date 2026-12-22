@@ -15,6 +15,11 @@ const RIM_COLOR := Color(1.0, 0.66, 0.88)
 
 @export var out := Vector2.ZERO
 @export var tunnel := &""
+@export_file("*.tscn") var target_level := "":  ## leads to another level instead...
+	set(value):
+		target_level = value
+		queue_redraw()
+@export var target_gate := ""  ## ...where you come out of this Gate
 
 var warning := false
 var _peeking := false
@@ -44,6 +49,10 @@ func way_to(target: Vector2) -> Vector2:
 	if out == Vector2.ZERO:
 		return to if to != Vector2.ZERO else Vector2.DOWN
 	return out.rotated(clampf(out.angle_to(to), -0.9, 0.9))  # not back into the wall
+
+
+func leads_somewhere() -> bool:
+	return target_level != "" or not connected().is_empty()
 
 
 ## The other holes you can get to from here.
@@ -108,5 +117,7 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	if target_level != "":
+		draw_arc(Vector2.ZERO, RADIUS + 1.0, 0.0, TAU, 40, Gate.RIM, 4.0)  # the same mark as a Gate
 	if _rim > 0.0:
 		draw_arc(Vector2.ZERO, RADIUS + 2.0, 0.0, TAU, 40, Color(RIM_COLOR, _rim * 0.8), 3.0)

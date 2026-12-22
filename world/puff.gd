@@ -33,7 +33,7 @@ static func burst(p: CPUParticles2D, parent: Node, at: Vector2) -> void:
 	parent.add_child(p)
 	p.global_position = at
 	p.emitting = true
-	p.get_tree().create_timer(p.lifetime + FADE_MARGIN).timeout.connect(p.queue_free)
+	p.get_tree().create_timer(p.lifetime + FADE_MARGIN, false).timeout.connect(p.queue_free)
 
 
 ## The same for particles that are part of a scene that's about to go.

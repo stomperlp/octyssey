@@ -16,6 +16,7 @@ var _lag := ColorRect.new()  # what the last hits took off, catching up
 
 func bind(eel: Eel, title: String) -> void:
 	_eel = eel
+	GuiScale.add(self, Vector2(640, 720))
 	_root.position = Vector2(640.0 - WIDTH * 0.5, 676.0)
 	_root.modulate.a = 0.0
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE

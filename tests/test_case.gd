@@ -6,6 +6,17 @@ extends Node
 var failures := 0
 
 
+## Tests have settings and saves of their own, and start from what settings.cfg says.
+## (This comes before Settings reads its files.)
+func _enter_tree() -> void:
+	SaveFile.path = "user://save_test.cfg"
+	Settings.user_path = "user://settings_test.cfg"
+	for left_over: String in ["settings_test.cfg", "settings_test.cfg.new"]:
+		if FileAccess.file_exists("user://" + left_over):
+			DirAccess.remove_absolute("user://" + left_over)
+	SaveFile.erase()
+
+
 func check(what: String, ok: bool) -> void:
 	print("  %s  %s" % ["ok  " if ok else "FAIL", what])
 	if not ok:

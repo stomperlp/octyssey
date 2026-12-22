@@ -9,7 +9,8 @@ extends Node
 ##   ...or one thing on top of basic: only_cling, only_dash, only_shield
 ## Optional third argument: only this player (new, average, good, masher). Add
 ## "verbose" to see how each hit happened, or setting=value to try out a change to the
-## eel, e.g. patience=2.0. With "nofish" they leave the fish to the eel.
+## eel, e.g. patience=2.0. With "nofish" they leave the fish to the eel, and
+## "rematch" is the fight to the death.
 ##
 ## Players differ in how fast they react and how often a warning slips by them.
 ## They stay near the floor, keep away from holes, dodge, punish, throw rocks and
@@ -43,6 +44,7 @@ var greed := 0.5
 var hits := {}
 var verbose := false
 var eats_fish := true
+var rematch := false
 var _held := {}
 var _seen := {}  # what we've noticed: id -> seconds since
 var _delay := {}
@@ -62,6 +64,7 @@ func _ready() -> void:
 	var rounds := int(args[1]) if args.size() > 1 else 12
 	verbose = "verbose" in args
 	eats_fish = "nofish" not in args
+	rematch = "rematch" in args
 	has = SETS[kit]
 	for ability in Abilities.INFO:
 		Game.set_unlocked(ability, ability == Abilities.TENTACLE or ability in has)
@@ -136,6 +139,7 @@ func _set_up() -> void:
 	if level != null:
 		level.queue_free()
 		await get_tree().process_frame
+	Game.set_fate(Eel.KRESNEK, Eel.Fate.REMATCH if rematch else Eel.Fate.WILD)
 	level = (load("res://levels/eel_den.tscn") as PackedScene).instantiate()
 	add_child(level)
 	player = level.player

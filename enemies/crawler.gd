@@ -165,6 +165,8 @@ func _physics_process(delta: float) -> void:
 
 
 func take_hit(damage: int, dir: Vector2) -> void:
+	if is_queued_for_deletion():
+		return  # something else got it in the same moment
 	health -= damage
 	_flash_t = 0.08
 	if health <= 0:

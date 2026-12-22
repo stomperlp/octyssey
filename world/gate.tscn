@@ -1,49 +1,56 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://world/gate.gd" id="1_gate"]
+[ext_resource type="Script" path="res://world/gate.gd" id="1_spot"]
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_door"]
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_spot"]
 size = Vector2(32, 56)
 
 [node name="Gate" type="Area2D"]
 z_index = -1
 collision_layer = 0
 collision_mask = 2
-script = ExtResource("1_gate")
+script = ExtResource("1_spot")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 position = Vector2(0, -28)
-shape = SubResource("RectangleShape2D_door")
+shape = SubResource("RectangleShape2D_spot")
 
 [node name="Visual" type="Node2D" parent="."]
+position = Vector2(0, -32)
 
-[node name="Frame" type="Polygon2D" parent="Visual"]
-color = Color(0.5, 0.4, 0.33, 1)
-polygon = PackedVector2Array(-25, 0, -25, -46, -20, -58, -11, -66, 0, -69, 11, -66, 20, -58, 25, -46, 25, 0)
+[node name="Dot" type="Polygon2D" parent="Visual"]
+color = Color(0.02, 0.03, 0.05, 1)
+polygon = PackedVector2Array(26.0, 0.0, 25.3, 5.8, 23.4, 11.3, 20.3, 16.2, 16.2, 20.3, 11.3, 23.4, 5.8, 25.3, 0.0, 26.0, -5.8, 25.3, -11.3, 23.4, -16.2, 20.3, -20.3, 16.2, -23.4, 11.3, -25.3, 5.8, -26.0, 0.0, -25.3, -5.8, -23.4, -11.3, -20.3, -16.2, -16.2, -20.3, -11.3, -23.4, -5.8, -25.3, -0.0, -26.0, 5.8, -25.3, 11.3, -23.4, 16.2, -20.3, 20.3, -16.2, 23.4, -11.3, 25.3, -5.8)
 
-[node name="Inside" type="Polygon2D" parent="Visual"]
-color = Color(0.03, 0.06, 0.1, 1)
-polygon = PackedVector2Array(-19, 0, -19, -44, -15, -54, -8, -60, 0, -62, 8, -60, 15, -54, 19, -44, 19, 0)
+[node name="Art" type="Sprite2D" parent="Visual"]
 
 [node name="Glow" type="Node2D" parent="Visual"]
-position = Vector2(0, -30)
 
-[node name="Outer" type="Polygon2D" parent="Visual/Glow"]
-color = Color(0.2, 0.6, 0.62, 0.45)
-polygon = PackedVector2Array(-14, 28, -14, -12, -10, -22, 0, -27, 10, -22, 14, -12, 14, 28)
+[node name="Rim" type="Line2D" parent="Visual/Glow"]
+points = PackedVector2Array(27.0, 0.0, 26.5, 5.3, 24.9, 10.3, 22.4, 15.0, 19.1, 19.1, 15.0, 22.4, 10.3, 24.9, 5.3, 26.5, 0.0, 27.0, -5.3, 26.5, -10.3, 24.9, -15.0, 22.4, -19.1, 19.1, -22.4, 15.0, -24.9, 10.3, -26.5, 5.3, -27.0, 0.0, -26.5, -5.3, -24.9, -10.3, -22.4, -15.0, -19.1, -19.1, -15.0, -22.4, -10.3, -24.9, -5.3, -26.5, -0.0, -27.0, 5.3, -26.5, 10.3, -24.9, 15.0, -22.4, 19.1, -19.1, 22.4, -15.0, 24.9, -10.3, 26.5, -5.3)
+closed = true
+width = 4.0
+default_color = Color(0.35, 0.9, 0.85, 1)
 
-[node name="Inner" type="Polygon2D" parent="Visual/Glow"]
-color = Color(0.5, 0.95, 0.88, 0.55)
-polygon = PackedVector2Array(-7, 28, -7, -8, 0, -17, 7, -8, 7, 28)
+[node name="Arrow" type="Node2D" parent="Visual/Glow"]
+
+[node name="Chevron1" type="Line2D" parent="Visual/Glow/Arrow"]
+points = PackedVector2Array(-9, 2, 0, -7, 9, 2)
+width = 3.5
+default_color = Color(0.35, 0.9, 0.85, 1)
+
+[node name="Chevron2" type="Line2D" parent="Visual/Glow/Arrow"]
+points = PackedVector2Array(-9, 12, 0, 3, 9, 12)
+width = 3.5
+default_color = Color(0.35, 0.9, 0.85, 1)
 
 [node name="Prompt" type="Label" parent="."]
 z_index = 20
-offset_left = -120.0
-offset_top = -100.0
-offset_right = 120.0
-offset_bottom = -76.0
+offset_left = -160.0
+offset_top = -92.0
+offset_right = 160.0
+offset_bottom = -68.0
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 14
-text = "Enter"
 horizontal_alignment = 1

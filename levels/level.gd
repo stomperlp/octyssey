@@ -7,7 +7,8 @@ extends Node2D
 ##     FileSystem dock (enemies/, world/), or duplicate and move the ones
 ##     already there. Enemies and pebbles drop to the floor by themselves, so
 ##     they only need to be roughly in place.
-##   - gates: doors to other levels (world/gate.tscn, see gate.gd)
+##   - gates: holes to other levels (world/gate.tscn, see gate.gd)
+##   - save points: holes to rest in (world/save_point.tscn, see save_point.gd)
 ##   - holes: tunnels for whoever can squeeze through (world/hole.tscn, see hole.gd)
 ##   - pickups: abilities and tools to find (world/pickup.tscn, see pickup.gd)
 ## The camera limits follow the painted area.
@@ -28,6 +29,8 @@ extends Node2D
 ##   - pickups for what you don't have (turn things off in the debug panel, F1):
 ##     suckers on the ledge above the start, dash past the spikes, float at the far
 ##     end of the upper path, shield in the nook. Squeeze comes from the eel.
+
+@export var title := ""  ## what the player knows this place as
 
 @onready var hud: Hud = $Hud
 @onready var terrain: Terrain = $Terrain

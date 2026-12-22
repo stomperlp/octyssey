@@ -1,0 +1,28 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/talk_spot.gd" id="1_talk"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_spot"]
+size = Vector2(110, 60)
+
+[node name="TalkSpot" type="Area2D"]
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("1_talk")
+label = "Talk"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -30)
+shape = SubResource("RectangleShape2D_spot")
+
+[node name="Prompt" type="Label" parent="."]
+z_index = 20
+offset_left = -120.0
+offset_top = -100.0
+offset_right = 120.0
+offset_bottom = -76.0
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 14
+text = "Talk"
+horizontal_alignment = 1
