@@ -11,10 +11,17 @@ extends Area2D
 
 const GLOW_IDLE := Color(0.7, 0.7, 0.7)
 const GLOW_NEAR := Color(1.5, 1.5, 1.5)
+const GLOW_SHUT := Color(0.12, 0.12, 0.15)
 
 @export_file("*.tscn") var target_level := ""
 @export var target_gate := "Gate"
 @export var label := ""
+
+## Shut: it stays dark and won't let you through (during a boss fight).
+var shut := false:
+	set(value):
+		shut = value
+		_prompt.visible = _player != null and not shut
 
 var _player: Player
 var _time := 0.0
@@ -37,8 +44,8 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	_time += delta
 	_glow.scale = Vector2.ONE * (1.0 + 0.04 * sin(_time * 2.5))
-	_glow.modulate = _glow.modulate.lerp(GLOW_NEAR if _player != null else GLOW_IDLE, minf(1.0, 8.0 * delta))
-	if is_instance_valid(_player) and _player.is_on_floor() and _player.state == Player.State.NORMAL \
+	_glow.modulate = _glow.modulate.lerp(GLOW_SHUT if shut else GLOW_NEAR if _player != null else GLOW_IDLE, minf(1.0, 8.0 * delta))
+	if not shut and is_instance_valid(_player) and _player.is_on_floor() and _player.state == Player.State.NORMAL \
 			and Input.is_action_just_pressed("move_up"):
 		Game.travel(target_level, target_gate, _player)
 
@@ -50,7 +57,7 @@ func arrival_position(body_height: float) -> Vector2:
 
 func _set_player(player: Player) -> void:
 	_player = player
-	_prompt.visible = player != null
+	_prompt.visible = player != null and not shut
 
 
 func _refresh_prompt() -> void:

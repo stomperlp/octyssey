@@ -28,6 +28,12 @@ target_level = "res://main.tscn"
 target_gate = "GateToArena"
 label = "Back"
 
+[node name="GateToEel" parent="." instance=ExtResource("20_gate")]
+position = Vector2(2912, 480)
+target_level = "res://boss_arena.tscn"
+target_gate = "GateToArena"
+label = "Something long lives here"
+
 [node name="Player" parent="." unique_id=167319576 instance=ExtResource("5_xgpwh")]
 position = Vector2(144, 459.5)
 

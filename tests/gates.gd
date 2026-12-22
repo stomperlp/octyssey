@@ -4,6 +4,7 @@ extends Node
 
 const MAIN := "res://main.tscn"
 const ARENA := "res://combat_room.tscn"
+const BOSS := "res://boss_arena.tscn"
 
 var failures := 0
 
@@ -50,6 +51,27 @@ func _ready() -> void:
 	await _frames(40)
 	_check("dying restarts the level at the door, healed", _level() == ARENA and _at_gate("GateToReef")
 		and _player().health == _player().max_health)
+
+	# --- on to the boss, die there, and leave again
+	_player().global_position = get_tree().current_scene.get_node("GateToEel").global_position + Vector2(0, -21)
+	_player()._invuln_t = 60.0
+	await _frames(20)
+	await _tap_up()
+	_check("the far door leads to the boss", _level() == BOSS and _at_gate("GateToArena"))
+	Input.action_press("move_right")
+	await _frames(60)
+	Input.action_release("move_right")
+	var eel := get_tree().current_scene.get_node("Eel") as Eel
+	_check("walking away from the door starts the fight", eel.state != Eel.State.ASLEEP)
+	_player()._invuln_t = 0.0
+	_player().take_damage(5, Vector2.ZERO)
+	await _frames(40)
+	eel = get_tree().current_scene.get_node("Eel")
+	_check("dying puts you back at its door, with the eel asleep", _level() == BOSS and _at_gate("GateToArena") and eel.state == Eel.State.ASLEEP)
+	await _tap_up()
+	_check("...so you can leave", _level() == ARENA and _at_gate("GateToEel"))
+	_player().global_position = Vector2(120, 459)
+	await _frames(20)
 
 	# --- and back again
 	await _walk_to("GateToReef")

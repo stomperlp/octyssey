@@ -191,7 +191,7 @@ class Arm:
 @export var throw_speed := 720.0  ## how hard you fling what you're carrying (bigger creatures fly slower)
 
 @export_group("Shield")
-@export var shield_ink_cost := 20.0  ## per hit blocked. A slash gives back ink_per_hit
+@export var shield_ink_cost := 20.0  ## per mask of damage blocked. A slash gives back ink_per_hit
 @export_range(0.0, 1.0, 0.05) var shield_move_mult := 0.45  ## how fast you move behind it
 @export var shield_recoil := 160.0  ## a blocked hit pushes you back this fast
 @export var shield_rest := 0.4  ## after a block, further hits on the shield are free this long
@@ -1256,6 +1256,9 @@ func _state_latch(delta: float) -> void:
 	if not is_instance_valid(_latch_target) or _latch_target.is_queued_for_deletion() or _latch_arms.is_empty():
 		_end_latch(false)
 		return
+	if _latch_target.has_method("can_hang_on") and not _latch_target.call("can_hang_on"):
+		_end_latch(false)
+		return
 	_latch_t += delta
 	_pull_t += delta
 	var e := _latch_target
@@ -1272,10 +1275,17 @@ func _state_latch(delta: float) -> void:
 	if not _latch_arrived:
 		if to.length() < 8.0 or _latch_t > grapple_max_time:
 			_latch_arrived = true
+			if e.has_method("latched_on"):
+				e.call("latched_on", self)
+				if state != State.LATCH:
+					return  # that was a mistake
 		velocity = _pull(to.normalized()) if to.length() > grapple_speed * delta else to / delta
 	else:
-		var enemy_velocity: Vector2 = e.get("velocity") if e is CharacterBody2D else Vector2.ZERO
+		var enemy_velocity: Vector2 = e.get("velocity") if "velocity" in e else Vector2.ZERO
 		velocity = to / delta * 0.5 + enemy_velocity
+		if e is EelSegment and to.length() > tentacle_range * 0.6:
+			_end_latch(false)  # scraped off by a wall or a block
+			return
 	_can_air_dash = true
 
 	for arm in _arms:
@@ -1643,17 +1653,18 @@ func _shield_covers(source_pos: Vector2) -> bool:
 	return (source_pos - global_position).dot(_shield_dir) > 0.0
 
 
-func _block_hit(attacker: Node) -> void:
+func _block_hit(amount: int, attacker: Node) -> void:
 	if _shield_rest_t > 0.0:
 		return
 	_shield_rest_t = shield_rest
-	if ink < shield_ink_cost:
+	var cost := shield_ink_cost * amount
+	if ink < cost:
 		# Out of ink: it still stops this hit, but the shell is knocked aside
 		_shield_broken_t = shield_break_time
 		_invuln_t = maxf(_invuln_t, 0.5)
 		ink_denied.emit()
 		shake(8.0)
-	add_ink(-shield_ink_cost)
+	add_ink(-cost)
 	if _shield_dir.x != 0.0 and state == State.NORMAL:
 		velocity.x = -_shield_dir.x * shield_recoil
 		_control_lock_t = 0.1
@@ -1944,6 +1955,8 @@ func _seek(dir: Vector2, snacks := true) -> Node2D:
 			continue
 		if (thing.has_method("is_held") and thing.call("is_held")) or (thing is Snack and not snacks):
 			continue
+		if thing.has_method("is_slippery") and thing.call("is_slippery"):
+			continue  # no use
 		if _arms.any(func(a: Arm) -> bool: return a.state in [Tentacle.ATTACHED, Tentacle.EXTEND] and (a.target == thing and _is_hook(thing))):
 			continue  # already hanging from that one
 		var spread := PI / 4.0 if _is_hook(thing) else tentacle_aim_help
@@ -2078,6 +2091,11 @@ func _catch(arm: Arm, thing: Node2D) -> void:
 		# On its guard: slips off (big ones you can still pull yourself to)
 		(thing as Crawler).shrug_off()
 		arm.state = Tentacle.RETRACT
+	elif thing.has_method("is_slippery") and thing.call("is_slippery"):
+		thing.call("slip")
+		arm.state = Tentacle.RETRACT
+	elif thing is EelSegment:
+		_start_latch(arm, thing)
 	elif thing.has_method("set_arms"):
 		_grab_creature(arm, thing)
 	else:
@@ -2770,7 +2788,7 @@ func take_damage(amount: int, source_pos: Vector2, attacker: Node = null) -> voi
 	if _invuln_t > 0.0 or state == State.FROZEN:
 		return
 	if _shield_covers(source_pos):
-		_block_hit(attacker)
+		_block_hit(amount, attacker)
 		return
 	health -= amount
 	health_changed.emit(health, max_health)
@@ -2816,6 +2834,36 @@ func arrive_at(pos: Vector2) -> void:
 
 func _die() -> void:
 	Game.restart()
+
+
+## For enemies that wait for an opening: are you busy, or somewhere you can't easily
+## dodge from?
+func is_exposed() -> bool:
+	if state in [State.HEALING, State.HANG, State.SPAN, State.GRAPPLE] or _is_eating() or _shield_broken_t > 0.0:
+		return true
+	if _attack_t > 0.0 or _attack_cd > attack_cooldown * 0.5:
+		return true  # just swung
+	return state == State.NORMAL and not is_on_floor() and velocity.y > 40.0  # coming down
+
+
+## Just got hurt: flickering, nothing can touch you.
+func is_untouchable() -> bool:
+	return _invuln_t > 0.0
+
+
+## Shield up, and facing this way?
+func is_guarding(from: Vector2) -> bool:
+	return _shield_covers(from)
+
+
+## Hanging on to this (big) thing with a tentacle?
+func is_riding(thing: Node2D) -> bool:
+	return state == State.LATCH and _latch_target == thing
+
+
+func let_go() -> void:
+	if state == State.LATCH:
+		_end_latch(true)
 
 
 func shake(amount: float) -> void:

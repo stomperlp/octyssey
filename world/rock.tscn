@@ -1,0 +1,35 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/rock.gd" id="1_rock"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_body"]
+radius = 15.0
+
+[node name="Rock" type="RigidBody2D"]
+script = ExtResource("1_rock")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_body")
+
+[node name="Visual" type="Polygon2D" parent="."]
+color = Color(0.5, 0.49, 0.5, 1)
+polygon = PackedVector2Array(16, -2.5, 11.1, 11.1, -1.2, 16, -13.5, 9.8, -17.2, -3.7, -8.6, -14.8, 6.2, -16)
+
+[node name="Facet" type="Polygon2D" parent="Visual"]
+color = Color(0.63, 0.62, 0.62, 1)
+polygon = PackedVector2Array(6.2, -16, -8.6, -14.8, -17.2, -3.7, -4.9, -4.9, 4.9, -8.6)
+
+[node name="Bits" type="CPUParticles2D" parent="."]
+emitting = false
+amount = 12
+lifetime = 0.7
+one_shot = true
+explosiveness = 1.0
+direction = Vector2(0, -1)
+spread = 75.0
+gravity = Vector2(0, 500)
+initial_velocity_min = 60.0
+initial_velocity_max = 190.0
+scale_amount_min = 2.0
+scale_amount_max = 5.0
+color = Color(0.55, 0.54, 0.54, 1)
