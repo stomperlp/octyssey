@@ -1,0 +1,58 @@
+goes in an out of holes
+dash attack
+bite attack
+2 phases
+heals itself off of fish
+
+After defeating:
+Hides in a cave
+-> Choice: Follow into cave
+now has a scar over eye
+Dialog
+-> 1. challenge again
+-> 2. spare exchange
+-> 3. leave alone
+1. Same bossfight again, way harder, eel fights for its life. 
+   -> winning kills the eel.
+   -> losing: eel flees once again, plotting revenge
+2. dont fight, instead take a precious object. -> get a (magical) pearl
+3. kresnek respects you, fears you
+Not killing kresnek will lead to him eating a later npc. He will show up once again after act 2, 
+
+---
+
+# In the game so far
+*Everything below describes what's built. The notes above are the plan.*
+
+Lives in [[Kresnek's den]], and hides in [[Kresnek's cave]] once it's beaten.
+
+| | First fight | Rematch |
+|---|---|---|
+| Health | 184 | 240 |
+| Second phase | at half health, 1.3 times as fast | starts like that, 1.5 times as fast below half |
+| Beaten | flees into a hole | dies |
+
+**How it fights**
+- Circles you and waits until you're busy: healing, [[Eating|eating]], swinging, falling. It holds back while your [[Shell shield]] faces it. If you give it no moment, it attacks anyway.
+- **Dash** from a distance. Bends towards you a little.
+- **Snap** up close.
+- After three attacks it leaves through one of the [[Tunnels|holes]], bites out of holes you stand too close to, then comes out near you.
+- **Second phase:** faster, less patient, no aim lines, a second dash after a miss. Each round starts with a slap against the wall that brings down [[Pebbles and rocks|rocks]].
+- **Fish:** when it's hurt it goes after the [[Fish]] and heals 10 with each. Eat them first.
+
+**Grabbing it with [[Tentacles]]**
+- Head: pulls you in and bites you.
+- Tail: drags you along unhurt, and you can [[Slash|slash]] it meanwhile.
+- Body: they slide off.
+
+**Leaves behind:** [[Squeeze]]
+
+**The choice, in [[Kresnek's cave]]**
+1. *Challenge it again:* the rematch, to the death.
+2. *Rob it:* you get [[Kresnek's pearl]] and it's gone for good.
+3. *Leave it alone:* it stays, and you can come back and choose again.
+
+**Planned above, not built yet**
+- Losing the rematch: right now you can just try again. It doesn't flee or plot revenge.
+- It eating a later NPC if you let it live, and showing up again after act 2.
+- Killing it gives no reward.

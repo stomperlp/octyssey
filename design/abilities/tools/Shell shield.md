@@ -1,0 +1,10 @@
+---
+tags: [tool]
+---
+Hold it to block hits from the front, or from above while holding up. The attacker is dazed.
+
+- **Costs:** 20 [[Ink]] per mask blocked. Without enough, it breaks for 1.5 seconds.
+- You walk slowly and can't [[Slash|slash]] behind it.
+- **Found:** in the nook in [[The reef]], which takes [[Squeeze]]
+- **Good against:** [[Snapper]], [[Lancer]], [[Puffer]], falling [[Pebbles and rocks|rocks]]. [[Kresnek the Devourer|Kresnek]] waits while it faces it. In bot fights it helped most against the eel.
+- **Opens:** nothing needs it yet. Ideas are in [[Metroidvania plan]].

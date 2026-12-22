@@ -1,0 +1,23 @@
+---
+tags: [room]
+---
+How the rooms hang together. They're test rooms until the full map is planned. The areas planned in [[Theme]] are the reef and the [[Ship]].
+
+```mermaid
+graph LR
+  hoops[The hoops] --- reef[The reef]
+  reef --- arena[The arena]
+  arena --- den[Kresnek's den]
+  den -. "beaten, with Squeeze" .-> cave[Kresnek's cave]
+  cave --> den
+```
+
+| Room | What it's for | Rest here |
+|---|---|---|
+| [[The reef]] | every way of moving, every weight class | at the start |
+| [[The hoops]] | the [[Hoop game]] | next to [[Shelby]] |
+| [[The arena]] | enemies with real attacks | before the den |
+| [[Kresnek's den]] | the boss | no |
+| [[Kresnek's cave]] | the choice | no |
+
+You get from one to the next through [[Transition holes]].

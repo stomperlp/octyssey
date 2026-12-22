@@ -10,7 +10,7 @@ the world that one of your abilities happens to solve [1]. We have no keycards, 
 shouldn't get any.
 
 **2. Show the lock before the key.** Places are visible but out of reach, so a new
-ability makes you think back over every room you've seen [1][2]. The nook in the reef
+ability makes you think back over every room you've seen [1][2]. The nook in [[The reef|the reef]]
 works like that: you can see into it long before you can get in.
 
 **3. Every ability needs a second job.** What separates the genre from "find the blue
@@ -22,8 +22,8 @@ in a fight, and combines with at least one other.
 
 **5. Trap the player to teach, and leave a back door otherwise.** Super Metroid closes
 the way behind you until you've understood the new thing, but always leaves a way out
-when you just went the wrong way [2]. The eel's den shuts its way out, but dying puts
-you back at your save hole.
+when you just went the wrong way [2]. [[Kresnek's den]] shuts its way out, but dying
+puts you back at your [[Save holes|save hole]].
 
 **6. Coming back has to be worth it.** Walking through old rooms for a small health
 bonus feels like a chore [1]. Put new rooms, shortcuts or abilities behind old locks.
@@ -39,7 +39,7 @@ and healing costs the same thing attacking gives you [5]. Later phases get faste
 denser, not more random [4]. In Hollow Knight, enough hits stagger most bosses, which
 gives you a moment to heal [6].
 
-How the eel measures up: it has clear warnings, openings, and a faster second phase.
+How [[Kresnek the Devourer|the eel]] measures up: it has clear warnings, openings, and a faster second phase.
 It hides its aim line in that phase, so the glint has to be enough. It has no stagger.
 If the fight feels like it never lets you breathe, that's the first thing to try.
 
@@ -50,22 +50,22 @@ player can get past without. Soft locks are where speedrunners live: keep them.
 
 | Ability | Opens (hard) | Helps with (soft) | In a fight |
 |---|---|---|---|
-| **Tentacle** (start) | ring swings, levers and lids to pull | reaching ledges | grab, throw, eat |
-| **Slash** (start) | kelp curtains, webs, ropes holding things up | pits, by bouncing off spikes | damage, ink |
-| **Suckers** (cling) | tall bare shafts | nearly everything vertical | get off the floor |
-| **Ink dash** | long gaps, closing gates, currents | dodging | dodge |
-| **Float** | updrafts, very wide pits | precise landings | wait out ground attacks |
-| **Squeeze** (new) | rooms with no other entrance | shortcuts between far places | get behind a boss, at a risk |
-| **Shield** | falling rubble, spitting vents, jets | any crowded room | block and daze |
+| **[[Tentacles]]** (start) | ring swings, levers and lids to pull | reaching ledges | grab, throw, eat |
+| **[[Slash]]** (start) | kelp curtains, webs, ropes holding things up | pits, by bouncing off spikes | damage, ink |
+| **[[Suckers]]** (cling) | tall bare shafts | nearly everything vertical | get off the floor |
+| **[[Ink dash]]** | long gaps, closing gates, currents | dodging | dodge |
+| **[[Float]]** | updrafts, very wide pits | precise landings | wait out ground attacks |
+| **[[Squeeze]]** (new) | rooms with no other entrance | shortcuts between far places | get behind a boss, at a risk |
+| **[[Shell shield]]** | falling rubble, spitting vents, jets | any crowded room | block and daze |
 
 Not abilities, but good locks because they're about knowing or having enough arms:
 
-- **Two free arms:** slick walls. A tool in the slot means one arm less, so your
+- **Two free arms:** [[Slick walls|slick walls]]. A tool in the slot means one arm less, so your
   loadout is part of the puzzle.
-- **Three free arms:** lifting something large off a passage. Same idea, stronger.
+- **Three free arms:** lifting something [[Weight classes|large]] off a passage. Same idea, stronger.
 - **Something to throw:** a rock from here breaks a crust over there. You have to
   carry it, which slows you and takes an arm.
-- **Something that floats:** carry a pufferfish to sink slower. A float before you have
+- **Something that floats:** carry a [[Puffer|pufferfish]] to sink slower. A float before you have
   Float.
 - **Something to eat:** a guard fish that only moves aside for food.
 
@@ -78,7 +78,7 @@ Pairs worth building a room around:
 
 # How abilities are gained
 
-It's all one system. `Abilities` and `Tools` list what exists, and `Game` knows what
+It's all one system. `Abilities` and `Tools` (see [[Abilities]] and [[Tools]]) list what exists, and `Game` knows what
 you own. A pickup in the world, a boss, or later a shop or a story moment all end in
 `Game.unlock()`.
 
@@ -87,7 +87,7 @@ Four ways to hand them out, from rare to common:
 1. **Bosses** give what they fought with. The eel leaves Squeeze behind when it flees.
 2. **Places** give what you need to get out of them again (lesson 5).
 3. **Characters** give tools. Fits "crafty": bring them parts.
-4. **Growing.** The theme says the octopus grows. More arm slots, or the four legs for
+4. **Growing.** The [[Theme|theme]] says the octopus grows. More arm slots, or the four legs for
    trinkets, could come with size instead of being found.
 
 # An order to try
@@ -109,10 +109,10 @@ fights the shield helped most against it, which is why it comes after.
 
 # Next
 
-- **Where the save holes go.** There are two: at the start, and right before the eel. How
-  far apart they are decides how much a mistake costs.
+- **Where the save holes go.** There are three [[Save holes|so far]]: at the start, next to
+  [[Shelby]], and right before the eel. How far apart they are decides how much a mistake costs.
 - **One more use for each lock.** Nothing in the reef needs Float or the shield yet.
-- **A map.** Not needed for three rooms, but decide early whether it's found or drawn.
+- **A map.** Not needed for five [[Rooms|rooms]], but decide early whether it's found or drawn.
 
 # Sources
 

@@ -33,3 +33,14 @@ Very humanoid while still realistic depictions
 Starts out as a "Different than the others" (something magical idk)
 Smaller, weaker than its siblings. 
 Makes up for it by being crafty
+
+---
+
+# In the game so far
+- **Tool slots:** four of the eight arms, see [[Tools]]
+- **Squeeze through small gaps:** [[Squeeze]]
+- **Wall climbing:** [[Suckers]]
+- **Throw pebbles:** [[Tentacles]], [[Pebbles and rocks]]
+- **Not yet:** camo, ink blast, fine crafts
+- **Areas:** [[The reef]] as a test room, [[Ship]] not yet
+- Everything else: [[Start here]]

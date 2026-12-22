@@ -1,0 +1,29 @@
+# Plans
+- [[Theme]]: the octopus, its story, planned areas
+- [[Metroidvania plan]]: what we learned from other games, and what could open what
+- [[puzzles]]
+- [[bosses/ideas|Boss ideas]]
+- [[Ship]]: planned area with a captain as its boss
+
+# What's in the game
+**[[Rooms]]:** [[The reef]], [[The arena]], [[Kresnek's den]], [[Kresnek's cave]], [[The hoops]]
+
+**Characters:** [[Shelby]], [[Pia]], [[Old Tusk]], [[Bo]]
+
+**Bosses:** [[Kresnek the Devourer|Kresnek the Devourer]]
+
+**Enemies:** [[Mite]], [[Crawler]], [[Waddler]], [[Brute]], [[Shellback]], [[Leviathan]], [[Snapper]], [[Lancer]], [[Puffer]]
+How they work: [[Weight classes]], [[Attacks and openings]]
+
+**[[Abilities]]:** [[Tentacles]], [[Suckers]], [[Ink dash]], [[Float]], [[Squeeze]], [[Kresnek's pearl]]
+
+**[[Tools]]:** [[Slash]], [[Shell shield]]
+
+**Minigames:** [[Hoop game]]
+
+**Things in the world:** [[Pebbles and rocks]], [[Hoops]], [[Rings]], [[Slick walls]], [[Spikes]], [[Fish]], [[Plankton]]
+**Holes:** [[Save holes]], [[Transition holes]], [[Tunnels]]
+
+**Rules:** [[Health]], [[Ink]], [[Eating]], [[Pearls]], [[Achievements]]
+
+Notes tagged `#idea` aren't really in the game yet.

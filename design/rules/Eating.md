@@ -1,0 +1,17 @@
+---
+tags: [rule]
+---
+Weaken an enemy with the [[Slash]] until its health bar turns pink (5 health or less), grab it with your [[Tentacles]] and eat it. It gives more than killing it.
+
+| | Masks | [[Ink]] |
+|---|---|---|
+| [[Mite]] | – | 25 |
+| [[Crawler]], [[Waddler]] | 1 | 40 |
+| [[Snapper]], [[Puffer]] | 1 | 50 |
+| [[Brute]], [[Lancer]] | 2 | 60 |
+| [[Shellback]] | 3 | 80 |
+| [[Leviathan]] | can't be eaten | |
+
+You're slow while you chew. [[Fish]] and [[Plankton]] can be eaten right away, but only give ink.
+
+See also: [[Health]], [[Weight classes]]
