@@ -99,13 +99,15 @@ Escape, then Settings; or from the title screen. What you change goes into
   and the barrier's `id` the same name; with several hoops, all have to be lit. Hoops can
   go out again (`lit_time`), drift (`move_by`) and be turned. `world/pebble_nest.tscn`
   keeps pebbles coming.
-- **The hoop game** (`levels/hoop_room.tscn`): the ten hoops of the challenge are the nodes
+- **The hoop game** (`levels/hoop_room.tscn`): the twenty hoops of the challenge are the nodes
   under `Challenge`, in that order; drag them around as you like. What it pays is on the
   room in the Inspector, and what Shelby says is at the top of `levels/hoop_room.gd`. The
   endless ones come from `world/hoop_maker.gd`.
 - **Someone to talk to:** `world/npc.tscn`. Connect to `talked`, then use `Dialog.say`, or
   `bark` for something short. `Game.remember` and `Game.recall` keep what they need to
   know next time.
+- **An achievement:** add it to `autoload/achievements.gd`, then `Game.achieve(...)`. They
+  stay when you start a new game.
 - **Pearls** (the money): `PearlShower.pay(player, from, 5)`, or `Game.earn_pearls(-5)` to
   take some.
 - **A setting:** a default in `settings.cfg` and a line in `ui/settings_menu.gd`.

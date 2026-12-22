@@ -64,7 +64,8 @@ func _ready() -> void:
 	bottom.add_child(_button("Back", close))
 
 	_build_general()
-	_build_controls()
+	_build_keyboard()
+	_build_gamepad()
 	_build_sound()
 	_build_video()
 	if OS.is_debug_build():
@@ -100,12 +101,34 @@ func _build_general() -> void:
 	_toggle("Show frames per second", "general", "show_fps")
 
 
-func _build_controls() -> void:
-	_tab("Controls")
-	_key_header("Keyboard", "Gamepad")
+func _build_keyboard() -> void:
+	_tab("Keyboard")
 	for action in Settings.GAMEPLAY_ACTIONS:
-		_binding_row(action, [["keyboard", 0], ["keyboard", 1], ["gamepad", 0], ["gamepad", 1]])
-	_heading("Gamepad")
+		_binding_row(action, [["keyboard", 0], ["keyboard", 1]])
+
+
+## The gamepad stays in view while the list next to it scrolls.
+func _build_gamepad() -> void:
+	var column := VBoxContainer.new()
+	column.name = "Gamepad"
+	column.add_theme_constant_override("separation", 10)
+	_tabs.add_child(column)
+	_keys_of.append([])
+	var halves := HBoxContainer.new()
+	halves.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	halves.add_theme_constant_override("separation", 20)
+	column.add_child(halves)
+	var view := GamepadView.new()
+	view.names = ACTION_NAMES
+	view.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	view.clicked.connect(_go_to_action_of)
+	halves.add_child(view)
+	var scroll := _scrolling()
+	scroll.custom_minimum_size.x = 400
+	halves.add_child(scroll)
+	for action in Settings.GAMEPLAY_ACTIONS:
+		_binding_row(action, [["gamepad", 0], ["gamepad", 1]])
+	_rows = column
 	_slider("How far to push a stick", "gamepad", "deadzone", 0.1, 0.9)
 
 
@@ -164,11 +187,17 @@ func _build_debug() -> void:
 # ---------------------------------------------------------------- building blocks
 
 func _tab(title: String) -> void:
-	var scroll := ScrollContainer.new()
+	var scroll := _scrolling()
 	scroll.name = title
+	_tabs.add_child(scroll)
+	_keys_of.append([])
+
+
+## Something that scrolls. New rows go in there from now on.
+func _scrolling() -> ScrollContainer:
+	var scroll := ScrollContainer.new()
 	scroll.follow_focus = true
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_tabs.add_child(scroll)
 	var margin := MarginContainer.new()
 	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	margin.add_theme_constant_override("margin_right", 16)  # keeps clear of the scroll bar
@@ -176,7 +205,7 @@ func _tab(title: String) -> void:
 	_rows = VBoxContainer.new()
 	_rows.add_theme_constant_override("separation", 8)
 	margin.add_child(_rows)
-	_keys_of.append([])
+	return scroll
 
 
 func _row(text: String) -> HBoxContainer:
@@ -309,6 +338,15 @@ func _binding_row(action: StringName, slots: Array) -> void:
 		_refreshers.append(func() -> void:
 			var bound := Settings.inputs(place[0], action)
 			button.text = Settings.label_of(bound[place[1]]) if place[1] < bound.size() else "–")
+
+
+## Someone clicked a button on the drawing.
+func _go_to_action_of(input_name: String) -> void:
+	for button: Button in _tabs.get_current_tab_control().find_children("*", "Button", true, false):
+		var binding: Dictionary = button.get_meta("binding", {})
+		if not binding.is_empty() and Settings.inputs("gamepad", binding["action"]).find(input_name) == binding["slot"]:
+			button.grab_focus()
+			return
 
 
 func _wait_for_input(button: Button) -> void:

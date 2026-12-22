@@ -7,6 +7,7 @@ signal unlocked(what: StringName)  ## just gained it while playing
 signal unlocks_changed  ## gained, lost or reset something
 signal loadout_changed
 signal pearls_changed
+signal achieved(what: StringName)
 signal said(text: String)  ## a short note for the player
 signal leaving  ## off to another room or the title screen: close your menus
 
@@ -143,6 +144,13 @@ func remember(what: StringName, value: Variant) -> void:
 
 func recall(what: StringName, otherwise: Variant) -> Variant:
 	return _facts.get(what, otherwise)
+
+
+## Only a game started from the title screen keeps it for good.
+func achieve(what: StringName) -> void:
+	if not Achievements.has(what):
+		Achievements.earn(what, _real_game)
+		achieved.emit(what)
 
 
 # ---------------------------------------------------------------- arms

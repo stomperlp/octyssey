@@ -93,7 +93,7 @@ func _always_possible() -> void:
 		room.add_child(hoop)
 		var share := _hit_share(hoop, maker.path(hoop.way["from"] - Vector2(0, hoop.way["lift"]), hoop.way["aim"]))
 		shares.append(share)
-		if share <= 0.0 or hoop.time_limit < 6.0 or not HoopRoom.HOOP_AREA.has_point(hoop.position):
+		if share <= 0.0 or hoop.time_limit < 6.9 or not HoopRoom.HOOP_AREA.has_point(hoop.position):
 			bad.append("%d (%.2f)" % [n, share])
 		last = hoop.position
 		hoop.free()
@@ -147,7 +147,7 @@ func _challenge() -> void:
 	await tap("move_up")
 	await frames(60)
 	check("the reef's hole leads here", _level_node().scene_file_path == ROOM)
-	check("without a score yet", _board() == "Shelby 40, Old Tusk 27, Mira 16, Bo 8, You –")
+	check("without a score yet", _board() == "Pia 86, Shelby 40, Old Tusk 27, Bo 8, You –")
 
 	await _talk(1)
 	check("saying no is fine", _level().mode == HoopRoom.Mode.NONE)
@@ -168,19 +168,28 @@ func _challenge() -> void:
 	await frames(30)
 	check("...and the next one appears somewhere else", _awake() == 1 and _level().hoop != first and _level().hoop.position.distance_to(first.position) > 100.0)
 
+	var time := _level().hoop.time_left
 	await _miss()
-	check("a miss ends the row, nothing worse", _level().row == 0 and _level().chances == 3 and _level().hits == 1)
+	var lost := time - _level().hoop.time_left
+	check("a miss ends the row and costs time (%.1f s)" % lost, _level().row == 0 and _level().chances == 3 and _level().hits == 1 and lost > HoopRoom.MISS_COSTS)
 	for i in 3:
 		await _hit()
 	check("three in a row pays (%d)" % Game.pearls, _level().row == 3 and Game.pearls == _level().pay_for_row)
 	await _let_close()
 	await frames(60)
 	check("one that closes costs a chance, and comes again", _level().chances == 2 and _level().hits == 4 and _level().hoop == _level()._challenge[4])
-	await _talk(0)
-	check("you can talk in between and keep going", _level().mode == HoopRoom.Mode.CHALLENGE)
+	for spot: String in ["Npc", "SaveHoops", "GateToReef"]:
+		_player().global_position = _level().get_node(spot).global_position + Vector2(0, -20.5)
+		await frames(10)
+		await tap("move_up")
+		await frames(40)
+		check("%s: does nothing while you play" % spot, _level() != null and _dialog() == null and not get_tree().paused
+			and not (_level().get_node(spot) as Spot)._prompt.visible and Game.rest_level == "")
 	var before := Game.pearls
-	await _talk(1)
-	check("...or stop, and still get paid for trying", _level().mode == HoopRoom.Mode.NONE and Game.pearls == before + _level().pay_for_trying and _awake() == 0)
+	for i in _level().chances:
+		await _let_close()
+	check("losing still pays for trying", _level().mode == HoopRoom.Mode.NONE and Game.pearls == before + _level().pay_for_trying and _awake() == 0)
+	check("...and everything works again", _level().npc.on and _level().get_node("SaveHoops").on and not (_level().get_node("GateToReef") as Gate).shut)
 
 	_level().start(HoopRoom.Mode.CHALLENGE)
 	before = Game.pearls
@@ -190,10 +199,10 @@ func _challenge() -> void:
 
 	_level().start(HoopRoom.Mode.CHALLENGE)
 	_level()._threw = true
-	for i in 10:
+	for i in 20:
 		await _hit()
-	var rows := _level().pay_for_row * (1 + 2 + 3)
-	check("all ten: the prize (%d pearls)" % (Game.pearls - before), _level().mode == HoopRoom.Mode.NONE and Game.recall(&"hoops_won", false)
+	var rows := _level().pay_for_row * (1 + 2 + 3 + 4 + 5 + 5)
+	check("all twenty: the prize (%d pearls)" % (Game.pearls - before), _level().mode == HoopRoom.Mode.NONE and Game.recall(&"hoops_won", false)
 		and Game.pearls - before == rows + _level().pay_for_trying + _level().first_prize)
 	check("...and the pearls show", _level().hud._pearls.visible and _level().hud._pearls.text == str(Game.pearls))
 
@@ -201,6 +210,7 @@ func _challenge() -> void:
 func _points() -> void:
 	await _talk(0)
 	check("after winning you can play for points", _level().mode == HoopRoom.Mode.POINTS)
+	check("...with Shelby to beat", "Shelby: 40" in _level()._counter.text)
 	var places := {}
 	for i in 17:
 		await until(func() -> bool: return _level().hoop != null)
@@ -209,9 +219,9 @@ func _points() -> void:
 	check("...as long as you like, each somewhere else", _level().hits == 17 and places.size() == 17)
 	for i in 3:
 		await _let_close()
-	check("your score goes on the board (%s)" % _board(), _board() == "Shelby 40, Old Tusk 27, You 17, Mira 16, Bo 8")
+	check("your score goes on the board (%s)" % _board(), _board() == "Pia 86, Shelby 40, Old Tusk 27, You 17, Bo 8")
 	await frames(70)
-	check("the used ones are gone", get_tree().get_nodes_in_group("hoops").size() == 10)
+	check("the used ones are gone", get_tree().get_nodes_in_group("hoops").size() == 20)
 	_level().start(HoopRoom.Mode.POINTS)
 	await _hit()
 	_level()._finish(false)
@@ -237,12 +247,45 @@ func _points() -> void:
 
 func _secret() -> void:
 	check("the wall is shut", not _level().secret_door.open and _level().secret_cover.visible and not _level().treasure.on)
-	Game.remember(&"hoops_hit", HoopRoom.SECRET_AT - 1)
 	_level().start(HoopRoom.Mode.POINTS)
+	await _skip_to(40)
+	var pearls := Game.pearls
+	check("as many as Shelby isn't enough", "Shelby" in _level()._counter.text)
 	await _hit()
-	await frames(60)
-	check("the hundredth hoop opens it", _level().secret_door.open and _level().secret_cover.modulate.a < 0.01)
+	check("one more pays, and Pia's next (+%d)" % (Game.pearls - pearls), Game.pearls - pearls == _level().first_prize and "Pia: 86" in _level()._counter.text)
 	_level()._finish(false)
+	await _talk(2)
+	check("beating Shelby isn't about Pia yet", not Game.recall(&"heard_about_pia", false))
+
+	_level().start(HoopRoom.Mode.POINTS)
+	await _skip_to(86)
+	pearls = Game.pearls
+	await _hit()
+	check("beating Pia pays too, and there's nobody left", Game.pearls - pearls == _level().first_prize and not "Pia" in _level()._counter.text)
+	await _skip_to(99)
+	check("99 isn't a hundred", not _level().secret_door.open and not Achievements.has(Achievements.HUNDRED_HOOPS))
+	Game._real_game = true
+	await _hit()
+	Game._real_game = false
+	check("the achievement shows", _level().hud.find_children("Achievement", "PanelContainer", true, false).size() == 1)
+	await frames(60)
+	check("a hundred in one go opens the wall", _level().secret_door.open and _level().secret_cover.modulate.a < 0.01)
+	Achievements.forget()
+	check("...and the achievement is kept for good", Achievements.has(Achievements.HUNDRED_HOOPS))
+	_level()._finish(false)
+	check("you're on top of the board", _board().begins_with("You 100, Pia 86"))
+	_player().global_position = _level().npc.global_position + Vector2(20, -20.5)
+	await frames(10)
+	await tap("move_up")
+	check("Shelby has something to say about Pia", _dialog() != null and "Pia" in _dialog()._text.text and Game.recall(&"heard_about_pia", false))
+	for i in 80:
+		if _dialog() != null and _dialog()._answers.visible:
+			break
+		await _menu_tap("jump")
+	check("...and then you can play again", _dialog() != null and _dialog()._answers.get_child_count() == 3)
+	await _menu_tap("move_up")
+	await _menu_tap("jump")
+	await frames(10)
 	await _go(ROOM)
 	check("...and it stays open", _level().secret_door.open and not _level().secret_cover.visible)
 	_player().global_position = Vector2(1000, FLOOR)
@@ -274,6 +317,14 @@ func _hit() -> void:
 		if _level().hits > before:
 			return
 	print("  (couldn't hit %s)" % hoop.name)
+
+
+## As if you'd hit this many already.
+func _skip_to(count: int) -> void:
+	await until(func() -> bool: return _level().hoop != null)
+	_level().hits = count
+	_level().row = 0
+	_level()._update_counter()
 
 
 func _let_close() -> void:

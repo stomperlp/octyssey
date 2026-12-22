@@ -9,12 +9,16 @@ const STANDING := 20.5  # from your feet to your middle
 const HOLD_DISTANCE := 46.0  # pebbles start this far from you
 const STEP := 1.0 / 60.0
 const TRIES := 200
+const RUN_SPEED := 190.0  # (see Player)
+const CLIMB_SPEED := 160.0  # from platform to platform
+const TIME_TO_AIM := 2.4  # pick up a pebble, wait for the moment, throw
 
 var stands: Array[Vector2] = []  # everywhere you can stand
 var _terrain: Terrain
 var _area: Rect2
 var _off_limits: Rect2
 var _rng: RandomNumberGenerator
+var _last_from := Vector2.INF  # where you probably still are
 
 
 ## `area`: where hoops may be. `off_limits`: a part of the room that's closed off.
@@ -32,7 +36,7 @@ func _init(terrain: Terrain, area: Rect2, off_limits := Rect2(), rng := RandomNu
 
 ## How hard the `n`th one is, from 0 to 1. Rises quickly at first and never quite gets there.
 static func difficulty(n: float) -> float:
-	return 1.0 - exp(-n / 28.0)
+	return 1.0 - exp(-n / 20.0)
 
 
 ## The `n`th hoop (from 0), well away from `last`. Asleep; add it to the room and wake() it.
@@ -40,8 +44,8 @@ func make(n: float, last := Vector2.INF) -> Hoop:
 	var hard := difficulty(n)
 	var hoop := HOOP.instantiate() as Hoop
 	hoop.awake = false
-	hoop.size = lerpf(1.3, 0.7, hard)
-	hoop.time_limit = lerpf(18.0, 7.0, hard)
+	hoop.size = lerpf(1.1, 0.55, hard)
+	var time := lerpf(18.0, 7.0, hard)
 	_set_moving(hoop, n, hard)
 	for i in TRIES:
 		var aim: Vector2 = AIMS[_rng.randi() % AIMS.size()]
@@ -55,11 +59,20 @@ func make(n: float, last := Vector2.INF) -> Hoop:
 			if (last == Vector2.INF or flight[step].distance_to(last) > 220.0 or i > TRIES / 2) and _fits(hoop, flight[step]):
 				hoop.position = flight[step]
 				hoop.rotation = (flight[step] - flight[step - 1]).angle() + _rng.randf_range(-0.6, 0.6) * hard
+				hoop.time_limit = maxf(time, _time_to_get_there(from))
+				_last_from = from
 				hoop.way = {"from": from, "aim": aim, "lift": lift}
 				return hoop
 			break
 	push_error("No room for a hoop")
 	return hoop
+
+
+## The least it takes from where the last throw was. No hoop closes sooner than that.
+func _time_to_get_there(from: Vector2) -> float:
+	if _last_from == Vector2.INF:
+		return 0.0
+	return absf(from.x - _last_from.x) / RUN_SPEED + maxf(_last_from.y - from.y, 0.0) / CLIMB_SPEED + TIME_TO_AIM
 
 
 ## Where a pebble goes that's thrown from here, frame by frame, until it hits something.
@@ -78,16 +91,16 @@ func path(from: Vector2, aim: Vector2) -> PackedVector2Array:
 	return out
 
 
-## The first few hold still, then they start to drift, circle and turn.
+## Only the first holds still. Then they drift, and soon they circle and turn as well.
 func _set_moving(hoop: Hoop, n: float, hard: float) -> void:
-	hoop.move_time = lerpf(2.6, 1.3, hard)
-	if n >= 3.0:
-		var far := lerpf(50.0, 170.0, hard)
-		if n >= 7.0 and _rng.randf() < 0.4:
+	hoop.move_time = lerpf(2.2, 1.0, hard)
+	if n >= 1.0:
+		var far := lerpf(60.0, 190.0, hard)
+		if n >= 4.0 and _rng.randf() < 0.4:
 			hoop.circle = far * 0.45
 		else:
 			hoop.move_by = Vector2.from_angle(_rng.randf_range(0.0, TAU)) * far
-	if n >= 12.0 and _rng.randf() < 0.35:
+	if n >= 7.0 and _rng.randf() < 0.4:
 		hoop.turn_speed = lerpf(20.0, 70.0, hard) * (1.0 if _rng.randf() < 0.5 else -1.0)
 
 

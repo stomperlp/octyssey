@@ -55,92 +55,185 @@ position = Vector2(624, 384)
 [node name="Challenge" type="Node2D" parent="."]
 
 [node name="Hoop01" parent="Challenge" instance=ExtResource("8_hoop")]
-position = Vector2(790, 598)
-size = 1.3
-time_limit = 20
+position = Vector2(790, 606)
+size = 1.1
+time_limit = 18
 awake = false
 move_time = 2
 
 [node name="Hoop02" parent="Challenge" instance=ExtResource("8_hoop")]
-position = Vector2(646, 500)
-rotation = 0.124
-size = 1.26
-time_limit = 17.4
+position = Vector2(249, 530)
+rotation = -2.343
+size = 1.07
+time_limit = 17.5
 awake = false
-move_time = 2.52
+move_by = Vector2(57, -33)
+move_time = 2.14
 
 [node name="Hoop03" parent="Challenge" instance=ExtResource("8_hoop")]
-position = Vector2(368, 329)
-rotation = -1.603
-size = 1.23
-time_limit = 16.7
+position = Vector2(655, 501)
+rotation = 0.145
+size = 1.05
+time_limit = 17.0
 awake = false
-move_by = Vector2(60, 22)
-move_time = 2.45
+move_by = Vector2(-71, -12)
+move_time = 2.09
 
 [node name="Hoop04" parent="Challenge" instance=ExtResource("8_hoop")]
-position = Vector2(864, 368)
-rotation = -0.046
-size = 1.2
-time_limit = 16.2
+position = Vector2(368, 353)
+rotation = -1.643
+size = 1.02
+time_limit = 16.5
 awake = false
-move_by = Vector2(63, 30)
-move_time = 2.38
+move_by = Vector2(73, 27)
+move_time = 2.03
 
 [node name="Hoop05" parent="Challenge" instance=ExtResource("8_hoop")]
-position = Vector2(362, 441)
-rotation = 3.103
-size = 1.17
-time_limit = 15.6
+position = Vector2(816, 290)
+rotation = -1.661
+size = 1.0
+time_limit = 16.0
 awake = false
-move_by = Vector2(4, -76)
-move_time = 2.32
+circle = 37.6
+move_time = 1.98
 
 [node name="Hoop06" parent="Challenge" instance=ExtResource("8_hoop")]
-position = Vector2(1034, 267)
-rotation = -2.302
-size = 1.14
-time_limit = 15.1
+position = Vector2(300, 530)
+rotation = -0.096
+size = 0.98
+time_limit = 15.6
 awake = false
-circle = 36.6
-move_time = 2.26
+circle = 39.9
+move_time = 1.93
 
 [node name="Hoop07" parent="Challenge" instance=ExtResource("8_hoop")]
-position = Vector2(592, 219)
-rotation = -1.626
-size = 1.12
-time_limit = 14.6
+position = Vector2(374, 261)
+rotation = -0.637
+size = 0.96
+time_limit = 15.1
 awake = false
-circle = 39.0
-move_time = 2.2
+circle = 42.2
+move_time = 1.89
 
 [node name="Hoop08" parent="Challenge" instance=ExtResource("8_hoop")]
-position = Vector2(192, 547)
-rotation = 3.271
-size = 1.09
-time_limit = 14.2
+position = Vector2(301, 498)
+rotation = 3.161
+size = 0.94
+time_limit = 14.8
 awake = false
-circle = 41.2
-move_time = 2.15
+circle = 44.3
+move_time = 1.85
 
 [node name="Hoop09" parent="Challenge" instance=ExtResource("8_hoop")]
-position = Vector2(821, 192)
-rotation = -0.324
-size = 1.07
-time_limit = 13.8
+position = Vector2(848, 376)
+rotation = -1.585
+size = 0.92
+time_limit = 14.4
 awake = false
-move_by = Vector2(94, -21)
-move_time = 2.1
+move_by = Vector2(-54, -87)
+move_time = 1.8
 
 [node name="Hoop10" parent="Challenge" instance=ExtResource("8_hoop")]
-position = Vector2(143, 150)
-rotation = -2.695
-size = 1.05
-time_limit = 13.4
+position = Vector2(183, 474)
+rotation = -2.313
+size = 0.9
+time_limit = 14.0
 awake = false
-move_by = Vector2(79, 62)
-move_time = 2.05
-turn_speed = -41.0
+move_by = Vector2(31, 102)
+move_time = 1.77
+
+[node name="Hoop11" parent="Challenge" instance=ExtResource("8_hoop")]
+position = Vector2(387, 248)
+rotation = -0.948
+size = 0.88
+time_limit = 13.7
+awake = false
+move_by = Vector2(-65, 90)
+move_time = 1.73
+
+[node name="Hoop12" parent="Challenge" instance=ExtResource("8_hoop")]
+position = Vector2(157, 248)
+rotation = -2.246
+size = 0.87
+time_limit = 13.3
+awake = false
+move_by = Vector2(95, 65)
+move_time = 1.69
+
+[node name="Hoop13" parent="Challenge" instance=ExtResource("8_hoop")]
+position = Vector2(944, 351)
+rotation = -1.74
+size = 0.85
+time_limit = 13.0
+awake = false
+move_by = Vector2(106, 54)
+move_time = 1.66
+turn_speed = -42.6
+
+[node name="Hoop14" parent="Challenge" instance=ExtResource("8_hoop")]
+position = Vector2(528, 446)
+rotation = -1.469
+size = 0.84
+time_limit = 12.7
+awake = false
+move_by = Vector2(106, 62)
+move_time = 1.63
+turn_speed = 43.9
+
+[node name="Hoop15" parent="Challenge" instance=ExtResource("8_hoop")]
+position = Vector2(1104, 189)
+rotation = -1.859
+size = 0.82
+time_limit = 12.5
+awake = false
+move_by = Vector2(-122, -31)
+move_time = 1.6
+
+[node name="Hoop16" parent="Challenge" instance=ExtResource("8_hoop")]
+position = Vector2(521, 297)
+rotation = -0.361
+size = 0.81
+time_limit = 12.2
+awake = false
+circle = 57.9
+move_time = 1.57
+
+[node name="Hoop17" parent="Challenge" instance=ExtResource("8_hoop")]
+position = Vector2(816, 418)
+rotation = -1.248
+size = 0.8
+time_limit = 11.9
+awake = false
+move_by = Vector2(-94, 92)
+move_time = 1.54
+
+[node name="Hoop18" parent="Challenge" instance=ExtResource("8_hoop")]
+position = Vector2(415, 294)
+rotation = 3.024
+size = 0.79
+time_limit = 11.7
+awake = false
+circle = 60.5
+move_time = 1.51
+
+[node name="Hoop19" parent="Challenge" instance=ExtResource("8_hoop")]
+position = Vector2(901, 271)
+rotation = -2.701
+size = 0.77
+time_limit = 11.5
+awake = false
+move_by = Vector2(-96, 98)
+move_time = 1.49
+
+[node name="Hoop20" parent="Challenge" instance=ExtResource("8_hoop")]
+position = Vector2(496, 200)
+rotation = -1.802
+size = 0.76
+time_limit = 11.3
+awake = false
+move_by = Vector2(-31, 136)
+move_time = 1.46
+turn_speed = 50.7
 
 [node name="SecretDoor" parent="." instance=ExtResource("9_barrier")]
 position = Vector2(1072, 640)

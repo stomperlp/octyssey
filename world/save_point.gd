@@ -2,7 +2,8 @@ class_name SavePoint
 extends Spot
 ## A hole in the wall where you can rest: the one with the golden rim and the pearl.
 ## Press up in front of it: heals you, fills up your ink and saves the game. Dying or
-## closing the game brings you back here. The pearl is bright at the one you used last.
+## closing the game brings you back here. The pearl is bright at the one you used last,
+## and dark while it's switched off.
 ## Drop save_point.tscn into a level, with its origin on the floor below the hole.
 ## To give it a look, put a texture on the Art node: the plain hole disappears.
 
@@ -23,7 +24,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_time += delta
 	_flare = move_toward(_flare, 0.0, delta * 1.2)
-	var bright := (1.25 if is_yours() else 0.6) + (0.25 if _player != null else 0.0) + _flare * 1.5
+	var bright := 0.2 if not on else (1.25 if is_yours() else 0.6) + (0.25 if _player != null else 0.0) + _flare * 1.5
 	_glow.modulate = Color(bright, bright, bright)
 	_pearl.scale = Vector2.ONE * (1.0 + 0.06 * sin(_time * 2.0) + _flare * 0.6)
 

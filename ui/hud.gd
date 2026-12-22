@@ -1,6 +1,7 @@
 class_name Hud
 extends CanvasLayer
-## Health masks, the ink meter, pearls, the four arms, and notes: what you just gained, "Saved".
+## Health masks, the ink meter, pearls, the four arms, notes (what you just gained,
+## "Saved") and achievements.
 
 const MASK_FULL := Color(0.95, 0.95, 1.0)
 const MASK_EMPTY := Color(0.3, 0.32, 0.4)
@@ -50,6 +51,7 @@ func _ready() -> void:
 	_pearls.visible = Game.pearls > 0
 	Game.pearls_changed.connect(_on_pearls_changed)
 	Game.unlocked.connect(_on_unlocked)
+	Game.achieved.connect(_show_achievement)
 	Game.said.connect(_show_note.bind(2.0))
 	Settings.reloaded.connect(_refresh_arms)
 	Game.loadout_changed.connect(_refresh_arms)
@@ -154,6 +156,29 @@ func _on_health_changed(current: int, maximum: int) -> void:
 ## Says what you just gained and how to use it, then fades away.
 func _on_unlocked(what: StringName) -> void:
 	_show_note("%s\n%s" % [Unlocks.title(what), Unlocks.how_to(what)], NOTE_TIME)
+
+
+## Slides in at the bottom right for a while.
+func _show_achievement(what: StringName) -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = layer.layer + 1
+	add_child(layer)
+	GuiScale.add(layer, GuiScale.SCREEN)
+	var panel := PanelContainer.new()
+	panel.name = "Achievement"
+	panel.theme = SettingsMenu.THEME
+	panel.add_theme_stylebox_override("panel", SettingsMenu.THEME.get_stylebox("pressed", "Button"))
+	var label := Label.new()
+	label.text = "Achievement: %s\n%s" % [Achievements.INFO[what]["name"], Achievements.INFO[what]["text"]]
+	panel.add_child(label)
+	layer.add_child(panel)
+	var spot := GuiScale.SCREEN - panel.get_combined_minimum_size() - Vector2(20, 20)
+	panel.position = Vector2(GuiScale.SCREEN.x, spot.y)
+	var tween := create_tween()
+	tween.tween_property(panel, "position:x", spot.x, 0.4).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tween.tween_interval(NOTE_TIME)
+	tween.tween_property(panel, "modulate:a", 0.0, 0.6)
+	tween.tween_callback(layer.queue_free)
 
 
 func _show_note(text: String, how_long: float) -> void:

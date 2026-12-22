@@ -40,6 +40,7 @@ var way := {}  # one throw that gets it, if HoopMaker made it: from, aim and lif
 var _lit_t := 0.0
 var _move_t := 0.0
 var _flash := 0.0
+var _scare := 0.0  # the clock turns red for a moment
 var _seen := {}  # rock near us -> where it was a moment ago
 var _fade: Tween
 
@@ -75,6 +76,12 @@ func wake() -> void:
 	_visual.modulate = DIM
 	visible = true
 	_fade_to(1.0)
+
+
+## A miss: the clock jumps ahead.
+func lose_time(seconds: float) -> void:
+	time_left -= seconds
+	_scare = 1.0
 
 
 ## Done with it: it fades away.
@@ -119,6 +126,7 @@ func _physics_process(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	_flash = move_toward(_flash, 0.0, delta * 3.0)
+	_scare = move_toward(_scare, 0.0, delta * 2.0)
 	_visual.scale = Vector2.ONE * (1.0 + 0.25 * _flash)
 	var going_out := lit and lit_time > 0.0 and _lit_t < LAST_MOMENTS and fmod(_lit_t, 0.2) < 0.1
 	_visual.modulate = _visual.modulate.lerp(LIT if lit and not going_out else DIM, minf(1.0, 14.0 * delta))
@@ -129,7 +137,7 @@ func _draw() -> void:
 	if time_limit > 0.0:
 		var share := clampf(time_left / time_limit, 0.0, 1.0)
 		draw_set_transform(Vector2.ZERO, -rotation)
-		draw_arc(Vector2.ZERO, OPENING + 16.0, -PI * 0.5, -PI * 0.5 + TAU * share, 40, CLOCK_LATE if share < 0.3 else CLOCK_COLOR, 3.0)
+		draw_arc(Vector2.ZERO, OPENING + 16.0, -PI * 0.5, -PI * 0.5 + TAU * share, 40, CLOCK_COLOR.lerp(CLOCK_LATE, 1.0 if share < 0.3 else _scare), 3.0 + 4.0 * _scare)
 
 
 ## Did it cross the ring since last time, inside the rim?

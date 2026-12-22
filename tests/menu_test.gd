@@ -60,7 +60,7 @@ func _title() -> void:
 func _controls() -> void:
 	menu.open()
 	await _press(KEY_PAGEDOWN)
-	check("Page Down goes to the next tab", menu._tabs.get_tab_title(menu._tabs.current_tab) == "Controls")
+	check("Page Down goes to the next tab", menu._tabs.get_tab_title(menu._tabs.current_tab) == "Keyboard")
 	var bad := []
 	for action in Settings.GAMEPLAY_ACTIONS + Settings.DEBUG_ACTIONS:
 		if not SettingsMenu.ACTION_NAMES.has(action) or Settings.inputs("debug_keys" if action in Settings.DEBUG_ACTIONS else "keyboard", action).is_empty():
@@ -89,11 +89,35 @@ func _controls() -> void:
 	check("it doesn't wait forever", menu._waiting.is_empty() and Settings.keys_text("menu") == "Tab")
 
 	# --- gamepad
+	menu._tabs.current_tab = 2
+	await frames(3)
+	var view := menu._tabs.get_current_tab_control().find_children("*", "GamepadView", true, false)[0] as GamepadView
+	check("the gamepad has its own tab, with a drawing that says what buttons do", view.is_visible_in_tree() and view.has_labels()
+		and view.label_text("A") == "Jump, float" and view.label_text("LeftStick") == "Move" and view.label_text("Y") == "")
+	check("every input is on it", (Settings.JOY_BUTTONS.keys() + Settings.JOY_AXES.keys()).all(func(n: String) -> bool: return GamepadView.PARTS.has(n)))
+	_binding("gamepad", "dash", 0).grab_focus()
+	await frames(2)
+	check("the button of the action you're on is lit", view._chosen == ["X"])
+	view._fit()
+	var lt: Vector2 = view._origin() + (GamepadView.PARTS["LT"][0] as Vector2) * view._scale
+	check("clicking one takes you to its action", view.part_at(lt) == "LT")
+	view.clicked.emit("LT")
+	check("...", _binding("gamepad", "arm_1", 0).has_focus())
+	var held := InputEventJoypadButton.new()
+	held.button_index = JOY_BUTTON_Y
+	held.pressed = true
+	Input.parse_input_event(held)
+	await frames(2)
+	check("pressing one lights it up", view._down.has("Y"))
+	held = held.duplicate()
+	held.pressed = false
+	Input.parse_input_event(held)
+	await frames(2)
 	_binding("gamepad", "jump", 0).pressed.emit()
 	await _press(KEY_U)
 	check("a key does nothing while it waits for a button", not menu._waiting.is_empty() and Array(Settings.inputs("gamepad", "jump")) == ["A"])
 	await _pad(JOY_BUTTON_Y)
-	check("a gamepad button", Array(Settings.inputs("gamepad", "jump")) == ["Y"])
+	check("a gamepad button", Array(Settings.inputs("gamepad", "jump")) == ["Y"] and view.label_text("Y") == "Jump, float")
 	_binding("gamepad", "jump", 1).pressed.emit()
 	for amount: float in [0.3, 0.9, 0.0]:
 		var stick := InputEventJoypadMotion.new()
@@ -111,13 +135,15 @@ func _controls() -> void:
 	Settings.load_settings()
 	check("...and still there after a restart", _does(KEY_G, "dash") and Array(Settings.inputs("gamepad", "jump")) == ["Y", "RightStickUp"])
 	Settings.reset(menu._keys_of[1])
+	check("Reset leaves the other tabs alone", _does(KEY_SPACE, "jump") and Array(Settings.inputs("gamepad", "jump")) == ["Y", "RightStickUp"])
+	Settings.reset(menu._keys_of[2])
 	check("Reset this tab brings them back", _does(KEY_SPACE, "jump") and _does(KEY_H, "arm_1") and Array(Settings.inputs("gamepad", "jump")) == ["A"])
 	menu.close()
 
 
 func _others() -> void:
 	menu.open()
-	menu._tabs.current_tab = 2
+	menu._tabs.current_tab = 3
 	await frames(2)
 	await _press(KEY_DOWN)
 	for i in 10:
@@ -127,7 +153,7 @@ func _others() -> void:
 		is_equal_approx(Settings.get_value("audio", "master"), 0.5) and is_equal_approx(AudioServer.get_bus_volume_db(master), linear_to_db(0.5)))
 	Settings.change("audio", "music", 0.0)
 	check("all the way down is silent, just for that one", AudioServer.is_bus_mute(AudioServer.get_bus_index(&"Music")) and not AudioServer.is_bus_mute(AudioServer.get_bus_index(&"Effects")))
-	Settings.reset(menu._keys_of[2])
+	Settings.reset(menu._keys_of[3])
 	check("...and back", not AudioServer.is_bus_mute(AudioServer.get_bus_index(&"Music")) and AudioServer.get_bus_volume_db(master) == 0.0)
 
 	Settings.change("display", "fullscreen", true)
