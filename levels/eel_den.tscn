@@ -1,16 +1,18 @@
 [gd_scene format=4]
 
-[ext_resource type="Script" path="res://world/boss_arena.gd" id="1_arena"]
+[ext_resource type="Script" path="res://levels/boss_arena.gd" id="1_arena"]
 [ext_resource type="Script" path="res://ui/hud.gd" id="2_hud"]
 [ext_resource type="TileSet" path="res://world/terrain_tileset.tres" id="3_tiles"]
 [ext_resource type="Script" path="res://world/terrain.gd" id="4_terrain"]
 [ext_resource type="PackedScene" path="res://player/player.tscn" id="5_player"]
 [ext_resource type="PackedScene" path="res://enemies/eel.tscn" id="6_eel"]
-[ext_resource type="PackedScene" path="res://world/eel_hole.tscn" id="7_hole"]
+[ext_resource type="PackedScene" path="res://world/hole.tscn" id="7_hole"]
 [ext_resource type="PackedScene" path="res://world/gate.tscn" id="8_gate"]
 [ext_resource type="Script" path="res://ui/boss_bar.gd" id="9_bar"]
+[ext_resource type="PackedScene" path="res://world/pickup.tscn" id="10_pickup"]
+[ext_resource type="PackedScene" path="res://world/fish.tscn" id="11_fish"]
 
-[node name="BossArena" type="Node2D"]
+[node name="EelDen" type="Node2D"]
 script = ExtResource("1_arena")
 
 [node name="Hud" type="CanvasLayer" parent="."]
@@ -27,7 +29,7 @@ script = ExtResource("4_terrain")
 
 [node name="GateToArena" parent="." instance=ExtResource("8_gate")]
 position = Vector2(512, 512)
-target_level = "res://combat_room.tscn"
+target_level = "res://levels/combat_room.tscn"
 target_gate = "GateToEel"
 label = "Back"
 
@@ -67,6 +69,19 @@ position = Vector2(400, 440)
 
 [node name="Hole7" parent="." instance=ExtResource("7_hole")]
 position = Vector2(624, 440)
+
+[node name="Fish1" parent="." instance=ExtResource("11_fish")]
+position = Vector2(300, 440)
+
+[node name="Fish2" parent="." instance=ExtResource("11_fish")]
+position = Vector2(730, 420)
+
+[node name="Fish3" parent="." instance=ExtResource("11_fish")]
+position = Vector2(512, 330)
+
+[node name="Reward" parent="." instance=ExtResource("10_pickup")]
+position = Vector2(512, 450)
+gives = &"squeeze"
 
 [node name="Player" parent="." instance=ExtResource("5_player")]
 position = Vector2(512, 491.5)

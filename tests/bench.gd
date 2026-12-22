@@ -1,7 +1,7 @@
 extends Node
 ## Quick perf check: physics time per frame and node count in the test room.
 func _ready() -> void:
-	var level: Node = (load("res://main.tscn") as PackedScene).instantiate()
+	var level: Node = (load("res://levels/reef.tscn") as PackedScene).instantiate()
 	add_child(level)
 	for i in 60: await get_tree().physics_frame
 	var total := 0.0

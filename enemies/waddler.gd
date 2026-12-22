@@ -9,14 +9,14 @@ extends Crawler
 
 var _waddle := 0.0
 var _chasing := false
-var _player: Node2D
+var _player: Player
 
 
 func _walk_speed() -> float:
 	if not is_instance_valid(_player):
-		_player = get_tree().get_first_node_in_group("player") as Node2D
+		_player = get_tree().get_first_node_in_group("player") as Player
 	_chasing = false
-	if _player != null and is_on_floor():
+	if _player != null and is_on_floor() and not _player.is_hidden():
 		var to := _player.global_position - global_position
 		if absf(to.x) < aggro_range.x and absf(to.y) < aggro_range.y:
 			_chasing = true

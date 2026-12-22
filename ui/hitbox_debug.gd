@@ -32,7 +32,7 @@ func _ready() -> void:
 	z_index = 100
 	_font = ThemeDB.fallback_font
 	visible = Settings.get_value("debug", "show_hitboxes", false)
-	Game.hitboxes_toggled.connect(func() -> void: visible = not visible)
+	Debug.hitboxes_toggled.connect(func() -> void: visible = not visible)
 	set_process(true)
 
 

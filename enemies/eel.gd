@@ -9,26 +9,31 @@ extends Node2D
 ##           Running into a wall doesn't stop it for long: it glances off.
 ##   SNAP    up close: opens its jaws, then bites with a short lunge.
 ## After `attacks_per_round` of those, hit or miss, it leaves through a hole (see
-## EelHole). From in there it bites (POKE) out of holes you stand too close to, with
+## Hole). From in there it bites (POKE) out of holes you stand too close to, with
 ## hardly any warning. Then eyes light up in one of the holes near you, and it comes
 ## out, biting if it can reach you (AMBUSH).
 ## At half health it gets angry: everything is faster, it's less patient, follows a
 ## dash that missed with another one, no longer shows where it's aiming, and starts
 ## each round with a SLAP against a wall that brings rocks down from the ceiling.
 ##
+## Fish: while it's hurt it goes after the ones swimming around (FEED) and heals itself
+## with them, unless you eat them first. While it chews it's an easy target.
+## The holes are its home: an octopus sitting in one gets dragged out by its teeth.
+## Beaten, it doesn't die but flees into a hole, and is gone.
+##
 ## Touching it hurts: keep out of its way, or jump over it. Not while it's worn out
 ## (RECOVER) or slapping: those are your openings. After `hits_per_opening` hits it
 ## thrashes loose. (`guard` can make it tougher outside of openings.)
 ## Tentacles: see EelSegment. The shield stops its bites. It kicks rocks around.
-## It needs a Terrain and some EelHole nodes in the level. It sleeps until wake().
+## It needs a Terrain and some Hole nodes in the level. It sleeps until wake().
 ## Everything the eel does scales with tempo(), so that's the one to change for
 ## "faster".
 
 signal health_changed(current: int, maximum: int)
 signal enraged
-signal defeated
+signal defeated(hole: Hole)  ## it has fled into this one
 
-enum State { ASLEEP, HIDDEN, LURK, POKE, EMERGING, STALK, WINDUP, STRIKE, RECOVER, RETREAT, TO_WALL, SLAP, DYING }
+enum State { ASLEEP, HIDDEN, LURK, POKE, EMERGING, STALK, FEED, WINDUP, STRIKE, RECOVER, RETREAT, TO_WALL, SLAP, FLEEING, GONE }
 enum Attack { NONE, DASH, SNAP, POKE, AMBUSH, SLAP }
 
 const ROCK_SCENE := preload("res://world/falling_rock.tscn")
@@ -40,6 +45,8 @@ const RADIUS := 17.0  # how close the head's middle gets to walls
 const HEAD_ON := 0.45  # hitting a surface at a flatter angle than this it slides along
 const HIT_GAP := 0.15  # one slash can touch several pieces: it only counts once
 const STIR_TIME := 0.3  # the warning that an opening is about to end
+const FED_COLOR := Color(0.85, 1.4, 0.9)
+const FLEE_SHOCK := 0.7  # beaten: thrashes this long before it takes off
 const NOTICE_TIME := 0.12  # you have to be exposed this long before it pounces
 
 @export var max_health := 184
@@ -85,6 +92,13 @@ const NOTICE_TIME := 0.12  # you have to be exposed this long before it pounces
 @export var snap_recover := 0.9
 @export var blocked_stun := 0.3  ## after biting the player's shield
 
+@export_group("Feeding")
+@export var feed_every := 9.0  ## goes for a fish this often, if it's hurt and there are any
+@export var feed_speed := 185.0
+@export var feed_heal := 10  ## health it gets back from each one
+@export var chew_time := 1.0  ## busy with it for this long: an opening
+@export var feed_give_up := 4.0  ## it stops chasing one after this long
+
 @export_group("Hiding")
 @export var poke_wait := 0.55  ## how long it's quiet before each bite out of a hole, and before it comes out
 @export var pokes := 1  ## bites out of holes each time it hides
@@ -113,7 +127,7 @@ var health := 0
 var angry := false
 var attacks_done := 0  # this round
 var attacks_started := 0  # ever; for tests and tuning
-var hole: EelHole  # the one it's in, going to or coming out of
+var hole: Hole  # the one it's in, going to or coming out of
 
 var _t := 0.0  # in this state
 var _length := 0.0  # how long this state lasts
@@ -140,12 +154,14 @@ var _follow_ups := 0
 var _pokes_left := 0
 var _poke_dir := Vector2.ZERO
 var _sunk := 0.0  # how much of it has gone into a hole
-var _died := 0
+var _prey: Fish
+var _hunger_t := 0.0
+var _fed_t := 0.0
 var _trail: PackedVector2Array  # where the head has been, newest first
 var _path: PackedVector2Array
 var _grid := AStarGrid2D.new()
 var _corners: PackedVector2Array  # of the room
-var _holes: Array[EelHole] = []
+var _holes: Array[Hole] = []
 var _player: Player
 var _parts: Array[EelSegment] = []
 var _ray := PhysicsRayQueryParameters2D.new()
@@ -179,13 +195,14 @@ func _ready() -> void:
 ## The level is ready: look around, and wait inside a hole.
 func set_up(terrain: Terrain, player: Player) -> void:
 	_player = player
-	_holes.assign(get_tree().get_nodes_in_group("eel_holes").filter(func(h: Node) -> bool: return terrain.get_parent().is_ancestor_of(h)))
+	_holes.assign(get_tree().get_nodes_in_group("holes").filter(func(h: Node) -> bool: return terrain.get_parent().is_ancestor_of(h)))
 	_build_grid(terrain)
 
 
 func wake() -> void:
 	if state == State.ASLEEP:
 		_hide()
+		_hunger_t = feed_every
 		_pokes_left = 0
 		_length = 0.0  # straight to the eyes lighting up
 
@@ -212,7 +229,11 @@ func _lock_time() -> float:
 
 
 func is_out() -> bool:
-	return state not in [State.ASLEEP, State.HIDDEN, State.LURK, State.DYING]
+	return state not in [State.ASLEEP, State.HIDDEN, State.LURK, State.FLEEING, State.GONE]
+
+
+func is_beaten() -> bool:
+	return state in [State.FLEEING, State.GONE]
 
 
 ## Worn out, stunned or busy slapping: hits do full damage and touching it is safe.
@@ -241,6 +262,8 @@ func _physics_process(delta: float) -> void:
 	_hit_t -= delta
 	_grace_t -= delta
 	_flash_t -= delta
+	_fed_t -= delta
+	_hunger_t -= delta
 	_biting = false
 	match state:
 		State.HIDDEN:
@@ -255,6 +278,8 @@ func _physics_process(delta: float) -> void:
 			_come_out(delta)
 		State.STALK:
 			_stalk(delta)
+		State.FEED:
+			_feed(delta)
 		State.WINDUP:
 			if not is_locked():
 				_turn(_aim_point() - head.global_position, turn_speed * tempo() * delta)
@@ -266,7 +291,8 @@ func _physics_process(delta: float) -> void:
 			if _t >= _length:
 				_next()
 		State.RETREAT:
-			_leave(delta)
+			if _leave(retreat_speed * tempo() * delta):
+				_hide()
 		State.TO_WALL:
 			if _follow(retreat_speed * tempo() * delta) or _t > 4.0:
 				_enter(State.SLAP, (slap_windup + slap_recover) / tempo())
@@ -277,8 +303,8 @@ func _physics_process(delta: float) -> void:
 				_travelled = 0.0
 		State.SLAP:
 			_slap()
-		State.DYING:
-			_fall_apart()
+		State.FLEEING:
+			_flee(delta)
 	_place(delta)
 	if _biting:
 		_bite()
@@ -326,7 +352,9 @@ func _stalk(delta: float) -> void:
 		_pick_spot()
 	_rest_t -= delta
 	_exposed_t = _exposed_t + delta if _player.is_exposed() else 0.0
-	if _rest_t > 0.0 or _ridden() or _player.is_untouchable():
+	if _hunger_t <= 0.0 and health < max_health and not _ridden() and _find_prey():
+		return
+	if _rest_t > 0.0 or _ridden() or _player.is_untouchable() or _player.is_hidden():
 		return
 	_patience_t -= delta
 	var at := _player.global_position
@@ -344,6 +372,56 @@ func _stalk(delta: float) -> void:
 			_attack(Attack.DASH, dash_windup / tempo())
 	elif _patience_t < -0.6:  # too far to bite, too close to dash fairly; but enough is enough
 		_attack(Attack.DASH, dash_windup / tempo())
+
+
+## Hurt and hungry: off to the nearest fish. That's your moment to eat it first.
+func _find_prey() -> bool:
+	_hunger_t = feed_every / tempo()
+	_prey = null
+	for fish: Fish in get_tree().get_nodes_in_group("fish"):
+		if fish.is_about() and fish.get_parent() == get_parent() and (_prey == null
+				or fish.global_position.distance_to(head.global_position) < _prey.global_position.distance_to(head.global_position)):
+			_prey = fish
+	if _prey == null:
+		return false
+	_prey.hunted = true
+	_spot_t = 0.0
+	_enter(State.FEED)
+	return true
+
+
+func _feed(delta: float) -> void:
+	if not is_instance_valid(_prey) or not _prey.is_about() or _ridden() or _t > feed_give_up:
+		_stop_feeding()
+		return
+	var to := _prey.global_position - head.global_position
+	if to.length() < 30.0:
+		_prey.get_eaten()
+		_jaw = 0.0
+		_fed_t = 0.4
+		health = mini(health + feed_heal, max_health)
+		health_changed.emit(health, max_health)
+		Puff.pop(get_parent(), _prey.global_position, FED_COLOR, 14)
+		_prey = null
+		_rest(chew_time)
+		return
+	_spot_t -= delta
+	if _spot_t <= 0.0:
+		_spot_t = 0.25
+		_route(_prey.global_position)
+	var step := feed_speed * tempo() * delta
+	if to.length() < 70.0:  # nearly there: straight at it
+		_turn(to, turn_speed * 1.6 * tempo() * delta)
+		_advance(minf(step, to.length()))
+	else:
+		_follow(step)
+
+
+func _stop_feeding() -> void:
+	if is_instance_valid(_prey):
+		_prey.hunted = false
+	_prey = null
+	_start_stalk()
 
 
 func _attack(what: Attack, windup: float) -> void:
@@ -499,7 +577,7 @@ func _hide() -> void:
 
 ## Eyes light up: it's about to bite out of a hole, or to come out.
 func _lurk() -> void:
-	if _pokes_left > 0:
+	if _pokes_left > 0 or _player.is_hidden():
 		_pokes_left -= 1
 		attack = Attack.POKE
 		hole = _poke_hole()
@@ -511,21 +589,23 @@ func _lurk() -> void:
 	hole.warn(true)
 
 
-## Any hole you're standing too close to, or else just any hole.
-func _poke_hole() -> EelHole:
-	var near := _holes.filter(func(h: EelHole) -> bool: return h.global_position.distance_to(_player.global_position) <= poke_range)
+## The one you're sitting in, any you're standing too close to, or else just any hole.
+func _poke_hole() -> Hole:
+	if _player.hole() in _holes:
+		return _player.hole()
+	var near := _holes.filter(func(h: Hole) -> bool: return h.global_position.distance_to(_player.global_position) <= poke_range)
 	return near.pick_random() if not near.is_empty() else _holes.pick_random()
 
 
 ## One of the few nearest to you, more likely one behind your back. Never the one it
 ## was in last.
-func _exit_hole() -> EelHole:
+func _exit_hole() -> Hole:
 	var at := _player.global_position
-	var others := _holes.filter(func(h: EelHole) -> bool: return h != hole)
-	others.sort_custom(func(a: EelHole, b: EelHole) -> bool:
+	var others := _holes.filter(func(h: Hole) -> bool: return h != hole)
+	others.sort_custom(func(a: Hole, b: Hole) -> bool:
 		return a.global_position.distance_squared_to(at) < b.global_position.distance_squared_to(at))
 	var choices := []
-	for h: EelHole in others.slice(0, hole_choices):
+	for h: Hole in others.slice(0, hole_choices):
 		choices.append(h)
 		if (h.global_position.x - at.x) * _player.facing < 0.0:
 			choices.append_array([h, h])
@@ -539,6 +619,8 @@ func _poke_out() -> void:
 	_trail = PackedVector2Array([hole.global_position, hole.global_position])
 	visible = true
 	_enter(State.POKE, 0.55)
+	if _player.hole() == hole:
+		_player.drag_out(attack_damage, hole.global_position)
 
 
 ## Its head shoots out, snaps and slides back in.
@@ -586,8 +668,8 @@ func _come_out(delta: float) -> void:
 			_next()
 
 
-func _leave(delta: float) -> void:
-	var step := retreat_speed * tempo() * delta
+## Off to `hole` and into it. True once all of it is inside.
+func _leave(step: float) -> bool:
 	if _length == 0.0:  # still on the way to the hole
 		if _follow(step) or _t > 8.0:
 			_length = 1.0
@@ -597,12 +679,12 @@ func _leave(delta: float) -> void:
 		_trail.insert(0, _trail[0].move_toward(hole.global_position, step))
 	else:
 		_sunk += step
-		if _sunk > spacing * (_parts.size() - 0.5):
-			_hide()
+		return _sunk > spacing * (_parts.size() - 0.5)
+	return false
 
 
-func _nearest_hole() -> EelHole:
-	var best: EelHole = null
+func _nearest_hole() -> Hole:
+	var best: Hole = null
 	for h in _holes:
 		if best == null or h.global_position.distance_to(head.global_position) < best.global_position.distance_to(head.global_position):
 			best = h
@@ -673,14 +755,14 @@ func take_damage(damage: int) -> void:
 	health = maxi(0, health - damage)
 	health_changed.emit(health, max_health)
 	if health <= 0:
-		_die()
+		_give_up()
 	elif not angry and health <= max_health * enrage_at:
 		angry = true
 		_slap_due = true
 		attacks_done = 0
 		enraged.emit()
 		_shake(8.0)
-		if state in [State.STALK, State.RECOVER, State.RETREAT] and not _in_wall():
+		if state in [State.STALK, State.FEED, State.RECOVER, State.RETREAT] and not _in_wall():
 			_go_slap()
 	elif state == State.RECOVER:
 		_hits_taken += 1
@@ -692,53 +774,42 @@ func _in_wall() -> bool:
 	return state in [State.EMERGING, State.POKE] or (state == State.RETREAT and _length > 0.0)
 
 
-func _die() -> void:
-	_enter(State.DYING)
+## Beaten. If it's halfway out of a hole it goes back in there, otherwise into the
+## nearest one.
+func _give_up() -> void:
+	var inside := _in_wall()
+	if is_instance_valid(_prey):
+		_prey.hunted = false
+	_enter(State.FLEEING)
 	attack = Attack.NONE
-	for part in _parts:
-		part.set_solid(false)
+	_player.let_go()
+	if not inside:
+		hole = _nearest_hole()
+		_route(hole.mouth())
+	_length = 1.0 if inside else 0.0  # (see _leave)
 	_shake(10.0)
+	_drop_snacks()
 
 
-## Goes to pieces from the tail to the head.
-func _fall_apart() -> void:
-	var left := _parts.size() - _died
-	if left > 0 and _t >= 0.7 + _died * 0.22:
-		var part := _parts[left - 1]
-		part.visible = false
-		_puff(part.global_position, 26 if left == 1 else 14)
-		_shake(4.0)
-		_died += 1
-	elif left == 0:
-		for i in 6:
-			var snack := (load(Crawler.SNACK_PATH) as PackedScene).instantiate() as Snack
-			snack.ink_value = Crawler.DROPPED_SNACK_INK
-			snack.position = head.global_position
-			snack.pop_out(Vector2(lerpf(-140.0, 140.0, i / 5.0), randf_range(-150.0, -90.0)))
-			get_parent().add_child(snack)
-		defeated.emit()
-		queue_free()
+func _flee(delta: float) -> void:
+	_slap_lift = move_toward(_slap_lift, 0.0, 300.0 * delta)
+	if _t < FLEE_SHOCK:
+		_wiggle += delta * 40.0
+		return
+	if _leave(retreat_speed * 1.5 * delta):
+		_enter(State.GONE)
+		_set_out(false)
+		Puff.pop(get_parent(), hole.global_position, _skin.default_color, 26, Vector2(14, 14))
+		defeated.emit(hole)
 
 
-func _puff(at: Vector2, amount: int) -> void:
-	var p := CPUParticles2D.new()
-	p.one_shot = true
-	p.explosiveness = 1.0
-	p.amount = amount
-	p.lifetime = 0.6
-	p.spread = 180.0
-	p.initial_velocity_min = 40.0
-	p.initial_velocity_max = 150.0
-	p.damping_min = 150.0
-	p.damping_max = 250.0
-	p.gravity = Vector2(0, -20)
-	p.scale_amount_min = 2.0
-	p.scale_amount_max = 5.0
-	p.color = _skin.default_color
-	get_parent().add_child(p)
-	p.global_position = at
-	p.emitting = true
-	get_tree().create_timer(1.0).timeout.connect(p.queue_free)
+func _drop_snacks() -> void:
+	for i in 6:
+		var snack := (load(Crawler.SNACK_PATH) as PackedScene).instantiate() as Snack
+		snack.ink_value = Crawler.DROPPED_SNACK_INK
+		snack.position = head.global_position
+		snack.pop_out(Vector2(lerpf(-140.0, 140.0, i / 5.0), randf_range(-150.0, -90.0)))
+		get_parent().add_child.call_deferred(snack)
 
 
 func _bite() -> void:
@@ -906,7 +977,7 @@ func _on_trail(distance: float) -> Vector2:
 
 
 func _place(delta: float) -> void:
-	if _trail.is_empty() or state in [State.ASLEEP, State.HIDDEN, State.LURK]:
+	if _trail.is_empty() or state in [State.ASLEEP, State.HIDDEN, State.LURK, State.GONE]:
 		return
 	var length := 0.0  # what isn't still inside the hole it's coming out of
 	for i in range(1, _trail.size()):
@@ -921,15 +992,16 @@ func _place(delta: float) -> void:
 		var at := _on_trail(maxf(0.0, back - _sunk))
 		if i > 0:
 			at += _slap_side * _slap_lift * i / (_parts.size() - 1.0)
-		if state != State.DYING:
-			var inside := back < _sunk or back > length + 1.0
-			if part.out == inside:
-				part.set_out(not inside)
-				part.velocity = Vector2.ZERO
-			elif delta > 0.0:
-				part.velocity = (at - part.global_position) / delta
-			# Grows as it comes out of the dark
-			part.visual.scale.x = clampf(minf(back - _sunk, length - back) / 22.0 + 0.55, 0.55, 1.0) if back > 0.0 else 1.0
+		var inside := back < _sunk or back > length + 1.0
+		if part.out == inside:
+			part.set_out(not inside)
+			part.velocity = Vector2.ZERO
+		elif delta > 0.0:
+			part.velocity = (at - part.global_position) / delta
+		if state == State.FLEEING:
+			part.set_solid(false)  # leave it alone
+		# Grows as it comes out of the dark
+		part.visual.scale.x = clampf(minf(back - _sunk, length - back) / 22.0 + 0.55, 0.55, 1.0) if back > 0.0 else 1.0
 		part.global_position = at
 	head.global_rotation = _heading
 	for i in range(1, _parts.size()):
@@ -960,20 +1032,28 @@ func _animate(delta: float) -> void:
 		open = 0.8 if attack not in [Attack.SNAP, Attack.POKE] or _t < 0.09 else 0.0
 	elif state == State.POKE or (state == State.EMERGING and attack == Attack.AMBUSH):
 		open = 1.0
-	elif _crashed:
+	elif state == State.FEED:
+		open = 0.75
+	elif state == State.RECOVER and _fed_t > -chew_time and attack == Attack.NONE:
+		open = 0.35 + 0.35 * sin(_t * 22.0)  # chewing
+	elif _crashed or state == State.FLEEING:
 		open = 0.5
 	_jaw = lerpf(_jaw, open, minf(1.0, 25.0 * delta))
 	_jaw_top.rotation = -_jaw * 0.6
 	_jaw_bottom.rotation = _jaw * 0.75
-	bite.disabled = not _biting  # only for the F6 overlay; see _bite
+	bite.disabled = not _biting  # only for the hitbox overlay; see _bite
 
 	# About to get going again after an opening: shakes itself awake
 	var stirring := state == State.RECOVER and left < STIR_TIME
-	_wiggle += delta * (30.0 if stirring else 9.0 if state in [State.STALK, State.RETREAT, State.TO_WALL] else 3.0) * tempo()
+	_wiggle += delta * (30.0 if stirring else 9.0 if state in [State.STALK, State.FEED, State.RETREAT, State.TO_WALL] else 3.0) * tempo()
 	var tint := ANGRY_TINT if angry else Color.WHITE
 	if state == State.RECOVER and not stirring:
 		tint = tint * Color(0.65, 0.65, 1.3)  # worn out, safe to touch
-	if _flash_t > 0.0 or (state == State.DYING and fmod(_t, 0.16) < 0.08):
+	if state == State.FLEEING:
+		tint = Color(0.8, 0.8, 0.9)
+	if _fed_t > 0.0:
+		tint = FED_COLOR
+	if _flash_t > 0.0 or (state == State.FLEEING and _t < FLEE_SHOCK and fmod(_t, 0.16) < 0.08):
 		tint = Color(3, 3, 3)
 	var points := PackedVector2Array()
 	for i in _parts.size():
@@ -985,7 +1065,7 @@ func _animate(delta: float) -> void:
 		visual.scale.y = -1.0 if cos(_parts[i].global_rotation) < -0.05 else 1.0  # never upside down
 		if _parts[i].visible:
 			points.append(_skin.to_local(visual.global_position))
-	if state != State.DYING and not _trail.is_empty() and not points.is_empty() and not (head.out and tail.out):
+	if not _trail.is_empty() and not points.is_empty() and not (head.out and tail.out):
 		# The rest is inside the hole
 		if head.out:
 			points.append(_skin.to_local(_trail[-1]))

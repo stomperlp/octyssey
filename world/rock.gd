@@ -91,5 +91,5 @@ func shatter() -> void:
 	if _broken:
 		return
 	_broken = true
-	FallingRock.scatter($Bits)
+	Puff.scatter($Bits)
 	queue_free()

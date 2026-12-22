@@ -26,8 +26,10 @@ theme_override_font_sizes/font_size = 28
 text = "Eight arms"
 
 [node name="Octopus" type="Control" parent="."]
-offset_right = 860.0
-offset_bottom = 720.0
+offset_left = 140.0
+offset_top = -14.0
+offset_right = 1000.0
+offset_bottom = 706.0
 mouse_filter = 2
 
 [node name="Tentacle1" type="TextureRect" parent="Octopus"]
@@ -351,8 +353,32 @@ autowrap_mode = 2
 
 [node name="Hint" type="Label" parent="."]
 offset_left = 60.0
-offset_top = 684.0
+offset_top = 688.0
 offset_right = 1220.0
 offset_bottom = 712.0
 theme_override_colors/font_color = Color(0.7, 0.78, 0.85, 1)
 theme_override_font_sizes/font_size = 15
+
+[node name="Controls" type="Label" parent="."]
+offset_left = 60.0
+offset_top = 660.0
+offset_right = 1220.0
+offset_bottom = 686.0
+theme_override_font_sizes/font_size = 17
+
+[node name="AbilitiesTitle" type="Label" parent="."]
+offset_left = 60.0
+offset_top = 104.0
+offset_right = 300.0
+offset_bottom = 140.0
+theme_override_font_sizes/font_size = 22
+text = "Abilities"
+
+[node name="Abilities" type="RichTextLabel" parent="."]
+offset_left = 60.0
+offset_top = 146.0
+offset_right = 290.0
+offset_bottom = 650.0
+mouse_filter = 2
+theme_override_font_sizes/normal_font_size = 14
+bbcode_enabled = true

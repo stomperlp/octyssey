@@ -92,13 +92,5 @@ func _land() -> void:
 
 
 func _shatter() -> void:
-	scatter($Bits)
+	Puff.scatter($Bits)
 	queue_free()
-
-
-## Sends a burst of bits flying that outlives whatever they came from.
-static func scatter(bits: CPUParticles2D) -> void:
-	var room := bits.get_parent().get_parent()
-	bits.reparent(room)
-	bits.emitting = true
-	bits.get_tree().create_timer(1.0).timeout.connect(bits.queue_free)

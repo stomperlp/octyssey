@@ -1,7 +1,7 @@
 class_name ToolMenu
 extends CanvasLayer
-## Pauses the game and shows the octopus with a slot on each limb, next to every
-## tool there is. Two ways to equip:
+## Pauses the game and shows the octopus with a slot on each limb, next to the tools
+## and abilities you have and the controls. Two ways to equip:
 ##   - highlight a tool and press the button of the arm that should get it
 ##   - pick a slot, then pick a tool (mouse, or move + Enter)
 ## Layout and textures are in tool_menu.tscn and ui/textures/.
@@ -9,6 +9,7 @@ extends CanvasLayer
 const NORMAL := Color(0.8, 0.85, 0.9)
 const FOCUSED := Color(1.35, 1.35, 1.35)
 const PICKED := Color(1.0, 0.75, 1.0)
+const ABILITY_COLOR := "f5a8d8"
 const DIRECTIONS := {
 	&"move_left": SIDE_LEFT, &"move_right": SIDE_RIGHT, &"move_up": SIDE_TOP, &"move_down": SIDE_BOTTOM,
 }
@@ -18,6 +19,8 @@ var _tools: Array[Button] = []
 var _picked := 0  # the slot a clicked tool goes into
 
 @onready var _info: Label = $Info
+@onready var _abilities: RichTextLabel = $Abilities
+@onready var _controls: Label = $Controls
 @onready var _hint: Label = $Hint
 
 
@@ -45,6 +48,7 @@ func _ready() -> void:
 		$Tools.add_child(button)
 		_tools.append(button)
 	Game.loadout_changed.connect(_refresh)
+	Game.unlocks_changed.connect(_refresh)
 	Settings.reloaded.connect(_refresh)
 
 
@@ -53,8 +57,11 @@ func open() -> void:
 		return
 	visible = true
 	get_tree().paused = true
-	_tools[0].grab_focus()
 	_refresh()
+	for button in _tools:
+		if button.visible:
+			button.grab_focus()
+			break
 
 
 func close() -> void:
@@ -112,6 +119,9 @@ func _pick_slot(i: int) -> void:
 func _refresh() -> void:
 	if not visible:
 		return
+	for button in _tools:
+		var tool: StringName = button.get_meta("tool")
+		button.visible = tool == Tools.NONE or Game.has(tool)
 	var focused := get_viewport().gui_get_focus_owner()
 	for i in _slots.size():
 		var slot := _slots[i]
@@ -121,9 +131,23 @@ func _refresh() -> void:
 		if usable:
 			(slot.get_node("Icon") as TextureRect).texture = Tools.icon(Game.loadout[i])
 	if focused != null and focused.has_meta("tool"):
-		_info.text = Tools.INFO[focused.get_meta("tool")]["text"]
+		_info.text = _tool_text(focused.get_meta("tool"))
 	elif focused in _slots:
 		var i := _slots.find(focused)
-		_info.text = Tools.INFO[Game.loadout[i]]["text"] if i < Tools.ARM_SLOTS else "A leg. Trinkets will go here later."
-	_hint.text = "Highlight a tool, then press the arm that should get it (%s).   Or pick a slot, then a tool.   %s: close" % [
-		"  ".join(Player.ARM_ACTIONS.map(func(a: StringName) -> String: return Settings.keys_text(a))), Settings.keys_text("menu")]
+		_info.text = _tool_text(Game.loadout[i]) if i < Tools.ARM_SLOTS else "A leg. Trinkets will go here later."
+	_hint.text = "Highlight a tool and press the arm that should get it, or pick a slot and then a tool.   %s: close" % Settings.keys_text("menu")
+	_controls.text = _controls_text()
+	_abilities.text = "\n\n".join(Abilities.INFO.keys().filter(Game.has).map(func(a: StringName) -> String:
+		return "[color=%s]%s[/color]\n%s" % [ABILITY_COLOR, Unlocks.title(a), Unlocks.how_to(a)]))
+
+
+func _tool_text(tool: StringName) -> String:
+	return Unlocks.how_to(tool) if tool != Tools.NONE else Tools.INFO[tool]["text"]
+
+
+func _controls_text() -> String:
+	var keys := func(actions: Array) -> String:
+		return " ".join(actions.map(func(a: StringName) -> String: return Settings.keys_text(a).get_slice("/", 0)))
+	return "Move and aim  %s      Jump  %s      Arms  %s      Heal  hold %s" % [
+		keys.call([&"move_up", &"move_left", &"move_down", &"move_right"]), keys.call([&"jump"]),
+		keys.call(Player.ARM_ACTIONS), keys.call([&"heal"])]

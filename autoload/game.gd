@@ -1,47 +1,39 @@
 extends Node
-## Global game state (autoloaded as "Game"): unlocked abilities, debug keys,
-## hit-stop and restarting. Controls live in settings.cfg (see Settings).
+## Global game state (autoloaded as "Game"): what you've unlocked, what's in your
+## arms, hit-stop, restarting and travelling between levels. Controls live in
+## settings.cfg (see Settings), debug keys in Debug.
 
-signal abilities_changed
-signal help_toggled
-signal hitboxes_toggled
+signal unlocked(what: StringName)  ## just gained it while playing
+signal unlocks_changed  ## gained, lost or reset something
 signal loadout_changed
 
-## Abilities the octopus has unlocked. Starting values come from settings.cfg;
-## the debug keys (F1/F2/F4 by default) toggle them while testing.
-var abilities := {
-	"wall_cling": true,
-	"dash": true,
-	"tentacle": true,
-	"float": true,
-}
+const FADE_TIME := 0.22
 
 ## Small enemies at or below this health can be eaten. Set by the player
 ## from its nail damage (see Player.eat_threshold_mult).
 var eat_threshold := 5.0
 
-const FADE_TIME := 0.22
+## What each limb carries (see Tools): the 4 arms, then the 4 legs, which are
+## placeholders for now. Kept while travelling between levels.
+var loadout: Array[StringName] = []
 
 ## The gate we last came through, and the level it's in. Dying or restarting
 ## there puts you back at that gate instead of at the Player node's spot.
 var arrival_level := ""
 var arrival_gate := ""
 
+var _owned: Array[StringName] = []
 var _carry := {}  # health and ink taken along through a gate
 var _travelling := false
-var _fade: ColorRect
-## What each limb carries (see Tools): the 4 arms, then the 4 legs, which are
-## placeholders for now. Kept while travelling between levels.
-var loadout: Array[StringName] = []
-
 var _hit_stop_active := false
+var _fade: ColorRect
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	_load_abilities()
-	Settings.reloaded.connect(_load_abilities)
-	_load_loadout()
+	_reset_unlocks()
+	_reset_loadout()
+	Settings.reloaded.connect(_reset_unlocks)
 	var layer := CanvasLayer.new()
 	layer.layer = 100
 	add_child(layer)
@@ -53,40 +45,94 @@ func _ready() -> void:
 	add_child((load("res://ui/tool_menu.tscn") as PackedScene).instantiate())
 
 
-func has_ability(ability: String) -> bool:
-	return abilities.get(ability, false)
+# ---------------------------------------------------------------- unlocks
+
+## Do you have this ability or tool? (See Unlocks for what there is.)
+func has(what: StringName) -> bool:
+	return what in _owned
 
 
-func toggle_ability(ability: String) -> void:
-	abilities[ability] = not has_ability(ability)
-	abilities_changed.emit()
+## You gained an ability or a tool. Every way of getting one ends up here.
+func unlock(what: StringName) -> void:
+	if not has(what):
+		set_unlocked(what, true)
+		unlocked.emit(what)
 
 
-## Freezes the game for a split second so hits feel weighty.
-func hit_stop(duration: float) -> void:
-	if _hit_stop_active:
+## Give or take something without any fuss, for the debug panel and tests.
+func set_unlocked(what: StringName, on: bool) -> void:
+	if not Unlocks.exists(what):
+		push_error("There's no ability or tool called \"%s\" (see Unlocks)" % what)
 		return
-	_hit_stop_active = true
-	Engine.time_scale = 0.05
-	await get_tree().create_timer(duration, true, false, true).timeout
-	Engine.time_scale = 1.0
-	_hit_stop_active = false
+	if on == has(what):
+		return
+	if on:
+		_owned.append(what)
+	else:
+		_owned.erase(what)
+	if Unlocks.fits_arm(what):
+		if on:
+			_find_arm_for(what)
+		elif what in loadout:
+			equip(loadout.find(what), Tools.NONE)
+	unlocks_changed.emit()
 
 
-func is_travelling() -> bool:
-	return _travelling
+func _reset_unlocks() -> void:
+	for what in Unlocks.all():
+		set_unlocked(what, Settings.get_value("tools" if Unlocks.fits_arm(what) else "abilities", what, true))
 
+
+# ---------------------------------------------------------------- arms
 
 ## Put a tool in an arm slot. There's one of each tool, so if another arm has it
 ## the two swap. Tools.NONE leaves the arm bare.
 func equip(slot: int, tool: StringName) -> void:
 	if slot < 0 or slot >= Tools.ARM_SLOTS or loadout[slot] == tool:
 		return
+	if tool != Tools.NONE and not has(tool):
+		return
 	var other := loadout.find(tool) if tool != Tools.NONE else -1
 	if other >= 0:
 		loadout[other] = loadout[slot]
 	loadout[slot] = tool
 	loadout_changed.emit()
+
+
+func _reset_loadout() -> void:
+	loadout.resize(Tools.ARM_SLOTS + Tools.LEG_SLOTS)
+	loadout.fill(Tools.NONE)
+	for slot in Tools.ARM_SLOTS:
+		equip(slot, _starting_tool(slot))
+
+
+## A tool you just got goes into the arm settings.cfg has it in, or else into the
+## first bare one.
+func _find_arm_for(tool: StringName) -> void:
+	if loadout.is_empty() or tool in loadout:
+		return
+	for slot in Tools.ARM_SLOTS:
+		if _starting_tool(slot) == tool and loadout[slot] == Tools.NONE:
+			equip(slot, tool)
+			return
+	var bare := loadout.find(Tools.NONE)
+	if bare < Tools.ARM_SLOTS:
+		equip(bare, tool)
+
+
+func _starting_tool(slot: int) -> StringName:
+	var arms: Array = Settings.get_value("loadout", "arms", [])
+	var tool := StringName(str(arms[slot])) if slot < arms.size() else Tools.NONE
+	if not Tools.INFO.has(tool):
+		push_warning("settings.cfg: unknown tool \"%s\" for arm %d" % [tool, slot + 1])
+		return Tools.NONE
+	return tool
+
+
+# ---------------------------------------------------------------- levels
+
+func is_travelling() -> bool:
+	return _travelling
 
 
 func restart() -> void:
@@ -140,40 +186,14 @@ func _fade_to(alpha: float) -> void:
 	await tween.finished
 
 
-func _load_loadout() -> void:
-	loadout.resize(Tools.ARM_SLOTS + Tools.LEG_SLOTS)
-	loadout.fill(Tools.NONE)
-	var start: Array = Settings.get_value("loadout", "arms", ["shield", "slash", "", ""])
-	for i in mini(start.size(), Tools.ARM_SLOTS):
-		var tool := StringName(str(start[i]))
-		if Tools.INFO.has(tool):
-			loadout[i] = tool
-		else:
-			push_warning("settings.cfg: unknown tool \"%s\" for arm %d" % [tool, i + 1])
+# ---------------------------------------------------------------- hit-stop
 
-
-func _load_abilities() -> void:
-	for ability in abilities.keys():
-		abilities[ability] = Settings.get_value("abilities", ability, true)
-	abilities_changed.emit()
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	if not event.is_pressed() or event.is_echo():
+## Freezes the game for a split second so hits feel weighty.
+func hit_stop(duration: float) -> void:
+	if _hit_stop_active:
 		return
-	if event.is_action_pressed("debug_toggle_cling"):
-		toggle_ability("wall_cling")
-	elif event.is_action_pressed("debug_toggle_dash"):
-		toggle_ability("dash")
-	elif event.is_action_pressed("debug_toggle_tentacle"):
-		toggle_ability("tentacle")
-	elif event.is_action_pressed("debug_toggle_float"):
-		toggle_ability("float")
-	elif event.is_action_pressed("debug_toggle_help"):
-		help_toggled.emit()
-	elif event.is_action_pressed("debug_toggle_hitboxes"):
-		hitboxes_toggled.emit()
-	elif event.is_action_pressed("debug_reload_settings"):
-		Settings.load_settings()
-	elif event.is_action_pressed("debug_restart"):
-		restart()
+	_hit_stop_active = true
+	Engine.time_scale = 0.05
+	await get_tree().create_timer(duration, true, false, true).timeout
+	Engine.time_scale = 1.0
+	_hit_stop_active = false

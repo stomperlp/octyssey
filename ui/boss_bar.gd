@@ -47,6 +47,6 @@ func _add_bar(rect: ColorRect, color: Color, at: Vector2, size: Vector2) -> void
 
 
 func _process(delta: float) -> void:
-	var fighting := is_instance_valid(_eel) and _eel.state != Eel.State.ASLEEP
+	var fighting := _eel.state not in [Eel.State.ASLEEP, Eel.State.GONE]
 	_root.modulate.a = move_toward(_root.modulate.a, 1.0 if fighting else 0.0, delta * 2.0)
 	_lag.size.x = move_toward(_lag.size.x, _fill.size.x, delta * 90.0)

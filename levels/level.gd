@@ -4,23 +4,30 @@ extends Node2D
 ##   - Terrain: select it and paint tiles in the TileMap panel (see terrain.gd)
 ##   - Player: move it to change where you start
 ##   - enemies, snacks and pebbles: drag their .tscn files in from the
-##     FileSystem dock (enemies/, world/snack.tscn, world/pebble.tscn), or
-##     duplicate and move the ones already there. Enemies and pebbles drop to
-##     the floor by themselves, so they only need to be roughly in place.
+##     FileSystem dock (enemies/, world/), or duplicate and move the ones
+##     already there. Enemies and pebbles drop to the floor by themselves, so
+##     they only need to be roughly in place.
 ##   - gates: doors to other levels (world/gate.tscn, see gate.gd)
+##   - holes: tunnels for whoever can squeeze through (world/hole.tscn, see hole.gd)
+##   - pickups: abilities and tools to find (world/pickup.tscn, see pickup.gd)
 ## The camera limits follow the painted area.
 ##
-## What the test room (main.tscn) covers:
+## What the test room (reef.tscn) covers:
 ##   - start area: basic running and jumping onto ledges
 ##   - spike pit (14 wide): too far to jump; pogo off the spikes or jump+dash
-##   - tall shaft on the right: climb it (F1 toggles cling)
-##   - upper path back left: 11-tile gap: jump + held dash, or glide (F2 toggles dash)
+##   - tall shaft on the right: climb it
+##   - upper path back left: 11-tile gap: jump + held dash, or glide
 ##   - top right: long spike strip under a low ceiling - crawl along the ceiling
 ##   - chamber off the shaft floor: swing across the spikes on the hooks
 ##   - far right (through the chamber): slick shaft - climb it on two tentacles
 ##   - arena past the slick shaft: one enemy of every weight class
 ##     (mite: tiny, crawler/waddler: small, brute: normal, shellback: large,
 ##     leviathan: huge)
+##   - round holes: a tunnel between the start, the upper path and the arena, and
+##     one into the closed-off nook at the top right
+##   - pickups for what you don't have (turn things off in the debug panel, F1):
+##     suckers on the ledge above the start, dash past the spikes, float at the far
+##     end of the upper path, shield in the nook. Squeeze comes from the eel.
 
 @onready var hud: Hud = $Hud
 @onready var terrain: Terrain = $Terrain

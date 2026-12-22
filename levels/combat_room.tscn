@@ -1,6 +1,6 @@
 [gd_scene format=4]
 
-[ext_resource type="Script" path="res://world/level.gd" id="1_a4dv7"]
+[ext_resource type="Script" path="res://levels/level.gd" id="1_a4dv7"]
 [ext_resource type="Script" path="res://ui/hud.gd" id="2_3cy34"]
 [ext_resource type="TileSet" path="res://world/terrain_tileset.tres" id="3_y6216"]
 [ext_resource type="Script" path="res://world/terrain.gd" id="4_mh3e5"]
@@ -24,13 +24,13 @@ script = ExtResource("4_mh3e5")
 
 [node name="GateToReef" parent="." instance=ExtResource("20_gate")]
 position = Vector2(80, 480)
-target_level = "res://main.tscn"
+target_level = "res://levels/reef.tscn"
 target_gate = "GateToArena"
 label = "Back"
 
 [node name="GateToEel" parent="." instance=ExtResource("20_gate")]
 position = Vector2(2912, 480)
-target_level = "res://boss_arena.tscn"
+target_level = "res://levels/eel_den.tscn"
 target_gate = "GateToArena"
 label = "Something long lives here"
 

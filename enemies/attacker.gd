@@ -17,7 +17,7 @@ extends Crawler
 ##   - only one attacker nearby strikes at a time
 ##
 ## The AttackHitbox node is the exact area that hurts (drawn facing right,
-## mirrored when it faces left). F6 shows it in-game while it's live.
+## mirrored when it faces left). The hitbox overlay shows it while it's live.
 ## Floating ones swim to a spot near you instead of walking (see _hover_spot), and
 ## override _swim_velocity instead of the _speed functions (see Lancer and Puffer).
 ## To make a new one: extend this and override the _windup/_strike/_recover_speed
@@ -121,7 +121,7 @@ func _enter(new_phase: Phase, length: float) -> void:
 	_phase_t = 0.0
 	_phase_len = length
 	hitbox.position.x = _hitbox_x * _dir
-	hitbox.disabled = phase != Phase.STRIKE  # only for the F6 overlay; see _strike_hits
+	hitbox.disabled = phase != Phase.STRIKE  # only for the hitbox overlay; see _strike_hits
 
 
 func _end_strike(rest: float) -> void:
@@ -162,7 +162,7 @@ func _player_side() -> int:
 
 ## In range and not behind a wall.
 func _player_within(reach: Vector2) -> bool:
-	if not is_instance_valid(_player):
+	if not is_instance_valid(_player) or _player.is_hidden():
 		return false
 	var to := _player.global_position - global_position
 	if absf(to.x) > reach.x or absf(to.y) > reach.y:

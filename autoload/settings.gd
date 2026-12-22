@@ -1,5 +1,5 @@
 extends Node
-## Loads settings.cfg (controls, display, debug, starting abilities) and applies it.
+## Loads settings.cfg (controls, display, debug, what you start with) and applies it.
 ## Autoloaded as "Settings", before "Game". A user://settings.cfg, if present,
 ## overrides individual values (for players of an exported build).
 
@@ -13,9 +13,7 @@ const GAMEPLAY_ACTIONS: Array[StringName] = [
 	&"jump", &"dash", &"arm_1", &"arm_2", &"arm_3", &"arm_4", &"heal", &"menu",
 ]
 const DEBUG_ACTIONS: Array[StringName] = [
-	&"debug_toggle_cling", &"debug_toggle_dash", &"debug_toggle_help",
-	&"debug_toggle_tentacle", &"debug_reload_settings", &"debug_restart",
-	&"debug_toggle_hitboxes", &"debug_toggle_float",
+	&"debug_panel", &"debug_hitboxes", &"debug_reload", &"debug_restart",
 ]
 
 const JOY_BUTTONS := {

@@ -13,7 +13,7 @@ signal ink_denied  ## tried to dash without enough ink
 signal arm_grab_changed(arm: int, thing: Node2D, carried: bool)
 signal arms_changed(busy: int)  ## one bit per arm that's in use right now
 
-enum State { NORMAL, CLING, CEILING, LEAN, SPAN, CORNER, DASH, GRAPPLE, HANG, LATCH, HEALING, HURT, FROZEN }
+enum State { NORMAL, CLING, CEILING, LEAN, SPAN, CORNER, DASH, GRAPPLE, HANG, LATCH, HEALING, IN_HOLE, HURT, FROZEN }
 enum Tentacle { IDLE, EXTEND, ATTACHED, HOLD, RETRACT }
 
 # Physics layers (bit values)
@@ -34,53 +34,15 @@ const SLICK_JUMP := 0.3  # hanging on one arm there's nothing to push off: hardl
 const LEAN_OVERHANG := 24.0  # walking on planted tentacles: how far out past an edge
 const PLANT_LENGTH := 30.0  # how far an arm goes to reach the surface we're on
 const FOOT_STEP_TIME := 0.07  # planted tentacles: one step
+const INK_PUFF_COLOR := Color(0.16, 0.07, 0.24)
 const SEPARATE_SPEED := 900.0  # how fast carried things are pushed off each other
 ## One input action per arm. What it does depends on the tool in its slot (see
 ## Tools and Game.loadout); without one it's a bare tentacle.
 const ARM_ACTIONS: Array[StringName] = [&"arm_1", &"arm_2", &"arm_3", &"arm_4"]
+const HOLE_REACH := Vector2(24, 32)  # how close to a hole you have to be, sideways and up/down
+const HOLE_AIM_TIME := 0.05  # inside a hole: time to press a second key for a diagonal
 const EAT_BITE_TIME := 0.22  # a chomp (squash + flash) this often while eating
 
-
-## One arm. Each has its own key, cooldown and target, so the octopus can hold
-## several things at once, grapple with one arm while carrying with another, and
-## so on. Two arms can grapple at once: hook onto two points and you hang between
-## them (Terraria-style). Several arms can hold the same creature: bigger ones
-## need more (see _grab_creature). Any number can be planted on the surface you're
-## on (_grips), each making you faster along it.
-class Arm:
-	var index := 0
-	var action: StringName
-	var tool := Tools.NONE
-	var state := 0  # Player.Tentacle
-	var dir := Vector2.RIGHT
-	var length := 0.0
-	var anchor := Vector2.ZERO
-	var normal := Vector2.ZERO
-	var held: Node2D = null
-	var hold_t := 0.0
-	var near := 0.0  # closest we've been to what it holds
-	var pull_t := 0.0  # how long we've been pulling against it
-	var shown_id := 0  # last told to the HUD
-	var shown_carried := false
-	var target: Node2D = null  # what it's homing in on while it shoots out
-	var planting := false  # on its way into the surface we're on
-	var reach := 0.0  # how far this throw goes
-	var surface := Vector2.ZERO  # which way the surface it's planted on (or pulling us to) is
-	var foot_from := Vector2.ZERO  # planted: it steps from here...
-	var foot_to := Vector2.ZERO  # ...to here
-	var foot_t := 1.0
-	var tip := Vector2.ZERO  # where the tip was last drawn, from us
-	var bend := Vector2.ZERO  # how far the middle hangs off the straight line; springy
-	var bend_v := Vector2.ZERO
-	var wrap := 0.0  # 0-1: how far it's wound around what it holds
-	var grab_order := 0  # when several arms hold one creature, the first leads
-	var cd := 0.0
-	var buffer_t := 0.0
-	var eat_t := 0.0  # how long the thing at our mouth has been chewed on
-	var grappling := false  # attached to a hook/surface and hauling (or holding) the body
-	var on_hook := false  # grappled to a hook ring rather than a surface
-	var line: Line2D
-	var wave_t := 0.0
 
 @export_group("Run")
 @export var run_speed := 190.0
@@ -125,6 +87,7 @@ class Arm:
 @export var lean_speed := 240.0
 @export var span_reach := 216.0  ## holding one surface, an arm reaches this far for the one opposite (wall to wall, floor to ceiling), to move between them
 @export var span_sway := 15.0  ## how far you swing from side to side while moving between two surfaces
+@export var grip_speed_bonus := 0.4  ## each tentacle planted on the ground, wall or ceiling you're on makes you this much faster along it (not while hanging between two surfaces)
 @export var wrap_grace := 0.3  ## after wrapping round a corner, held input won't make you let go
 @export var ledge_regrab_block := 0.4  ## after walking off a ledge, grabbing its side needs down held
 
@@ -139,17 +102,12 @@ class Arm:
 @export var dash_speed_recover := 4.0  ## how quickly speed lost in a sharp turn comes back
 
 @export_group("Slash")
-@export var attack_cooldown := 0.35  ## time between slashes
-@export_range(0.0, 0.8, 0.05) var tentacle_aim_help := 0.4  ## grabs things up to this far off from where you point (radians; 0.4 = 23 degrees). Rings always allow 45 degrees
-@export var tentacle_homing := 2.0  ## how fast a tentacle on its way can turn after something that moves (radians per second)
-@export var tentacle_cooldown := 0.35  ## a tentacle that misses can't be thrown again for this long
 ## Press slash/tentacle up to this early and it fires the moment it's allowed.
 @export var action_buffer_time := 0.1
+@export var attack_cooldown := 0.35  ## time between slashes
 @export var attack_active_time := 0.1
 @export var attack_damage := 4
 @export var ink_per_hit := 8.0  ## ink gained each time a slash hits an enemy
-## Small enemies can be eaten at or below this many times the nail damage.
-@export_range(1.0, 1.5, 0.05) var eat_threshold_mult := 1.25
 @export var pogo_height := 55.0
 @export var recoil_speed := 190.0
 @export var pebble_hit_speed := 800.0  ## a slash sends a pebble flying this fast (it hurts what it hits)
@@ -157,6 +115,9 @@ class Arm:
 @export_group("Tentacle")
 @export var tentacle_range := 110.0  ## the slash reaches about 74 px
 @export var tentacle_speed := 1300.0  ## how fast it shoots out
+@export_range(0.0, 0.8, 0.05) var tentacle_aim_help := 0.4  ## grabs things up to this far off from where you point (radians; 0.4 = 23 degrees). Rings always allow 45 degrees
+@export var tentacle_homing := 2.0  ## how fast a tentacle on its way can turn after something that moves (radians per second)
+@export var tentacle_cooldown := 0.35  ## a tentacle that misses can't be thrown again for this long
 @export var tentacle_retract_speed := 900.0  ## only for show: it can be thrown again before it's back
 @export var tentacle_radius := 6.0  ## hit radius at the octopus (and for surfaces/hooks all the way)
 @export var tentacle_cone_radius := 20.0  ## for creatures/snacks the hit area widens to this at full range
@@ -177,18 +138,30 @@ class Arm:
 @export var latch_max_time := 3.0  ## you push off automatically this long after the last arm grabs on
 @export var push_off_velocity := Vector2(100, 190)  ## letting go of a large/huge enemy kicks you off it
 
-@export_group("Float")
-@export var float_fall_speed := 45.0  ## hold jump while falling to sink this slowly (no time limit)
-@export var grip_speed_bonus := 0.4  ## each tentacle planted on the ground, wall or ceiling you're on makes you this much faster along it (not while hanging between two surfaces)
+@export_group("Carrying")
 @export var hold_distance := 46.0  ## held enemies dangle this far in front (inside slash range)
 @export var hold_break_time := 1.2  ## enemies too healthy to eat wriggle free after this long (if they don't set their own struggle_time)
+@export var throw_speed := 720.0  ## how hard you fling what you're carrying (bigger creatures fly slower)
+
+@export_group("Eating")
+## Small enemies can be eaten at or below this many times the nail damage.
+@export_range(1.0, 1.5, 0.05) var eat_threshold_mult := 1.25
 @export var eat_reach := 16.0
 @export var eat_time := 0.9  ## seconds an enemy takes to eat once it's at your mouth (snacks are one gulp)
 ## While chewing on an enemy you can't slash or throw tentacles, and you move this
 ## much slower (running, climbing, crawling). Dashing drops the meal.
 @export_range(0.0, 1.0, 0.05) var eat_move_mult := 0.3
 @export_range(0.1, 1.0, 0.05) var eat_jump_mult := 0.35  ## jump strength while chewing
-@export var throw_speed := 720.0  ## how hard you fling what you're carrying (bigger creatures fly slower)
+
+@export_group("Float")
+@export var float_fall_speed := 45.0  ## hold jump while falling to sink this slowly (no time limit)
+
+@export_group("Holes")
+@export var hole_speed := 900.0  ## how fast you squeeze through from one hole to the next
+@export var hole_max_time := 2.5  ## then you have to come out
+@export var hole_cooldown := 0.6  ## before you can go in again
+@export var hole_exit_grace := 0.25  ## nothing can hurt you this long after coming out
+@export var hole_exit_speed := 190.0  ## out of a hole in a wall
 
 @export_group("Shield")
 @export var shield_ink_cost := 20.0  ## per mask of damage blocked. A slash gives back ink_per_hit
@@ -306,6 +279,13 @@ var _arms_shown := -1
 var _room_shape := RectangleShape2D.new()
 var _room_query := PhysicsShapeQueryParameters2D.new()
 var _room_ray := PhysicsRayQueryParameters2D.new()
+var _hole: Hole = null  # the one we're in
+var _hole_to: Hole = null  # the one we're squeezing through to
+var _hole_near: Hole = null  # we could go in there right now
+var _hole_t := 0.0
+var _hole_cd := 0.0
+var _hole_aim := Vector2.ZERO
+var _hole_aim_t := 0.0
 var _shield_up := false
 var _shield_held := false  # its key was down last time we looked
 var _shield_dir := Vector2.RIGHT
@@ -381,6 +361,9 @@ func _physics_process(delta: float) -> void:
 				Tools.NONE:
 					_press_arm(arm)
 	_update_shield()
+	_look_for_holes()
+	if _hole_near != null and Input.is_action_just_pressed("move_up"):
+		_enter_hole(_hole_near)
 
 	_floating = false
 	match state:
@@ -406,6 +389,8 @@ func _physics_process(delta: float) -> void:
 			_state_latch(delta)
 		State.HEALING:
 			_state_healing(delta)
+		State.IN_HOLE:
+			_state_in_hole(delta)
 		State.HURT:
 			_state_hurt(delta)
 		State.FROZEN:
@@ -440,7 +425,7 @@ func _state_normal(delta: float) -> void:
 	var on_floor := is_on_floor()
 	var ix := _input_x()
 	var iy := _input_y()
-	var can_cling := Game.has_ability("wall_cling")
+	var can_cling := Game.has(Abilities.WALL_CLING)
 	var slick_floor := on_floor and _grips.is_empty() and _on_slick_floor()
 	if on_floor:
 		_coyote_t = coyote_time
@@ -509,7 +494,7 @@ func _state_normal(delta: float) -> void:
 	# Float: hold jump while falling to sink slowly, for as long as you like
 	if on_floor:
 		_float_blocked = false
-	if not on_floor and velocity.y > float_fall_speed and Input.is_action_pressed("jump") and Game.has_ability("float") and not _float_blocked:
+	if not on_floor and velocity.y > float_fall_speed and Input.is_action_pressed("jump") and Game.has(Abilities.FLOAT) and not _float_blocked:
 		velocity.y = move_toward(velocity.y, float_fall_speed, 2500.0 * delta)
 		_floating = true
 
@@ -801,7 +786,7 @@ func _surface_below(surface: Vector2, offset: Vector2) -> Vector2:
 ## Can an arm hitting a surface with this normal hold us between it and an
 ## opposite one we already have hold of?
 func _can_span(normal: Vector2) -> bool:
-	if not Game.has_ability("wall_cling"):
+	if not Game.has(Abilities.WALL_CLING):
 		return false
 	if state == State.SPAN:
 		return absf(normal.dot(_span_axis)) > 0.7
@@ -965,7 +950,7 @@ func _update_span_feet(delta: float) -> void:
 				rest = heading * stride * 0.5
 			if step and arm.foot_t >= 1.0:
 				_step_to(arm, _span_axis * side, along * rest)
-			_move_foot(arm, delta / 0.11, 12.0)
+			arm.move_foot(delta / 0.11, 12.0)
 
 
 ## The surface we're on (toward `surface`) ends in an outside corner within `ahead`
@@ -1423,6 +1408,149 @@ func _state_frozen(delta: float) -> void:
 		camera.reset_smoothing()
 
 
+# ---------------------------------------------------------------- holes
+
+## The hole we could slip into right now lights up.
+func _look_for_holes() -> void:
+	var near: Hole = null
+	if Game.has(Abilities.SQUEEZE) and _hole_cd <= 0.0 and not _is_eating() \
+			and state in [State.NORMAL, State.CLING, State.CEILING, State.LEAN, State.SPAN, State.HANG]:
+		var closest := INF
+		for hole: Hole in get_tree().get_nodes_in_group("holes"):
+			var to := hole.global_position + hole.out * Hole.RADIUS * 1.2 - global_position
+			if absf(to.x) <= HOLE_REACH.x and absf(to.y) <= HOLE_REACH.y and to.length() < closest and not hole.connected().is_empty():
+				closest = to.length()
+				near = hole
+	if near == _hole_near:
+		return
+	if is_instance_valid(_hole_near):
+		_hole_near.hint(false)
+	_hole_near = near
+	if near != null:
+		near.hint(true)
+
+
+## Inside, nothing can touch us and we can't do anything either.
+func _enter_hole(hole: Hole) -> void:
+	_cancel_tentacles()
+	for arm in _arms:
+		arm.vanish()
+	_hole_near = null
+	state = State.IN_HOLE
+	velocity = Vector2.ZERO
+	_push_t = 0.0
+	_drop_t = 0.0
+	_attack_t = 0.0
+	_slash_t = 0.0
+	_jump_buffer_t = 0.0
+	collision_layer = 0
+	collision_mask = 0
+	visual.visible = false
+	_hole_t = 0.0
+	_hole_aim = Vector2(_key_x(), _key_y())  # what's held down already doesn't count
+	_hole_aim_t = INF
+	Puff.pop(get_parent(), global_position, INK_PUFF_COLOR, 12, body_size * 0.4)
+	_arrive_in_hole(hole)
+	var others := hole.connected()
+	for other in others:
+		other.hint(others.size() > 1)
+	if others.size() == 1:
+		_squeeze_to(others[0])
+
+
+func _arrive_in_hole(hole: Hole) -> void:
+	_hole = hole
+	_hole_to = null
+	global_position = hole.global_position
+	hole.hint(false)
+	hole.peek(true)
+
+
+func _squeeze_to(hole: Hole) -> void:
+	_hole.peek(false)
+	_hole.hint(hole.connected().size() > 1)
+	_hole_to = hole
+
+
+## Point at another hole to go there, jump to come out. There isn't enough air in
+## there to stay for long.
+func _state_in_hole(delta: float) -> void:
+	velocity = Vector2.ZERO
+	_can_air_dash = true
+	_hole_t += delta
+	if _hole_to != null:
+		global_position = global_position.move_toward(_hole_to.global_position, hole_speed * delta)
+		if global_position != _hole_to.global_position:
+			return
+		_arrive_in_hole(_hole_to)
+		if _hole.connected().size() == 1:
+			_leave_hole()
+		return
+	if _jump_buffer_t > 0.0 or _hole_t >= hole_max_time:
+		_leave_hole()
+		return
+	var aim := Vector2(_key_x(), _key_y())
+	if aim != _hole_aim:
+		_hole_aim = aim
+		_hole_aim_t = 0.0
+	_hole_aim_t += delta
+	if aim != Vector2.ZERO and is_finite(_hole_aim_t) and _hole_aim_t >= HOLE_AIM_TIME:
+		_hole_aim_t = INF  # once for each press
+		var next := _hole.towards(aim)
+		if next != null:
+			_squeeze_to(next)
+
+
+## Pops out where there's room: into the room from a wall, upward otherwise.
+func _leave_hole() -> void:
+	var hole := _hole
+	var out := hole.out
+	var spot := hole.global_position
+	for far in range(0, 80, 4):
+		spot = hole.global_position + (out if out != Vector2.ZERO else Vector2.UP) * far
+		if _free_at(spot):
+			break
+	_hole = null
+	_hole_to = null
+	hole.peek(false)
+	for other in hole.connected():
+		other.hint(false)
+	global_position = spot
+	collision_layer = LAYER_PLAYER
+	collision_mask = LAYER_WORLD | LAYER_ONEWAY | LAYER_SLICK
+	visual.visible = true
+	state = State.NORMAL
+	_hole_cd = hole_cooldown
+	_invuln_t = maxf(_invuln_t, hole_exit_grace)
+	_can_cut_jump = false
+	velocity.x = out.x * hole_exit_speed if out.x != 0.0 else _key_x() * run_speed
+	if out.y <= 0.0 and _key_y() <= 0:
+		_start_push(_jump_velocity * hook_jump_lift)
+	_jump_buffer_t = 0.0
+	if velocity.x != 0.0:
+		facing = 1 if velocity.x > 0.0 else -1
+	Puff.pop(get_parent(), spot, INK_PUFF_COLOR, 12, body_size * 0.4)
+	_squash(Vector2(0.6, 1.4))
+
+
+## The hole we're sitting in, or null.
+func hole() -> Hole:
+	return _hole if state == State.IN_HOLE and _hole_to == null else null
+
+
+## Out of sight, inside the holes: nothing can see or reach us.
+func is_hidden() -> bool:
+	return state == State.IN_HOLE
+
+
+## Whatever lives in there found us.
+func drag_out(amount: int, source_pos: Vector2) -> void:
+	if hole() != null:
+		_leave_hole()
+		_invuln_t = 0.0
+		take_damage(amount, source_pos)
+
+
 # ---------------------------------------------------------------- movement actions
 
 func _do_jump() -> void:
@@ -1512,7 +1640,7 @@ func _aim_direction(ctx: State) -> Vector2:
 
 
 func _try_dash() -> bool:
-	if not Game.has_ability("dash") or _dash_cd > 0.0:
+	if not Game.has(Abilities.DASH) or _dash_cd > 0.0:
 		return false
 	var grounded := state == State.NORMAL and is_on_floor()
 	if not grounded and not _can_air_dash:
@@ -1847,7 +1975,7 @@ func _try_tentacles() -> void:
 ## Lash out a bare tentacle: grabs what it hits, or grapples you to a surface or
 ## hook. Passes through planks.
 func _try_tentacle(arm: Arm) -> void:
-	if not Game.has_ability("tentacle") or arm.tool != Tools.NONE or arm.cd > 0.0 \
+	if not Game.has(Abilities.TENTACLE) or arm.tool != Tools.NONE or arm.cd > 0.0 \
 			or arm.state not in [Tentacle.IDLE, Tentacle.RETRACT] or _is_eating():
 		return
 	arm.buffer_t = 0.0
@@ -1936,7 +2064,7 @@ func _pick_target(choices: Array[Vector2], plant: Vector2) -> Node2D:
 
 
 func _update_marker() -> void:
-	var can_grab := Game.has_ability("tentacle") and not _is_eating() \
+	var can_grab := Game.has(Abilities.TENTACLE) and not _is_eating() \
 			and state in [State.NORMAL, State.CLING, State.CEILING, State.HANG, State.LEAN, State.SPAN] \
 			and _arms.any(func(a: Arm) -> bool: return a.tool == Tools.NONE and a.state in [Tentacle.IDLE, Tentacle.RETRACT])
 	marker.grab_target = _pick_target(_aim_choices(), _plant_direction()) if can_grab else null
@@ -2054,7 +2182,7 @@ func _update_arm(arm: Arm, delta: float) -> void:
 			_update_hold(arm, delta)
 		Tentacle.RETRACT:
 			_reel_back(arm, delta)
-	_draw_tentacle(arm)
+	arm.draw(global_position, tentacle_range, arm in _latch_arms, delta)
 
 
 ## Follow the target until we touch it, so something that moves doesn't slip by.
@@ -2237,7 +2365,7 @@ func _grapple_arrive() -> void:
 			_plant(a)
 	else:
 		_release_grapple()
-	if Game.has_ability("wall_cling"):
+	if Game.has(Abilities.WALL_CLING):
 		if absf(n.x) > 0.7:
 			var wall_dir := -1 if n.x > 0.0 else 1
 			if _touching_wall(wall_dir) and not is_on_floor():
@@ -2678,7 +2806,7 @@ func _update_grips(delta: float) -> void:
 		return
 	if state == State.CORNER or (state == State.LEAN and _lean_turn_t > 0.0):
 		for arm in _grips:
-			_move_foot(arm, delta / 0.1, 12.0)
+			arm.move_foot(delta / 0.1, 12.0)
 		return
 	if _grips.is_empty() or state == State.HEALING or (state == State.LEAN and _grips.size() < 2):
 		return  # leaning out on one arm: it stays where it is
@@ -2709,7 +2837,7 @@ func _update_grips(delta: float) -> void:
 			rest = heading * (24.0 * spread + absf(speed) * FOOT_STEP_TIME)
 		if step and arm.foot_t >= 1.0:
 			_step_to(arm, surface, along * rest)
-		_move_foot(arm, delta / FOOT_STEP_TIME, 9.0)
+		arm.move_foot(delta / FOOT_STEP_TIME, 9.0)
 
 
 ## Lift a planted arm over to a new spot, `offset` along the surface from us, or as
@@ -2723,13 +2851,6 @@ func _step_to(arm: Arm, surface: Vector2, offset: Vector2) -> void:
 			arm.foot_to = spot
 			arm.foot_t = 0.0
 			return
-
-
-func _move_foot(arm: Arm, step: float, lift: float) -> void:
-	arm.foot_t = minf(arm.foot_t + step, 1.0)
-	var t := maxf(arm.foot_t, 0.0)  # below zero: waiting for its turn
-	arm.anchor = arm.foot_from.lerp(arm.foot_to, t) if t < 1.0 else arm.foot_to
-	arm.anchor += arm.normal * sin(t * PI) * lift
 
 
 func _plant(arm: Arm) -> void:
@@ -2785,7 +2906,7 @@ func _cancel_tentacles() -> void:
 
 ## `attacker` gets told if the shield stopped it (Crawler.blocked).
 func take_damage(amount: int, source_pos: Vector2, attacker: Node = null) -> void:
-	if _invuln_t > 0.0 or state == State.FROZEN:
+	if _invuln_t > 0.0 or state in [State.FROZEN, State.IN_HOLE]:
 		return
 	if _shield_covers(source_pos):
 		_block_hit(amount, attacker)
@@ -2879,6 +3000,7 @@ func _tick_timers(delta: float) -> void:
 	_detach_block_t -= delta
 	_control_lock_t -= delta
 	_dash_cd -= delta
+	_hole_cd -= delta
 	_attack_cd -= delta
 	_attack_buffer_t -= delta
 	_shield_rest_t -= delta
@@ -3110,66 +3232,6 @@ func _show_slash() -> void:
 	_slash_t = SLASH_FADE_TIME
 
 
-## Drawn as a curve whose middle lags behind on a spring, so it whips out, sags
-## when slack and pulls straight when taut. The tip winds around what it holds and
-## flattens against walls.
-func _draw_tentacle(arm: Arm) -> void:
-	var delta := get_physics_process_delta_time()
-	arm.line.visible = arm.length > 0.0
-	var end := arm.dir * arm.length
-	var held: Node2D = null
-	if arm in _latch_arms or arm.state == Tentacle.ATTACHED:
-		end = arm.anchor - global_position
-	elif arm.state == Tentacle.HOLD and is_instance_valid(arm.held):
-		held = arm.held
-		end = held.global_position - global_position
-	var moved := end - arm.tip
-	arm.tip = end
-	arm.wave_t += delta * 14.0
-
-	var along := end.normalized() if end.length() > 0.5 else Vector2.RIGHT
-	var side := along.orthogonal() * (1.0 if arm.index % 2 == 0 else -1.0)
-	var slack := clampf(1.0 - end.length() / tentacle_range, 0.0, 1.0)
-	var rest := side * slack * 16.0
-	if arm.state == Tentacle.EXTEND:
-		rest = side * 14.0
-	elif _grapple_arms().has(arm) or arm in _latch_arms:
-		rest = Vector2.ZERO
-	arm.bend_v += ((rest - arm.bend) * 420.0 - arm.bend_v * 20.0) * delta - moved.limit_length(20.0) * 6.0
-	arm.bend = (arm.bend + arm.bend_v * delta).limit_length(26.0)
-
-	var points := PackedVector2Array()
-	var middle := end * 0.5 + arm.bend
-	const SEGMENTS := 12
-	for i in SEGMENTS + 1:
-		var t := float(i) / SEGMENTS
-		var curve := middle * 2.0 * t * (1.0 - t) + end * t * t
-		points.append(curve + side * sin(arm.wave_t - t * 7.0) * 2.0 * sin(t * PI))
-	if held != null and not held is Snack:
-		arm.wrap = minf(1.0, arm.wrap + delta / 0.16)
-		points = _wind_around(points, held, arm)
-	elif arm.state == Tentacle.ATTACHED and arm.normal != Vector2.ZERO and not arm.on_hook and arm not in _latch_arms:
-		var flat := arm.normal.orthogonal() * signf(side.dot(arm.normal.orthogonal()) + 0.01)
-		points.append(end + flat * 7.0 + arm.normal * 1.0)  # sucker pressed on the wall
-		points.append(end + flat * 12.0 + arm.normal * 4.0)
-	arm.line.points = points
-	arm.line.z_index = 1 if held != null else 0
-
-
-func _wind_around(points: PackedVector2Array, held: Node2D, arm: Arm) -> PackedVector2Array:
-	var half: Vector2 = held.call("half_size")
-	var center := held.global_position - global_position
-	var start := (-center).angle()
-	var spin := 1.0 if arm.index % 2 == 0 else -1.0
-	points.resize(points.size() - 3)  # stop short of the middle, go round instead
-	const STEPS := 14
-	for i in STEPS + 1:
-		var t := float(i) / STEPS * arm.wrap
-		var angle := start + spin * t * TAU * 1.15
-		points.append(center + Vector2(cos(angle) * (half.x + 3.0), sin(angle) * (half.y * 0.55 + 1.0) + (t - 0.5) * 5.0))
-	return points
-
-
 func _setup_ink() -> void:
 	# Soft round blob, tinted by the colour ramp
 	var blob := Gradient.new()
@@ -3188,6 +3250,10 @@ func _setup_ink() -> void:
 	_ink_ramp.offsets = PackedFloat32Array([0.0, 0.6, 1.0])
 	_ink_ramp.colors = PackedColorArray([
 		Color(0.04, 0.02, 0.07, 0.95), Color(0.07, 0.04, 0.11, 0.6), Color(0.1, 0.05, 0.15, 0.0)])
+
+	_dust_ramp = Gradient.new()
+	_dust_ramp.offsets = PackedFloat32Array([0.0, 1.0])
+	_dust_ramp.colors = PackedColorArray([Color(0.75, 0.8, 0.85, 0.55), Color(0.75, 0.8, 0.85, 0.0)])
 
 	_ink_trail = _make_ink_particles()
 	_ink_trail.amount = 48
@@ -3217,14 +3283,8 @@ func _make_ink_particles() -> CPUParticles2D:
 
 ## Puff of silt kicked up by a hard landing.
 func _spawn_dust() -> void:
-	if _dust_ramp == null:
-		_dust_ramp = Gradient.new()
-		_dust_ramp.offsets = PackedFloat32Array([0.0, 1.0])
-		_dust_ramp.colors = PackedColorArray([Color(0.75, 0.8, 0.85, 0.55), Color(0.75, 0.8, 0.85, 0.0)])
 	var p := _make_ink_particles()
 	p.color_ramp = _dust_ramp
-	p.one_shot = true
-	p.explosiveness = 1.0
 	p.amount = 10
 	p.lifetime = 0.5
 	p.direction = Vector2.UP
@@ -3233,17 +3293,12 @@ func _spawn_dust() -> void:
 	p.initial_velocity_max = 90.0
 	p.scale_amount_min = 0.25
 	p.scale_amount_max = 0.5
-	get_parent().add_child(p)
-	p.global_position = global_position + Vector2(0.0, body_size.y * 0.5)
-	p.emitting = true
-	get_tree().create_timer(0.8).timeout.connect(p.queue_free)
+	Puff.burst(p, get_parent(), global_position + Vector2(0.0, body_size.y * 0.5))
 
 
 ## A gust of ink sprayed out behind the dash.
 func _spawn_ink_burst(direction: Vector2) -> void:
 	var p := _make_ink_particles()
-	p.one_shot = true
-	p.explosiveness = 0.95
 	p.amount = 28
 	p.lifetime = 0.7
 	p.direction = direction
@@ -3254,10 +3309,7 @@ func _spawn_ink_burst(direction: Vector2) -> void:
 	p.damping_max = 400.0
 	p.scale_amount_min = 0.4
 	p.scale_amount_max = 1.1
-	get_parent().add_child(p)
-	p.global_position = global_position
-	p.emitting = true
-	get_tree().create_timer(1.2).timeout.connect(p.queue_free)
+	Puff.burst(p, get_parent(), global_position)
 
 
 func _update_visuals(delta: float) -> void:

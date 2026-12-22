@@ -1,9 +1,11 @@
 class_name Tools
-## Everything that can go in an arm slot. An empty slot (NONE) is a bare tentacle:
-## it grabs, grapples and swings. A slot with a tool can't do any of that.
+## Everything that can go in an arm slot (what the body itself can do is in Abilities).
+## An empty slot (NONE) is a bare tentacle: it grabs, grapples and swings. A slot with
+## a tool can't do any of that.
 ##
-## To add a tool: add it here with an icon in ui/textures/, then make the arm's
-## button do something in Player (search player.gd for Tools.SHIELD).
+## To add a tool: add it here with an icon in ui/textures/, give it a starting value in
+## settings.cfg, and make the arm's button do something in Player (search player.gd
+## for Tools.SHIELD).
 
 const NONE := &""
 const SLASH := &"slash"

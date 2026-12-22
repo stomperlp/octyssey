@@ -9,11 +9,11 @@ extends Node
 ##   ...or one thing on top of basic: only_cling, only_dash, only_shield
 ## Optional third argument: only this player (new, average, good, masher). Add
 ## "verbose" to see how each hit happened, or setting=value to try out a change to the
-## eel, e.g. patience=2.0
+## eel, e.g. patience=2.0. With "nofish" they leave the fish to the eel.
 ##
 ## Players differ in how fast they react and how often a warning slips by them.
 ## They stay near the floor, keep away from holes, dodge, punish, throw rocks and
-## heal while the eel hides. They never grab the eel. They know nothing the screen doesn't show, but they never get better
+## heal while the eel hides, and snatch fish that swim past. They never grab the eel. They know nothing the screen doesn't show, but they never get better
 ## at it or panic either: compare the numbers, don't take them as exact.
 
 const TIME_LIMIT := 200.0
@@ -42,6 +42,7 @@ var slip := 0.0
 var greed := 0.5
 var hits := {}
 var verbose := false
+var eats_fish := true
 var _held := {}
 var _seen := {}  # what we've noticed: id -> seconds since
 var _delay := {}
@@ -60,9 +61,10 @@ func _ready() -> void:
 	var kit := args[0] if args.size() > 0 else "basic"
 	var rounds := int(args[1]) if args.size() > 1 else 12
 	verbose = "verbose" in args
+	eats_fish = "nofish" not in args
 	has = SETS[kit]
-	for ability in ["wall_cling", "dash", "float"]:
-		Game.abilities[ability] = ability in has
+	for ability in Abilities.INFO:
+		Game.set_unlocked(ability, ability == Abilities.TENTACLE or ability in has)
 	Game.equip(0, Tools.SHIELD if "shield" in has else Tools.NONE)
 	Game.equip(1, Tools.SLASH)
 	for who: String in PLAYERS:
@@ -109,7 +111,7 @@ func _fights(kit: String, who: String, rounds: int) -> void:
 			if player.health <= LIVES:
 				lost_at += float(eel.health) / eel.max_health
 				break
-			if eel.state == Eel.State.DYING:
+			if eel.is_beaten():
 				wins += 1
 				win_time += t
 				win_masks += player.health - LIVES
@@ -134,7 +136,7 @@ func _set_up() -> void:
 	if level != null:
 		level.queue_free()
 		await get_tree().process_frame
-	level = (load("res://boss_arena.tscn") as PackedScene).instantiate()
+	level = (load("res://levels/eel_den.tscn") as PackedScene).instantiate()
 	add_child(level)
 	player = level.player
 	eel = level.eel
@@ -234,6 +236,9 @@ func _think(delta: float) -> void:
 				and player.health < player.max_health and player.ink >= player.heal_ink_cost and player.is_on_floor():
 			return _press_only(["heal"])
 
+		if eats_fish and not opening and eel.state in [Eel.State.HIDDEN, Eel.State.LURK, Eel.State.STALK, Eel.State.FEED] and _go_for_fish(keys, me):
+			return _press_only(keys)
+
 	if not eel.is_out():
 		return _press_only(keys)
 	if opening or masher or _greedy or eel.state in [Eel.State.RETREAT, Eel.State.TO_WALL]:
@@ -303,7 +308,7 @@ func _safe_x(me: Vector2) -> float:
 	var closest := INF
 	for x in range(90, 940, 12):
 		var spot := Vector2(x, FLOOR_Y - 21.0)
-		if absf(x - me.x) < closest and eel._holes.all(func(h: EelHole) -> bool: return h.global_position.distance_to(spot) > eel.poke_range + 10.0):
+		if absf(x - me.x) < closest and eel._holes.all(func(h: Hole) -> bool: return h.global_position.distance_to(spot) > eel.poke_range + 10.0):
 			closest = absf(x - me.x)
 			best = x
 	return best
@@ -426,6 +431,30 @@ func _attack(keys: Array[String], me: Vector2, head: Vector2) -> void:
 
 
 ## Picks up a pebble nearby and throws it when the eel is level with us.
+## Snatches a fish if there's one within a jump, so the eel can't have it.
+func _go_for_fish(keys: Array[String], me: Vector2) -> bool:
+	if eel.health >= eel.max_health or player._arms[2].state != Player.Tentacle.IDLE or player._arms[2].cd > 0.0:
+		return false
+	for fish: Fish in get_tree().get_nodes_in_group("fish"):
+		var to := fish.global_position - me
+		if not fish.is_about() or absf(to.x) > 150.0 or absf(to.y) > 210.0:
+			continue
+		if to.length() < player.tentacle_range * 0.95:
+			if absf(to.x) > absf(to.y) * 0.5:
+				keys.append("move_right" if to.x > 0.0 else "move_left")
+			if to.y < -absf(to.x) * 0.5:
+				keys.append("move_up")
+			if not _held.get("arm_3", false):
+				keys.append("arm_3")
+			return true
+		if absf(to.x) > 40.0:
+			keys.append("move_right" if to.x > 0.0 else "move_left")
+		elif player.is_on_floor() and not _held.get("jump", false) or not player.is_on_floor() and player.velocity.y < 0.0:
+			keys.append("jump")
+		return true
+	return false
+
+
 func _throw_pebble(keys: Array[String], me: Vector2) -> bool:
 	var arm := player._arms[2]
 	var to := _nearest_part(me)
@@ -440,7 +469,7 @@ func _throw_pebble(keys: Array[String], me: Vector2) -> bool:
 		return false
 	if to.length() < 130.0 or _swing > 0 or arm.state != Player.Tentacle.IDLE:
 		return false
-	if player.marker.grab_target is Pebble:
+	if is_instance_valid(player.marker.grab_target) and player.marker.grab_target is Pebble:
 		keys.append("arm_3")
 		_swing = 20
 		return true
