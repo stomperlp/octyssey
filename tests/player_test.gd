@@ -687,6 +687,8 @@ func _run_snacks_heal_cooldown() -> void:
 		await frames(40)
 
 	# --- healing: hold heal to turn ink into masks
+	check("one section of the ink bar heals once", player.heal_ink_cost == Hud.INK_SECTION
+		and get_tree().root.find_children("InkMark*", "ColorRect", true, false).size() == ceili(player.max_ink / Hud.INK_SECTION) - 1)
 	_teleport(Vector2(5 * TILE, ground_y))
 	await frames(20)
 	player.health = 2

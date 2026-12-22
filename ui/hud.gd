@@ -7,6 +7,7 @@ const MASK_FULL := Color(0.95, 0.95, 1.0)
 const MASK_EMPTY := Color(0.3, 0.32, 0.4)
 const MOST_MASKS := 6  # that fit next to the arms
 const INK_WIDTH := 160.0
+const INK_SECTION := 50.0  # the bar has a mark every this much ink: enough to heal once
 const INK_COLOR := Color(0.32, 0.12, 0.45)
 const INK_BACK := Color(0.03, 0.02, 0.05, 0.85)
 const INK_DENIED := Color(0.9, 0.25, 0.3)
@@ -62,7 +63,7 @@ func bind(player: Player) -> void:
 	player.health_changed.connect(_on_health_changed)
 	_on_health_changed(player.health, player.max_health)
 
-	# Ink meter: one segment per dash
+	# Ink meter
 	_ink_back = ColorRect.new()
 	_ink_back.color = INK_BACK
 	_ink_back.position = Vector2(18, 56)
@@ -73,10 +74,11 @@ func bind(player: Player) -> void:
 	_ink_fill.position = Vector2(20, 58)
 	_ink_fill.size = Vector2(INK_WIDTH, 10.0)
 	add_child(_ink_fill)
-	for i in range(1, 4):  # quarter marks
+	for i in range(1, ceili(player.max_ink / INK_SECTION)):
 		var tick := ColorRect.new()
+		tick.name = "InkMark%d" % i
 		tick.color = INK_BACK
-		tick.position = Vector2(20 + INK_WIDTH * i / 4.0 - 1.0, 58)
+		tick.position = Vector2(20 + INK_WIDTH * i * INK_SECTION / player.max_ink - 1.0, 58)
 		tick.size = Vector2(2, 10)
 		add_child(tick)
 	_dash_cost = player.dash_ink_cost

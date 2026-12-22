@@ -20,6 +20,11 @@ const RIM_COLOR := Color(1.0, 0.66, 0.88)
 		target_level = value
 		queue_redraw()
 @export var target_gate := ""  ## ...where you come out of this Gate
+@export var blocked := false:  ## full of rubble: nobody gets through
+	set(value):
+		blocked = value
+		if is_node_ready():
+			$Visual/Rubble.visible = blocked
 
 var warning := false
 var _peeking := false
@@ -34,6 +39,7 @@ var _t := 0.0
 func _ready() -> void:
 	add_to_group("holes")
 	_eyes.visible = false
+	$Visual/Rubble.visible = blocked
 	_bubbles.emitting = false
 	$Visual/Dot.visible = ($Visual/Art as Sprite2D).texture == null
 
@@ -52,14 +58,14 @@ func way_to(target: Vector2) -> Vector2:
 
 
 func leads_somewhere() -> bool:
-	return target_level != "" or not connected().is_empty()
+	return not blocked and (target_level != "" or not connected().is_empty())
 
 
 ## The other holes you can get to from here.
 func connected() -> Array[Hole]:
 	var others: Array[Hole] = []
 	for hole: Hole in get_tree().get_nodes_in_group("holes"):
-		if hole != self and hole.tunnel == tunnel and hole.get_parent() == get_parent() and not hole.is_queued_for_deletion():
+		if hole != self and not hole.blocked and hole.tunnel == tunnel and hole.get_parent() == get_parent() and not hole.is_queued_for_deletion():
 			others.append(hole)
 	return others
 

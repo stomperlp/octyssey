@@ -73,10 +73,32 @@ func _ready() -> void:
 	_player()._invuln_t = 0.0
 	_player().take_damage(99, Vector2.ZERO)
 	await frames(40)
-	check("lose, and you can try again", _den().fighting and _den().eel.desperate and _den().eel.state == Eel.State.ASLEEP and not _den().gate.shut)
+	check("lose, and it gets away", Game.fate(Eel.KRESNEK) == Eel.Fate.ESCAPED and not _den().fighting and not _den().gate.shut)
+	check("...you're told so", (_level_node() as Level).hud._note.text == BossArena.PLACEHOLDER_GONE)
+	var blocked := get_tree().get_nodes_in_group("holes").filter(func(h: Hole) -> bool: return h.blocked)
+	check("...and the way to its cave is blocked", _way() == null and blocked.size() == 1 and blocked[0].get_node("Visual/Rubble").visible)
+	_player().global_position = blocked[0].global_position + blocked[0].out * 40.0
+	await frames(1)
+	await tap("move_up")
+	await frames(60)
+	check("...even if you can squeeze", _level() == DEN and not _player().is_hidden())
 	_player().global_position = Vector2(700, 491)
-	_player()._invuln_t = 999.0
-	await until(func() -> bool: return _den().eel.state == Eel.State.STALK, 400)
+	await frames(60)
+	check("...and nobody comes to fight", _den().eel.state == Eel.State.ASLEEP and not _den().gate.shut)
+	await _leave_and_return()
+	check("it stays that way", _way() == null and not _den().fighting and (_level_node() as Level).hud._note.text == "")
+
+	# --- both at once
+	await _rematch()
+	_den().eel._hit_t = 0.0
+	_den().eel.take_damage(999)
+	_player()._invuln_t = 0.0
+	_player().take_damage(99, Vector2.ZERO)
+	check("dying while it dies still counts as a win", Game.fate(Eel.KRESNEK) == Eel.Fate.DEAD)
+	await frames(60)
+
+	# --- win it
+	await _rematch()
 	var before := _den().eel.tempo()
 	_den().eel._hit_t = 0.0
 	_den().eel.take_damage(125)
@@ -102,6 +124,15 @@ func _ready() -> void:
 	check("...also in the next room", _player().max_health == most + 1 and _player().health <= most + 1)
 	check("...and there's no way back in", _way() == null and not _den().fighting)
 	finish()
+
+
+## Straight into the second fight.
+func _rematch() -> void:
+	Game.set_fate(Eel.KRESNEK, Eel.Fate.REMATCH)
+	await _leave_and_return()
+	_player()._invuln_t = 999.0
+	_player().global_position = Vector2(700, 491)
+	await until(func() -> bool: return _den().eel.state == Eel.State.STALK, 400)
 
 
 func _beat() -> void:

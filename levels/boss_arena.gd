@@ -6,8 +6,10 @@ extends Level
 ## and it lands where you placed it.
 ## Afterwards its eyes glow in the hole it fled into: that one now leads to its cave.
 ## What happens there (see EelCave) decides whether there's another fight in here.
+## There's only one: lose it, and Kresnek is gone and the way to its cave blocked.
 
 const WAKE_DISTANCE := 90.0
+const PLACEHOLDER_GONE := "Kresnek got away, and the way to its cave has caved in."
 
 @export_file("*.tscn") var cave := "res://levels/eel_cave.tscn"
 
@@ -24,6 +26,7 @@ func _ready() -> void:
 	eel.set_up(terrain, player)
 	eel.defeated.connect(_on_defeated)
 	eel.died.connect(_on_died)
+	player.died.connect(_on_player_died)
 	var fate := Game.fate(Eel.KRESNEK)
 	fighting = fate in [Eel.Fate.WILD, Eel.Fate.REMATCH]
 	if fate == Eel.Fate.REMATCH:
@@ -33,6 +36,11 @@ func _ready() -> void:
 		reward.kept = fate == Eel.Fate.WILD
 	if fate in [Eel.Fate.BEATEN, Eel.Fate.SPARED]:
 		_open_way(eel.nearest_hole_to(gate.global_position))
+	elif fate == Eel.Fate.ESCAPED:
+		eel.nearest_hole_to(gate.global_position).blocked = true
+		if not Game.recall(&"kresnek_escape_seen", false):
+			Game.remember(&"kresnek_escape_seen", true)
+			Game.said.emit(PLACEHOLDER_GONE)
 
 
 func _physics_process(_delta: float) -> void:
@@ -50,6 +58,14 @@ func _on_defeated(hole: Hole) -> void:
 
 func _on_died() -> void:
 	_over(Eel.Fate.DEAD)
+
+
+## You only get to challenge it once.
+func _on_player_died() -> void:
+	if not fighting or not eel.desperate or eel.state == Eel.State.ASLEEP:
+		return
+	# (taking each other out counts as a win)
+	_over(Eel.Fate.DEAD if eel.state == Eel.State.DYING else Eel.Fate.ESCAPED)
 
 
 func _over(fate: Eel.Fate) -> void:

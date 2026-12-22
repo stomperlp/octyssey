@@ -48,11 +48,11 @@ Lives in [[Kresnek's den]], and hides in [[Kresnek's cave]] once it's beaten.
 **Leaves behind:** [[Squeeze]]
 
 **The choice, in [[Kresnek's cave]]**
-1. *Challenge it again:* the rematch, to the death.
+1. *Challenge it again:* the rematch, to the death. You only get one: lose, and it gets away and the way to its cave caves in. [[Kresnek's pearl]] is lost then too.
 2. *Rob it:* you get [[Kresnek's pearl]] and it's gone for good.
 3. *Leave it alone:* it stays, and you can come back and choose again.
 
 **Planned above, not built yet**
-- Losing the rematch: right now you can just try again. It doesn't flee or plot revenge.
+- Its revenge after you lose the rematch. Right now it's just gone.
 - It eating a later NPC if you let it live, and showing up again after act 2.
 - Killing it gives no reward.

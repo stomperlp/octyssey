@@ -1,7 +1,8 @@
 class_name EelCave
 extends Level
 ## Where Kresnek hides after you've beaten it. You can talk to it and choose:
-##   challenge   back to the den for a fight to the death (BossArena, Fate.REMATCH)
+##   challenge   back to the den for a fight to the death (BossArena, Fate.REMATCH). Lose
+##               it, and there's no way back in here
 ##   rob         take its pearl; it's gone for good
 ##   leave       it stays here, and you can come back and choose again
 
@@ -38,7 +39,7 @@ func _talk() -> void:
 		["Challenge it again", "Rob it", "Leave it alone"])
 	match answer:
 		CHALLENGE:
-			await Dialog.say(self, Eel.NAME, ["Then only one of us leaves the den alive."])
+			await Dialog.say(self, Eel.NAME, ["Then only one of us leaves the den alive.", "You won't get to ask me twice."])
 			Game.set_fate(Eel.KRESNEK, Eel.Fate.REMATCH)
 			Game.travel("res://levels/eel_den.tscn", "GateToArena", player)
 		ROB:

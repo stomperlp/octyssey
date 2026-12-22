@@ -7,6 +7,7 @@ extends CharacterBody2D
 
 signal health_changed(current: int, maximum: int)
 signal ink_changed(current: float, maximum: float)
+signal died  ## just before you wake up at your save hole
 signal ink_denied  ## tried to dash without enough ink
 ## An arm grabbed something, let go (thing is null), or it became possible or
 ## impossible to carry it because another arm joined or left.
@@ -107,7 +108,7 @@ const EAT_BITE_TIME := 0.22  # a chomp (squash + flash) this often while eating
 @export var attack_cooldown := 0.35  ## time between slashes
 @export var attack_active_time := 0.1
 @export var attack_damage := 4
-@export var ink_per_hit := 8.0  ## ink gained each time a slash hits an enemy
+@export var ink_per_hit := 4.0  ## ink gained each time a slash hits an enemy
 @export var pogo_height := 55.0
 @export var recoil_speed := 190.0
 @export var pebble_hit_speed := 800.0  ## a slash sends a pebble flying this fast (it hurts what it hits)
@@ -171,7 +172,7 @@ const EAT_BITE_TIME := 0.22  # a chomp (squash + flash) this often while eating
 @export var shield_break_time := 1.5  ## block without enough ink: no shield for this long
 
 @export_group("Heal")
-@export var heal_ink_cost := 33.0  ## ink per mask healed
+@export var heal_ink_cost := 50.0  ## ink per mask healed: one section of the bar (see Hud.INK_SECTION)
 @export var heal_time := 0.75  ## seconds of holding the heal button per mask
 
 @export_group("Ink")
@@ -2971,6 +2972,7 @@ func arrive_at(pos: Vector2) -> void:
 
 
 func _die() -> void:
+	died.emit()
 	Game.die()
 
 

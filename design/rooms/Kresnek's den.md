@@ -10,3 +10,4 @@ Exactly one screen, with blocks in the air that give shelter from falling [[Pebb
 - 11 holes: 4 in the walls, 7 in the background. The eel uses all of them. With [[Squeeze]] so can you, but it drags you out by its teeth.
 - 3 [[Fish]]. Eat them before the eel does.
 - [[Squeeze]] stays here after the first fight.
+- The second fight happens only once. If you lose it, the den stays empty.

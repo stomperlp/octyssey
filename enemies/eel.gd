@@ -40,8 +40,9 @@ signal died
 enum State { ASLEEP, HIDDEN, LURK, POKE, EMERGING, STALK, FEED, WINDUP, STRIKE, RECOVER, RETREAT, TO_WALL, SLAP, FLEEING, DYING, GONE, RESTING }
 enum Attack { NONE, DASH, SNAP, POKE, AMBUSH, SLAP }
 
-## What became of it (Game.fate). REMATCH: you challenged it again.
-enum Fate { WILD, BEATEN, SPARED, ROBBED, REMATCH, DEAD }
+## What became of it (Game.fate). REMATCH: you challenged it again. ESCAPED: and lost.
+## (These numbers are in people's saves: only add to the end.)
+enum Fate { WILD, BEATEN, SPARED, ROBBED, REMATCH, DEAD, ESCAPED }
 
 const KRESNEK := &"kresnek"
 const NAME := "Kresnek the Devourer"
