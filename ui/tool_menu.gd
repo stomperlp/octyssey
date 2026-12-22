@@ -89,7 +89,7 @@ func _process(_delta: float) -> void:
 			var next := focused.find_valid_focus_neighbor(DIRECTIONS[action])
 			if next != null:
 				next.grab_focus()
-	for i in Tools.ARM_SLOTS:
+	for i in Game.arm_count():
 		if Input.is_action_just_pressed(Player.ARM_ACTIONS[i]):
 			_picked = i
 			if focused != null and focused.has_meta("tool"):
@@ -127,6 +127,7 @@ func _refresh() -> void:
 	for i in _slots.size():
 		var slot := _slots[i]
 		var usable := i < Tools.ARM_SLOTS
+		slot.visible = not usable or i < Game.arm_count()
 		slot.modulate = FOCUSED if slot == focused else (PICKED if i == _picked else NORMAL)
 		(slot.get_node("Key") as Label).text = Settings.keys_text(Player.ARM_ACTIONS[i]) if usable else "Leg"
 		if usable:
@@ -151,4 +152,4 @@ func _controls_text() -> String:
 		return " ".join(actions.map(func(a: StringName) -> String: return Settings.keys_text(a).get_slice("/", 0)))
 	return "Move and aim  %s      Jump  %s      Arms  %s      Heal  hold %s      Pause  %s" % [
 		keys.call([&"move_up", &"move_left", &"move_down", &"move_right"]), keys.call([&"jump"]),
-		keys.call(Player.ARM_ACTIONS), keys.call([&"heal"]), keys.call([&"pause"])]
+		keys.call(Player.ARM_ACTIONS.slice(0, Game.arm_count())), keys.call([&"heal"]), keys.call([&"pause"])]

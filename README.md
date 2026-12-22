@@ -15,7 +15,6 @@ Open the folder in Godot and press play, or run `godot --path .`
 | The four arms | H J K L | LT LB RB RT |
 | Heal (hold) | F, C | B |
 | Menu: tools and abilities | Tab, I | Start |
-
 | Pause, settings | Escape | Back |
 
 The tool menu lists what you can do right now. All keys can be changed in the settings.
@@ -40,8 +39,11 @@ Things the game doesn't tell you yet:
 ## Testing
 
 F1 opens a small panel in the corner. While it's open, the number keys give you
-abilities and tools or take them away. What you don't have can be found in the world,
-so take something away to try its pickup. 0 brings beaten bosses back.
+abilities and tools or take them away. **Insert gives you everything** (all but the pearl),
+Backspace brings beaten bosses back, Delete starts a new game.
+
+A new game starts with two bare arms and nothing else (`[abilities]` and `[tools]` in
+`settings.cfg`). A single room run from the editor gives you everything.
 
 F6 shows hitboxes, F5 reloads `settings.cfg`, R restarts the level. None of this
 exists in exported release builds.
@@ -58,12 +60,13 @@ Press up at a hole with a golden rim and a pearl in it: heals you and saves. Con
 the title screen brings you back there. Nothing else saves, so what you did since is lost
 when you quit. Dying brings you back there too, but you keep what you've found since.
 
-The save is `user://save.cfg`, with the one before it as `save.cfg.old`. It has a
+There are eight saves, one for each arm: `user://save_1.cfg` to `save_8.cfg`, each with
+the one before it as `.old`. (A `save.cfg` from before that becomes the first.) They have a
 checksum: if the game is killed while writing, or the file gets damaged, the older one is
 used. (So editing it by hand doesn't work.)
 
-A new game keeps the old save until you save for the first time. A single room run from
-the editor, and tests, never touch it.
+Continue takes the one you played last. A new game goes into an empty arm, and nothing is
+written until you rest. A single room run from the editor, and tests, never touch them.
 
 ## Settings
 
@@ -78,7 +81,7 @@ Escape, then Settings; or from the title screen. What you change goes into
 | `autoload/` | `Settings` (settings.cfg), `Game` (what you own, travelling, restarting, saving), `Debug` |
 | `player/` | The octopus, its arms, and the lists of `Abilities` and `Tools` |
 | `enemies/` | `Crawler` is the base of them all, `Attacker` of those with real attacks. The eel stands alone |
-| `levels/` | The rooms: `reef` (start), `combat_room`, `eel_den`, `eel_cave` |
+| `levels/` | The rooms: `mothers_cave` (start), `reef`, `combat_room`, `eel_den`, `eel_cave`, `hoop_room` |
 | `world/` | What you put in a room: terrain, gates, save points, holes, pickups, rocks, hoops, fish, characters |
 | `ui/` | Title screen, settings, pause and tool menus, HUD, dialogs, boss bar, hitbox overlay |
 | `design/` | Notes and plans. Start with `Metroidvania plan.md` |
@@ -93,6 +96,9 @@ Escape, then Settings; or from the title screen. What you change goes into
   room, call that pickup `Reward`. Anything else can call `Game.unlock(...)`.
 - **Someone to talk to:** put `world/talk_spot.tscn` in a level, connect to `talked` and
   call `Dialog.say(...)`. `levels/eel_cave.gd` shows how, choices included.
+- **A dark room:** set `darkness` on the level, and light it with `world/glow.tscn`.
+  `wordless` hides what holes and pickups are called. With `starts_in`, a new game begins
+  inside that hole.
 - **A save point:** put `world/save_point.tscn` in a level, on the floor.
 - **A way to another room:** `world/gate.tscn`, one in each room, pointing at each other.
 - **A hoop puzzle:** `world/hoop.tscn` and `world/barrier.tscn`. Give the hoop's `opens`

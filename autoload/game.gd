@@ -13,7 +13,8 @@ signal leaving  ## off to another room or the title screen: close your menus
 
 const FADE_TIME := 0.22
 const TITLE := "res://ui/title_screen.tscn"
-const FIRST_LEVEL := "res://levels/reef.tscn"
+const FIRST_LEVEL := "res://levels/mothers_cave.tscn"
+const SAVE_FORMAT := 2  # 1: from before arms had to be gained
 
 ## Small enemies at or below this health can be eaten. Set by the player
 ## from its nail damage (see Player.eat_threshold_mult).
@@ -103,13 +104,27 @@ func set_unlocked(what: StringName, on: bool) -> void:
 			_find_arm_for(what)
 		elif what in loadout:
 			equip(loadout.find(what), Tools.NONE)
+	elif not loadout.is_empty():
+		_empty_missing_arms()
 	unlocks_changed.emit()
 
 
-## Back to what you start a new game with.
+## Back to what you start a new game with (see settings.cfg). A room that's run on its
+## own, for testing, starts with everything.
 func reset_unlocks() -> void:
+	if not _real_game:
+		unlock_everything()
+		set_unlocked(Abilities.PEARL, false)
+		return
 	for what in Unlocks.all():
-		set_unlocked(what, Settings.get_value("tools" if Unlocks.fits_arm(what) else "abilities", what, true))
+		set_unlocked(what, Settings.get_value("tools" if Unlocks.fits_arm(what) else "abilities", what, false))
+
+
+## For testing. (Not the pearl: that's a choice.)
+func unlock_everything() -> void:
+	for what in Unlocks.all():
+		if what != Abilities.PEARL:
+			set_unlocked(what, true)
 
 
 # ---------------------------------------------------------------- bosses
@@ -155,10 +170,25 @@ func achieve(what: StringName) -> void:
 
 # ---------------------------------------------------------------- arms
 
+## How many arms you can use so far.
+func arm_count() -> int:
+	return Tools.FIRST_ARMS + int(has(Abilities.THIRD_ARM)) + int(has(Abilities.FOURTH_ARM))
+
+
+## An arm is gone (only while testing): its tool moves to a bare one, if there is one.
+func _empty_missing_arms() -> void:
+	for slot in range(arm_count(), Tools.ARM_SLOTS):
+		var tool := loadout[slot]
+		if tool != Tools.NONE:
+			loadout[slot] = Tools.NONE
+			_find_arm_for(tool)
+			loadout_changed.emit()
+
+
 ## Put a tool in an arm slot. There's one of each tool, so if another arm has it
 ## the two swap. Tools.NONE leaves the arm bare.
 func equip(slot: int, tool: StringName) -> void:
-	if slot < 0 or slot >= Tools.ARM_SLOTS or loadout[slot] == tool:
+	if slot < 0 or slot >= arm_count() or loadout[slot] == tool:
 		return
 	if tool != Tools.NONE and not has(tool):
 		return
@@ -181,12 +211,12 @@ func _reset_loadout() -> void:
 func _find_arm_for(tool: StringName) -> void:
 	if loadout.is_empty() or tool in loadout:
 		return
-	for slot in Tools.ARM_SLOTS:
+	for slot in arm_count():
 		if _starting_tool(slot) == tool and loadout[slot] == Tools.NONE:
 			equip(slot, tool)
 			return
 	var bare := loadout.find(Tools.NONE)
-	if bare < Tools.ARM_SLOTS:
+	if bare < arm_count():
 		equip(bare, tool)
 
 
@@ -266,10 +296,10 @@ func _go(scene: String, gate := "") -> void:
 
 
 ## Called by a level once it's ready: moves the player to the gate they came
-## through, if they came through one.
-func arrive(level: Node, player: Player) -> void:
+## through. False if they didn't come through one.
+func arrive(level: Node, player: Player) -> bool:
 	if arrival_gate == "" or level.scene_file_path != arrival_level:
-		return
+		return false
 	var gate := level.find_child(arrival_gate) as Spot
 	if gate == null:
 		push_error("%s has no Gate or SavePoint called \"%s\"" % [arrival_level, arrival_gate])
@@ -279,6 +309,7 @@ func arrive(level: Node, player: Player) -> void:
 		player.health = mini(_carry["health"], player.max_health)
 		player.ink = _carry["ink"]
 		_carry.clear()
+	return true
 
 
 func _fade_to(alpha: float) -> void:
@@ -289,10 +320,15 @@ func _fade_to(alpha: float) -> void:
 
 # ---------------------------------------------------------------- starting and saving
 
-## From the title screen. An older save stays until you save this one.
-func new_game() -> void:
+## `save`: the arm to save it in (see SaveFile). 0: the first free one, or if there's none
+## the one you're playing.
+func new_game(save := 0) -> void:
 	if is_travelling():
 		return
+	if save == 0:
+		save = SaveFile.first_free()
+	if save > 0:
+		SaveFile.use(save)
 	_real_game = true
 	_played = 0.0
 	_unsaved_for = -1.0
@@ -309,14 +345,22 @@ func new_game() -> void:
 
 
 ## Picks up at the save hole you last used. False if there's no save to go by.
-func continue_game() -> bool:
+## `save`: which one, or 0 for the one you played last.
+func continue_game(save := 0) -> bool:
+	if save == 0:
+		save = SaveFile.latest()
+	if save == 0 or is_travelling():
+		return false
+	SaveFile.use(save)
 	var data := SaveFile.read()
-	if data.is_empty() or is_travelling():
+	if data.is_empty():
 		return false
 	_real_game = true
 	_played = data.get("played", 0)
 	_unsaved_for = 0.0
 	var owned: Array = data.get("owned", [])
+	if data.get("format", 1) < 2:
+		owned = owned + [Abilities.THIRD_ARM, Abilities.FOURTH_ARM]
 	for what in Unlocks.all():
 		set_unlocked(what, what in owned)
 	var arms: Array = data.get("arms", [])
@@ -365,8 +409,9 @@ func save_at(spot: Spot) -> Error:
 	arrival_gate = rest_gate
 	if not _real_game:
 		return ERR_UNAVAILABLE
-	var err := SaveFile.write({"owned": _owned, "arms": loadout.slice(0, Tools.ARM_SLOTS), "fates": _fates,
-		"facts": _facts, "pearls": pearls, "level": rest_level, "gate": rest_gate, "room": level.title, "played": int(_played)})
+	var err := SaveFile.write({"format": SAVE_FORMAT, "owned": _owned, "arms": loadout.slice(0, Tools.ARM_SLOTS), "fates": _fates,
+		"facts": _facts, "pearls": pearls, "level": rest_level, "gate": rest_gate, "room": level.title, "played": int(_played),
+		"saved_at": Time.get_unix_time_from_system()})
 	if err == OK:
 		_unsaved_for = 0.0
 	return err

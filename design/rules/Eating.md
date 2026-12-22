@@ -1,10 +1,11 @@
 ---
 tags: [rule]
 ---
-Weaken an enemy with the [[Slash]] until its health bar turns pink (5 health or less), grab it with your [[Tentacles]] and eat it. It gives more than killing it.
+Weaken an enemy with the [[Slash]] until its health bar turns pink (5 health or less), grab it with your [[Tentacles]] and eat it. It gives more than killing it. A [[Guppy]] is small enough to eat right away.
 
 | | Masks | [[Ink]] |
 |---|---|---|
+| [[Guppy]] | 1 | 15 |
 | [[Mite]] | – | 25 |
 | [[Crawler]], [[Waddler]] | 1 | 40 |
 | [[Snapper]], [[Puffer]] | 1 | 50 |

@@ -162,11 +162,11 @@ func _build_debug() -> void:
 	buttons.add_theme_constant_override("h_separation", 10)
 	buttons.add_theme_constant_override("v_separation", 8)
 	_rows.add_child(buttons)
-	for entry: Array in [["Restart the room", Game.restart], ["Bosses are back", Debug.revive_bosses],
+	for entry: Array in [["Restart the room", Game.restart], ["Bosses are back", Debug.revive_bosses], ["Unlock everything", Game.unlock_everything],
 			["New game", Game.new_game], ["Reload settings.cfg", Debug.reload]]:
 		var button := _button(entry[0], entry[1])
 		buttons.add_child(button)
-		if entry[1] in [Game.restart, Debug.revive_bosses]:
+		if entry[1] in [Game.restart, Debug.revive_bosses, Game.unlock_everything]:
 			_refreshers.append(func() -> void: button.disabled = not Game.is_playing())
 	_key_header("You have it now", "New games start with it")
 	for what in Unlocks.all():
@@ -178,7 +178,7 @@ func _build_debug() -> void:
 		_refreshers.append(func() -> void:
 			now.disabled = not Game.is_playing()
 			_show_switch(now, Game.has(what) and Game.is_playing())
-			_show_switch(start, Settings.get_value(section, what, true)))
+			_show_switch(start, Settings.get_value(section, what, false)))
 	_heading("Keys")
 	for action in Settings.DEBUG_ACTIONS:
 		_binding_row(action, [["debug_keys", 0], ["debug_keys", 1]])

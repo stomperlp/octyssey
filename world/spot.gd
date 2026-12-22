@@ -12,6 +12,7 @@ var on := true:
 		_refresh()
 
 var _player: Player
+var _standing := false
 
 @onready var _prompt: Label = $Prompt
 
@@ -26,8 +27,10 @@ func _ready() -> void:
 
 
 func _physics_process(_delta: float) -> void:
-	if on and is_instance_valid(_player) and _player.is_on_floor() and _player.state == Player.State.NORMAL \
-			and Input.is_action_just_pressed("move_up"):
+	# (Where you stood a moment ago: with arms planted on the ground, up also leans you off it)
+	var stood := _standing
+	_standing = is_instance_valid(_player) and _player.is_on_floor() and _player.state == Player.State.NORMAL
+	if on and is_instance_valid(_player) and (stood or _standing) and Input.is_action_just_pressed("move_up"):
 		_use(_player)
 
 
@@ -49,6 +52,7 @@ func _refresh() -> void:
 	if not is_node_ready():
 		return
 	_prompt.visible = on and _player != null
-	_prompt.text = "[%s] %s" % [Settings.keys_text("move_up"), label]
+	var level := owner as Level
+	_prompt.text = "[%s] %s" % [Settings.keys_text("move_up"), "" if level != null and level.wordless else label]
 	_prompt.pivot_offset = Vector2(_prompt.size.x * 0.5, _prompt.size.y)
 	_prompt.scale = Vector2.ONE * GuiScale.amount()

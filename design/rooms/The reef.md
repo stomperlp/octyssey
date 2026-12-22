@@ -1,9 +1,9 @@
 ---
 tags: [room]
 ---
-Where the game starts. One big test room with a spot for every way of getting around.
+The first room after [[Mother's Cave]]. One big test room with a spot for every way of getting around.
 
-**Leads to:** [[The arena]] (left of the start), [[The hoops]] (small ledge above the start)
+**Leads to:** [[Mother's Cave]] (at the start), [[The arena]] (left of the start), [[The hoops]] (small ledge above the start)
 **Rest:** a [[Save holes|save hole]] at the start
 
 # What's where
@@ -18,9 +18,11 @@ Where the game starts. One big test room with a spot for every way of getting ar
 - **Nook at the top right:** closed off, only for those who can [[Squeeze]].
 
 # What you find
+A new game brings no [[Slash]], so the way over the spike pit stays shut until there's a first weapon.
+
 | | Where |
 |---|---|
-| [[Suckers]] | ledge above the start |
+| [[Suckers]] | ledge above the start (you have them already, from [[Mother's Cave]]) |
 | [[Ink dash]] | past the spike pit |
 | [[Float]] | far end of the upper path |
 | [[Shell shield]] | in the nook |

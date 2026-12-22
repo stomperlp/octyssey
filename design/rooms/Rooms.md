@@ -5,6 +5,7 @@ How the rooms hang together. They're test rooms until the full map is planned. T
 
 ```mermaid
 graph LR
+  mother[Mother's Cave] --- reef
   hoops[The hoops] --- reef[The reef]
   reef --- arena[The arena]
   arena --- den[Kresnek's den]
@@ -14,6 +15,7 @@ graph LR
 
 | Room | What it's for | Rest here |
 |---|---|---|
+| [[Mother's Cave]] | where you start: how to move | three times |
 | [[The reef]] | every way of moving, every weight class | at the start |
 | [[The hoops]] | the [[Hoop game]] | next to [[Shelby]] |
 | [[The arena]] | enemies with real attacks | before the den |

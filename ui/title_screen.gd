@@ -5,24 +5,26 @@ extends Control
 @onready var _buttons: Control = $Buttons
 @onready var _continue: Button = $Buttons/Continue
 @onready var _new_game: Button = $Buttons/NewGame
+@onready var _load: Button = $Buttons/Load
 @onready var _settings: Button = $Buttons/Settings
 @onready var _quit: Button = $Buttons/Quit
 @onready var _note: Label = $Buttons/Note
 @onready var _octopus: Node2D = $Octopus
+@onready var _slots: SaveSlots = $Slots
 
 var _save := {}
-var _sure := false
 var _t := 0.0
 
 
 func _ready() -> void:
-	_save = SaveFile.read()
-	_continue.visible = not _save.is_empty()
-	for button: Button in [_continue, _new_game, _settings, _quit]:
+	SaveFile.adopt_old()
+	_look_at_saves()
+	for button: Button in [_continue, _new_game, _load, _settings, _quit]:
 		button.focus_entered.connect(_show_note.bind(button))
 		button.mouse_entered.connect(button.grab_focus)
 	_continue.pressed.connect(Game.continue_game)
-	_new_game.pressed.connect(_start_new_game)
+	_new_game.pressed.connect(func() -> void: _open_slots(_new_game, maxi(SaveFile.first_free(), 1)))
+	_load.pressed.connect(func() -> void: _open_slots(_load, maxi(SaveFile.latest(), 1)))
 	_settings.pressed.connect(_open_settings)
 	_quit.pressed.connect(get_tree().quit)
 	Settings.reloaded.connect(_fit)
@@ -40,12 +42,21 @@ func _process(delta: float) -> void:
 	_octopus.rotation = sin(_t * 0.7) * 0.04
 
 
-func _start_new_game() -> void:
-	if not _save.is_empty() and not _sure:
-		_sure = true
-		_note.text = "Your old save is replaced the first time you save. Press again to start."
-		return
-	Game.new_game()
+func _look_at_saves() -> void:
+	_save = SaveFile.read_slot(maxi(SaveFile.latest(), 1))
+	_continue.visible = not _save.is_empty()
+	_load.visible = range(1, SaveFile.SLOTS + 1).any(SaveFile.is_taken)
+
+
+func _open_slots(from: Button, slot: int) -> void:
+	for thing: CanvasItem in [_buttons, _octopus, $Name]:
+		thing.visible = false
+	_slots.open(slot)
+	await _slots.closed
+	for thing: CanvasItem in [_buttons, _octopus, $Name]:
+		thing.visible = true
+	_look_at_saves()
+	(from if from.visible else _new_game).grab_focus()
 
 
 func _open_settings() -> void:
@@ -57,9 +68,8 @@ func _open_settings() -> void:
 
 
 func _show_note(button: Button) -> void:
-	_sure = false
 	_note.text = ""
 	if button == _continue:
 		_note.text = "%s, %s played" % [_save.get("room", "?"), Game.time_text(_save.get("played", 0))]
-	elif SaveFile.is_damaged():
-		_note.text = "There's a saved game, but it's damaged and can't be read."
+	elif button == _new_game and SaveFile.first_free() == 0:
+		_note.text = "All eight arms are full. Delete one first."

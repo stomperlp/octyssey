@@ -20,6 +20,8 @@ func _ready() -> void:
 	for n in level.get_children():
 		if n is Crawler and n.floats:
 			n.free()  # they'd come over and join in
+		elif n is Spot:
+			(n as Spot).on = false  # up is for climbing here, not for leaving
 	await _run()
 	await _run_octopus()
 	await _run_ink()

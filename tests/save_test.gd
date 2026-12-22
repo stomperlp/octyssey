@@ -3,6 +3,7 @@ extends TestCase
 ## or damaged. (tests/crash.sh does the same by really killing the game.) Run with:
 ##   godot --headless --fixed-fps 60 --path . res://tests/save_test.tscn
 
+const FIRST := "res://levels/mothers_cave.tscn"
 const REEF := "res://levels/reef.tscn"
 const ARENA := "res://levels/combat_room.tscn"
 
@@ -15,6 +16,7 @@ func _ready() -> void:
 	await _dying()
 	await _picking_it_up()
 	_cut_off()
+	await _slots()
 	await _nowhere_to_write()
 	finish()
 
@@ -24,17 +26,20 @@ func _save_holes() -> void:
 	await get_tree().scene_changed
 	await frames(10)
 	await _rest("SaveStart")
-	check("a room run on its own leaves your save alone", not SaveFile.exists_at_all())
+	check("a room run on its own leaves your save alone", not SaveFile.is_taken(1))
 
 	Game.new_game()
 	await frames(60)
-	check("a new game starts in the first room", _path() == REEF and _player() != null and not get_tree().paused)
+	check("a new game starts in the first room", _path() == FIRST and _player() != null and not get_tree().paused)
 	check("...and says it isn't saved", Game.last_saved_text() == "Not saved yet.")
+	Game.unlock_everything()
+	Game.travel(REEF, "GateToArena", _player())
+	await frames(60)
 	Game.unlock(Abilities.PEARL)
 	Game.set_unlocked(Abilities.DASH, false)
 	Game.equip(0, Tools.SLASH)  # swaps with the shield
 	Game.set_fate(Eel.KRESNEK, Eel.Fate.ROBBED)
-	check("gaining something doesn't save by itself", not SaveFile.exists_at_all())
+	check("gaining something doesn't save by itself", not SaveFile.is_taken(1))
 	_player().health = 2
 	_player().ink = 5.0
 	var spot := _spot("SaveStart")
@@ -119,8 +124,9 @@ func _picking_it_up() -> void:
 	Game.travel(ARENA, "GateToReef", _player())
 	await frames(60)
 	await _perish()
-	check("never rested: dying brings you back to the very start", _path() == REEF and _player().global_position.distance_to(Vector2(112, 715)) < 20.0)
-	check("a new game leaves the old save alone until you save", SaveFile.read()["level"] == ARENA and not Game.has(Abilities.PEARL))
+	check("never rested: dying brings you back to the very start", _path() == FIRST and _player().hole() != null)
+	check("a new game goes in the next arm and leaves the others alone", SaveFile.slot == 2 and SaveFile.read_slot(1)["level"] == ARENA and not Game.has(Abilities.PEARL))
+	SaveFile.use(1)
 	var gone := data.duplicate()
 	gone["level"] = "res://levels/gone.tscn"
 	SaveFile.write(gone)
@@ -128,12 +134,13 @@ func _picking_it_up() -> void:
 	await frames(60)
 	Game.continue_game()
 	await frames(60)
-	check("saved in a room that's gone since: starts in the first one", _path() == REEF and Game.has(Abilities.PEARL))
+	check("saved in a room that's gone since: starts in the first one", _path() == FIRST and Game.has(Abilities.PEARL))
 
 
 ## Every way a file can be cut short or damaged.
 func _cut_off() -> void:
-	SaveFile.erase()
+	SaveFile.use(1)
+	SaveFile.erase(1)
 	SaveFile.write({"number": 1, "owned": [&"tentacle"]})
 	SaveFile.write({"number": 2, "owned": [&"tentacle", &"dash"]})
 	var whole := FileAccess.get_file_as_bytes(SaveFile.path)
@@ -168,16 +175,45 @@ func _cut_off() -> void:
 	SaveFile.write({"number": 4})
 	DirAccess.remove_absolute(SaveFile.path)
 	check("a damaged save never replaces the good spare", SaveFile.read().get("number") == 2)
-	for file in SaveFile._files():
+	for file in SaveFile._files(1):
 		_put(file, "garbage".to_utf8_buffer())
-	check("nothing left to use: it says so and doesn't continue", SaveFile.is_damaged() and not Game.continue_game())
-	SaveFile.erase()
-	check("no save at all isn't a damaged one", not SaveFile.is_damaged() and SaveFile.read().is_empty())
+	check("nothing left to use: it says so and doesn't continue", SaveFile.is_taken(1) and SaveFile.read().is_empty() and not Game.continue_game())
+	SaveFile.erase(1)
+	check("no save at all isn't a damaged one", not SaveFile.is_taken(1) and SaveFile.read().is_empty())
+
+
+## Eight of them, and the one from before there were any.
+func _slots() -> void:
+	SaveFile.write({"owned": [&"tentacle", &"dash"], "level": ARENA, "gate": "SaveEel", "room": "The arena", "played": 60})
+	DirAccess.rename_absolute(SaveFile.path, SaveFile.old_path)
+	SaveFile.adopt_old()
+	check("the save from before there were eight goes in the first arm", SaveFile.read_slot(1).get("room") == "The arena" and not FileAccess.file_exists(SaveFile.old_path))
+	SaveFile.use(2)
+	SaveFile.write({"room": "newer"})
+	DirAccess.rename_absolute(SaveFile.path, SaveFile.old_path)
+	SaveFile.adopt_old()
+	check("...unless something's there already", SaveFile.read_slot(1).get("room") == "The arena")
+	check("...and then you can go on with it", Game.continue_game())
+	await frames(60)
+	check("...with the four arms you had", _path() == ARENA and Game.arm_count() == 4 and Game.has(Abilities.DASH) and not Game.has(Abilities.FLOAT))
+	for i in range(2, 9):
+		SaveFile.use(i)
+		SaveFile.write({"room": "room %d" % i, "saved_at": 100.0 - absf(i - 5.0)})
+	check("eight saves side by side", range(2, 9).all(func(i: int) -> bool: return SaveFile.read_slot(i)["room"] == "room %d" % i) and SaveFile.first_free() == 0)
+	check("Continue takes the newest", SaveFile.latest() == 5)
+	SaveFile.erase(3)
+	check("one can go without the others", SaveFile.first_free() == 3 and SaveFile.read_slot(2)["room"] == "room 2" and SaveFile.read_slot(4)["room"] == "room 4")
+	for i in range(1, 9):
+		SaveFile.erase(i)
+	Game.to_title()
+	await frames(60)
 
 
 func _nowhere_to_write() -> void:
 	Game.new_game()
 	await frames(60)
+	await tap("jump")
+	await frames(90)
 	var usual := SaveFile.path
 	SaveFile.path = "user://no_such_folder/save.cfg"
 	Engine.print_error_messages = false

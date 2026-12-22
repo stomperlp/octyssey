@@ -39,6 +39,7 @@ const INK_PUFF_COLOR := Color(0.16, 0.07, 0.24)
 const SEPARATE_SPEED := 900.0  # how fast carried things are pushed off each other
 ## One input action per arm. What it does depends on the tool in its slot (see
 ## Tools and Game.loadout); without one it's a bare tentacle.
+const SLIP_COLOR := Color(0.75, 0.8, 0.9, 0.7)
 const ARM_ACTIONS: Array[StringName] = [&"arm_1", &"arm_2", &"arm_3", &"arm_4"]
 const HOLE_REACH := Vector2(24, 32)  # how close to a hole you have to be, sideways and up/down
 const HOLE_AIM_TIME := 0.05  # inside a hole: time to press a second key for a diagonal
@@ -282,6 +283,7 @@ var _room_query := PhysicsShapeQueryParameters2D.new()
 var _room_ray := PhysicsRayQueryParameters2D.new()
 var _has_pearl := false
 var _hole: Hole = null  # the one we're in
+var _hatching := false  # in there because the game starts there
 var _hole_to: Hole = null  # the one we're squeezing through to
 var _hole_near: Hole = null  # we could go in there right now
 var _hole_t := 0.0
@@ -347,6 +349,7 @@ func _ready() -> void:
 	_setup_arms()
 	_apply_loadout()
 	Game.loadout_changed.connect(_apply_loadout)
+	Game.unlocks_changed.connect(_apply_loadout)
 
 
 func _physics_process(delta: float) -> void:
@@ -1465,6 +1468,12 @@ func _enter_hole(hole: Hole) -> void:
 		_squeeze_to(others[0])
 
 
+## The game starts in here: look out for as long as you like, any key brings you out.
+func hatch_from(hole: Hole) -> void:
+	_enter_hole(hole)
+	_hatching = true
+
+
 func _arrive_in_hole(hole: Hole) -> void:
 	_hole = hole
 	_hole_to = null
@@ -1493,10 +1502,15 @@ func _state_in_hole(delta: float) -> void:
 		if _hole.connected().size() == 1:
 			_leave_hole()
 		return
+	var aim := Vector2(_key_x(), _key_y())
+	if _hatching:
+		if aim != Vector2.ZERO or _jump_buffer_t > 0.0 or _arms.any(func(a: Arm) -> bool: return Input.is_action_just_pressed(a.action)):
+			_hatching = false
+			_leave_hole()
+		return
 	if _jump_buffer_t > 0.0 or _hole_t >= hole_max_time:
 		_leave_hole()
 		return
-	var aim := Vector2(_key_x(), _key_y())
 	if aim != _hole_aim:
 		_hole_aim = aim
 		_hole_aim_t = 0.0
@@ -1723,9 +1737,10 @@ func busy_arms() -> int:
 ## Match the arms to the tools picked in the menu. An arm that was busy lets go.
 func _apply_loadout() -> void:
 	for arm in _arms:
-		if arm.tool == Game.loadout[arm.index]:
+		var tool := Game.loadout[arm.index] if arm.index < Game.arm_count() else Tools.LOCKED
+		if arm.tool == tool:
 			continue
-		arm.tool = Game.loadout[arm.index]
+		arm.tool = tool
 		arm.buffer_t = 0.0
 		if arm.state == Tentacle.HOLD:
 			_release_held(arm)
@@ -2179,6 +2194,10 @@ func _update_arm(arm: Arm, delta: float) -> void:
 						_start_grapple(arm, point, hit["normal"], collider as Node2D)
 					elif _surface_dir() != Vector2.ZERO and _surface_dir().dot(hit["normal"]) < -0.7:
 						_plant(arm)  # we got to that surface before it did
+					elif not Game.has(Abilities.WALL_CLING) and (hit["normal"] as Vector2).y > -0.7:
+						# Nothing to hold on with yet
+						Puff.pop(get_parent(), point, SLIP_COLOR, 5, Vector2(3, 3))
+						arm.state = Tentacle.RETRACT
 					elif _can_span(hit["normal"]):
 						_start_span(arm, point, hit["normal"])
 					else:

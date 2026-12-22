@@ -56,6 +56,7 @@ func _ready() -> void:
 	Game.said.connect(_show_note.bind(2.0))
 	Settings.reloaded.connect(_refresh_arms)
 	Game.loadout_changed.connect(_refresh_arms)
+	Game.unlocks_changed.connect(_refresh_arms)
 	set_process(false)  # only runs while the ink bar is flashing
 
 
@@ -133,6 +134,7 @@ func _on_pearls_changed() -> void:
 
 func _refresh_arms() -> void:
 	for i in _arm_slots.size():
+		_arm_slots[i].visible = i < Game.arm_count()
 		_arm_slots[i].set_tool(Game.loadout[i], Settings.keys_text(Player.ARM_ACTIONS[i]).get_slice("/", 0))
 
 
@@ -157,6 +159,8 @@ func _on_health_changed(current: int, maximum: int) -> void:
 
 ## Says what you just gained and how to use it, then fades away.
 func _on_unlocked(what: StringName) -> void:
+	if (get_parent() as Level).wordless:
+		return  # what's around you shows what it's for
 	_show_note("%s\n%s" % [Unlocks.title(what), Unlocks.how_to(what)], NOTE_TIME)
 
 

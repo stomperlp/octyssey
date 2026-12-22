@@ -11,17 +11,19 @@ const WALL_CLING := &"wall_cling"
 const DASH := &"dash"
 const FLOAT := &"float"
 const SQUEEZE := &"squeeze"
+const THIRD_ARM := &"third_arm"
+const FOURTH_ARM := &"fourth_arm"
 const PEARL := &"pearl"  # Kresnek's; only from robbing it
 
 ## {action} in a text becomes the key for that action (see Unlocks.how_to).
 const INFO := {
 	TENTACLE: {
 		"name": "Tentacles",
-		"text": "An empty arm lashes out where you point: grab, throw, eat, swing from rings and pull yourself to walls.",
+		"text": "An empty arm lashes out where you point: grab, throw, eat and swing from rings.",
 	},
 	WALL_CLING: {
 		"name": "Suckers",
-		"text": "Walk or jump into a wall to stick to it, or hold {move_up} under a ceiling. {jump} lets go.",
+		"text": "Walk or jump into a wall to stick to it, or hold {move_up} under a ceiling. {jump} lets go. Your tentacles hold on to walls too.",
 	},
 	DASH: {
 		"name": "Ink dash",
@@ -34,6 +36,14 @@ const INFO := {
 	SQUEEZE: {
 		"name": "Squeeze",
 		"text": "{move_up} at a round hole slips you inside. Point at another hole to go there, {jump} to come out.",
+	},
+	THIRD_ARM: {
+		"name": "Third arm",
+		"text": "One more arm to grab with, or to put a tool in.",
+	},
+	FOURTH_ARM: {
+		"name": "Fourth arm",
+		"text": "One more arm to grab with, or to put a tool in.",
 	},
 	PEARL: {
 		"name": "Kresnek's pearl",

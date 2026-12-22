@@ -1,11 +1,56 @@
 class_name SaveFile
-## The saved game on disk: a small text file next to the player's own settings, with the
-## save before it kept as a spare. What goes in it and when is up to Game.
+## The saved games on disk, one for each arm: small text files next to the player's own
+## settings, each with the save before it kept as a spare. What goes in it and when is up to Game.
 ## It has a checksum, so a damaged one is noticed instead of half loaded.
 
 const VERSION := 1  # raise it when old saves can't be read any more
 
-static var path := "user://save.cfg"
+const SLOTS := 8  # like arms
+
+static var pattern := "user://save_%d.cfg"
+static var old_path := "user://save.cfg"  # from when there was only one
+
+static var slot := 1  ## the one that's being played
+static var path := pattern % slot
+
+
+static func use(which: int) -> void:
+	slot = which
+	path = pattern % slot
+
+
+## Something's there, good or damaged.
+static func is_taken(which: int) -> bool:
+	return _files(which).any(FileAccess.file_exists)
+
+
+## The one you played last, or 0 if there's nothing to go on with.
+static func latest() -> int:
+	var best := 0
+	var newest := -1.0
+	for which in range(1, SLOTS + 1):
+		var data := read_slot(which)
+		if not data.is_empty() and float(data.get("saved_at", 0.0)) > newest:
+			newest = data.get("saved_at", 0.0)
+			best = which
+	return best
+
+
+## 0 if they're all taken.
+static func first_free() -> int:
+	for which in range(1, SLOTS + 1):
+		if not is_taken(which):
+			return which
+	return 0
+
+
+## A save from before there were slots becomes the first one.
+static func adopt_old() -> void:
+	if is_taken(1):
+		return
+	for ending: String in ["", ".old", ".new"]:
+		if FileAccess.file_exists(old_path + ending):
+			DirAccess.rename_absolute(old_path + ending, pattern % 1 + ending)
 
 
 static func write(data: Dictionary) -> Error:
@@ -24,31 +69,33 @@ static func write(data: Dictionary) -> Error:
 ## Empty if there's nothing (usable) there. Closed in the middle of saving, it's
 ## whichever of the two is complete.
 static func read() -> Dictionary:
-	for candidate in _files():
+	return _read_first(_files_of(path))
+
+
+static func read_slot(which: int) -> Dictionary:
+	return _read_first(_files(which))
+
+
+static func _read_first(files: Array[String]) -> Dictionary:
+	for candidate in files:
 		var data := _read_one(candidate)
 		if not data.is_empty():
 			return data
 	return {}
 
 
-## There is something, but none of it can be used.
-static func is_damaged() -> bool:
-	return exists_at_all() and read().is_empty()
-
-
-## Any file at all, good or bad.
-static func exists_at_all() -> bool:
-	return _files().any(FileAccess.file_exists)
-
-
-static func erase() -> void:
-	for file in _files():
+static func erase(which: int) -> void:
+	for file in _files(which):
 		if FileAccess.file_exists(file):
 			DirAccess.remove_absolute(file)
 
 
-static func _files() -> Array[String]:
-	return [path, path + ".new", path + ".old"]
+static func _files(which: int) -> Array[String]:
+	return _files_of(pattern % which)
+
+
+static func _files_of(main: String) -> Array[String]:
+	return [main, main + ".new", main + ".old"]
 
 
 static func _read_one(from: String) -> Dictionary:

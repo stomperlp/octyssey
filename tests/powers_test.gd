@@ -23,8 +23,8 @@ func _ready() -> void:
 
 
 func _gaining() -> void:
-	check("you start with what settings.cfg says", Unlocks.all().all(func(what: StringName) -> bool:
-		return Game.has(what) == Settings.get_value("tools" if Unlocks.fits_arm(what) else "abilities", what)))
+	check("a room run on its own gives you everything but the pearl", Unlocks.all().all(func(what: StringName) -> bool:
+		return Game.has(what) == (what != Abilities.PEARL)))
 	check("everything has a name and says how to use it, with real keys", Unlocks.all().all(func(what: StringName) -> bool:
 		return Unlocks.title(what) != "" and Unlocks.how_to(what) != "" and not "{" in Unlocks.how_to(what)))
 	var pickups: Array[Pickup] = []
@@ -40,6 +40,17 @@ func _gaining() -> void:
 	await frames(2)
 	check("what you don't have is", pickups.all(func(p: Pickup) -> bool: return p.visible))
 	check("a tool you lose leaves your arm bare", Game.loadout[0] == Tools.NONE)
+	Game.set_unlocked(Abilities.FOURTH_ARM, false)
+	Game.equip(1, Tools.NONE)
+	Game.equip(2, Tools.SLASH)
+	Game.equip(3, Tools.SLASH)
+	check("no tool for an arm you don't have", Game.arm_count() == 3 and Game.loadout[2] == Tools.SLASH and player._arms[3].tool == Tools.LOCKED
+		and not level.hud._arm_slots[3].visible)
+	Game.set_unlocked(Abilities.THIRD_ARM, false)
+	check("lose an arm, and its tool moves to another", Game.loadout[2] == Tools.NONE and Game.loadout[1] == Tools.SLASH)
+	Game.unlock(Abilities.THIRD_ARM)
+	Game.unlock(Abilities.FOURTH_ARM)
+	check("four arms again", Game.arm_count() == 4 and player._arms[3].tool == Tools.NONE and level.hud._arm_slots[3].visible)
 	Game.equip(2, Tools.SHIELD)
 	check("...and can't be equipped", Tools.SHIELD not in Game.loadout)
 	var menu := Game.get_node("ToolMenu") as ToolMenu
@@ -70,9 +81,9 @@ func _debug_panel() -> void:
 	await frames(2)
 	check("the debug panel opens", Debug.visible)
 	var last := Unlocks.all().size()
-	press_key(KEY_0 + last)
+	press_key(KEY_0 + last % 10)
 	check("its number keys take things away", not Game.has(Unlocks.all()[last - 1]))
-	press_key(KEY_0 + last)
+	press_key(KEY_0 + last % 10)
 	check("...and give them back", Game.has(Unlocks.all()[last - 1]))
 	press_key(KEY_F1)
 	press_key(KEY_1)

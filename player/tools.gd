@@ -11,7 +11,10 @@ const NONE := &""
 const SLASH := &"slash"
 const SHIELD := &"shield"
 
-const ARM_SLOTS := 4  # each has its own button
+const LOCKED := &"locked"  # what an arm you don't have yet counts as holding
+
+const ARM_SLOTS := 4  # each has its own button. How many you have: Game.arm_count()
+const FIRST_ARMS := 2
 const LEG_SLOTS := 4  # placeholders for trinkets, can't be used yet
 
 const INFO := {

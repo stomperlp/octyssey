@@ -144,10 +144,10 @@ func _physics_process(delta: float) -> void:
 		else:
 			velocity.x = _dir * _walk_speed() * grip_mult()
 		move_and_slide()
-		if _contact_hurts():
-			for body in contact.get_overlapping_bodies():
-				if body is Player:
-					(body as Player).take_damage(contact_damage, global_position, self)
+	if not _held and _contact_hurts():
+		for body in contact.get_overlapping_bodies():
+			if body is Player:
+				(body as Player).take_damage(contact_damage, global_position, self)
 
 	_animate(delta)
 	_animate_squirm(delta)

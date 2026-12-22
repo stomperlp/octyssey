@@ -67,7 +67,7 @@ func _ready() -> void:
 	rematch = "rematch" in args
 	has = SETS[kit]
 	for ability in Abilities.INFO:
-		Game.set_unlocked(ability, ability == Abilities.TENTACLE or ability in has)
+		Game.set_unlocked(ability, ability in [Abilities.TENTACLE, Abilities.THIRD_ARM, Abilities.FOURTH_ARM] or ability in has)
 	Game.equip(0, Tools.SHIELD if "shield" in has else Tools.NONE)
 	Game.equip(1, Tools.SLASH)
 	for who: String in PLAYERS:

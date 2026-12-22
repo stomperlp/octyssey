@@ -1,11 +1,11 @@
 ---
 tags: [enemy, rule]
 ---
-How big something is decides how many bare [[Tentacles]] it takes to pick it up. An arm with a [[Tools|tool]] doesn't count, so what you carry decides what you can lift.
+How big something is decides how many bare [[Tentacles]] it takes to pick it up. An arm with a [[Tools|tool]] doesn't count, so what you carry decides what you can lift. So does how many [[More arms|arms]] you have.
 
 | Class | Arms | What happens | Who |
 |---|---|---|---|
-| Tiny | 1 | | [[Mite]] |
+| Tiny | 1 | | [[Guppy]], [[Mite]] |
 | Small | 1 | | [[Crawler]], [[Waddler]], [[Snapper]], [[Puffer]] |
 | Normal | 2 | slows you, hits you when it breaks loose | [[Brute]], [[Lancer]] |
 | Large | 3 | the first arm pulls you onto it and dazes it | [[Shellback]] |

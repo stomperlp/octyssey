@@ -51,7 +51,7 @@ player can get past without. Soft locks are where speedrunners live: keep them.
 | Ability | Opens (hard) | Helps with (soft) | In a fight |
 |---|---|---|---|
 | **[[Tentacles]]** (start) | ring swings, levers and lids to pull | reaching ledges | grab, throw, eat |
-| **[[Slash]]** (start) | kelp curtains, webs, ropes holding things up | pits, by bouncing off spikes | damage, ink |
+| **[[Slash]]** (first weapon) | kelp curtains, webs, ropes holding things up | pits, by bouncing off spikes | damage, ink |
 | **[[Suckers]]** (cling) | tall bare shafts | nearly everything vertical | get off the floor |
 | **[[Ink dash]]** | long gaps, closing gates, currents | dodging | dodge |
 | **[[Float]]** | updrafts, very wide pits | precise landings | wait out ground attacks |
@@ -93,9 +93,11 @@ Four ways to hand them out, from rare to common:
 # An order to try
 
 ```
-start: tentacle, slash
-  reef ----- Suckers (ledge above the start)
-   |  \----- Ink dash (past the spike pit, by bouncing)
+Mother's Cave: two bare arms ----- Suckers
+   |
+  (first weapon: to be crafted)
+   |
+  reef ----- Ink dash (past the spike pit, by bouncing)
    |           \----- Float (upper path: Suckers + Ink dash)
    |
   combat room --- eel ----- Squeeze
@@ -103,16 +105,16 @@ start: tentacle, slash
                               \--- tunnels: start, upper path, arena
 ```
 
-This is built already: take abilities away in the debug panel (F1) and play it. The eel
+All but the weapon is built. Until it is, give yourself the [[Slash]] in the debug panel (F1). The eel
 can be fought right away or after everything else, so there's a real choice. In bot
 fights the shield helped most against it, which is why it comes after.
 
 # Next
 
-- **Where the save holes go.** There are three [[Save holes|so far]]: at the start, next to
-  [[Shelby]], and right before the eel. How far apart they are decides how much a mistake costs.
+- **Where the save holes go.** There are six [[Save holes|so far]]: three in [[Mother's Cave]], at the
+  start of the reef, next to [[Shelby]], and right before the eel. How far apart they are decides how much a mistake costs.
 - **One more use for each lock.** Nothing in the reef needs Float or the shield yet.
-- **A map.** Not needed for five [[Rooms|rooms]], but decide early whether it's found or drawn.
+- **A map.** Not needed for six [[Rooms|rooms]], but decide early whether it's found or drawn.
 
 # Sources
 

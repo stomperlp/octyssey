@@ -31,7 +31,14 @@ extends Node2D
 ##     suckers on the ledge above the start, dash past the spikes, float at the far
 ##     end of the upper path, shield in the nook. Squeeze comes from the eel.
 
+const DARK := Color(0.12, 0.15, 0.26)
+const LIGHT_REACH := 330.0
+
 @export var title := ""  ## what the player knows this place as
+
+@export var starts_in: Hole  ## the game starts in this hole. Empty: at the Player node
+@export var wordless := false  ## nothing's explained in here: no texts about what you found
+@export_range(0.0, 1.0, 0.05) var darkness := 0.0  ## the octopus and glowing things light it up
 
 @onready var hud: Hud = $Hud
 @onready var terrain: Terrain = $Terrain
@@ -47,8 +54,25 @@ func _ready() -> void:
 	player.camera.limit_top = int(bounds.position.y)
 	player.camera.limit_right = int(bounds.end.x)
 	player.camera.limit_bottom = int(bounds.end.y)
-	Game.arrive(self, player)
+	if not Game.arrive(self, player) and starts_in != null:
+		player.hatch_from.call_deferred(starts_in)
 	hud.bind(player)
+	if darkness > 0.0:
+		_make_dark()
 	var debug_overlay := HitboxDebug.new()
 	debug_overlay.player = player
 	add_child(debug_overlay)
+
+
+func _make_dark() -> void:
+	var dark := CanvasModulate.new()
+	dark.color = Color.WHITE.lerp(DARK, darkness)
+	add_child(dark)
+	# (the empty background isn't part of the room, so it would stay bright)
+	var bounds := terrain.get_bounds()
+	var back := Polygon2D.new()
+	back.polygon = PackedVector2Array([bounds.position, Vector2(bounds.end.x, bounds.position.y), bounds.end, Vector2(bounds.position.x, bounds.end.y)])
+	back.color = RenderingServer.get_default_clear_color()
+	back.z_index = -10
+	add_child(back)
+	player.add_child(Glow.light(LIGHT_REACH, Color(1.0, 0.9, 0.95), darkness))

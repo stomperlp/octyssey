@@ -9,14 +9,19 @@ var failures := 0
 ## Tests have settings and saves of their own, and start from what settings.cfg says.
 ## (This comes before Settings reads its files.)
 func _enter_tree() -> void:
-	SaveFile.path = "user://save_test.cfg"
+	SaveFile.pattern = "user://save_test_%d.cfg"
+	SaveFile.old_path = "user://save_test.cfg"
+	SaveFile.use(1)
 	Settings.user_path = "user://settings_test.cfg"
 	Achievements.path = "user://achievements_test.cfg"
 	Achievements.forget()
 	for left_over: String in ["settings_test.cfg", "settings_test.cfg.new", "achievements_test.cfg"]:
 		if FileAccess.file_exists("user://" + left_over):
 			DirAccess.remove_absolute("user://" + left_over)
-	SaveFile.erase()
+	for slot in range(1, SaveFile.SLOTS + 1):
+		SaveFile.erase(slot)
+	if FileAccess.file_exists(SaveFile.old_path):
+		DirAccess.remove_absolute(SaveFile.old_path)
 
 
 func check(what: String, ok: bool) -> void:

@@ -140,7 +140,7 @@ func _challenge() -> void:
 	Game.pearls = 0
 	await _go(REEF)
 	for what in Unlocks.all():
-		Game.set_unlocked(what, what in [Abilities.TENTACLE, Tools.SLASH])
+		Game.set_unlocked(what, what in [Abilities.TENTACLE, Abilities.WALL_CLING, Tools.SLASH])
 	Game.equip(1, Tools.SLASH)
 	_player().global_position = _level_node().get_node("GateToHoops").global_position + Vector2(0, -20.5)
 	await frames(10)

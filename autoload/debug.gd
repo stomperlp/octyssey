@@ -2,8 +2,8 @@ extends CanvasLayer
 ## Everything for testing the game (autoloaded as "Debug"). Hidden until you press
 ## its key (F1): a small panel in the corner that lists the debug keys and every
 ## ability and tool there is. While it's open, the number keys give or take
-## them, 0 makes the game forget what became of the bosses, and
-## Delete starts a new game.
+## them, Insert gives you everything, Backspace makes the game forget what became of the
+## bosses, and Delete starts a new game.
 ## The same things are in the settings menu, on the tab "Debug", where the keys can be
 ## changed too. Exported release builds have none
 ## of this.
@@ -60,9 +60,9 @@ func _add_line(list: Control) -> Label:
 func _refresh() -> void:
 	var all := Unlocks.all()
 	for i in all.size():
-		_rows[i].text = " %d  %s" % [i + 1, Unlocks.title(all[i])]
+		_rows[i].text = " %d  %s" % [(i + 1) % 10, Unlocks.title(all[i])]
 		_rows[i].modulate = ON if Game.has(all[i]) else OFF
-	_keys.text = " 0  bosses are back\n Delete  new game\n %s hitboxes   %s restart\n %s reload settings   %s close" % [
+	_keys.text = " Insert  everything\n Backspace  bosses are back\n Delete  new game\n %s hitboxes   %s restart\n %s reload settings   %s close" % [
 		Settings.keys_text("debug_hitboxes"), Settings.keys_text("debug_restart"),
 		Settings.keys_text("debug_reload"), Settings.keys_text("debug_panel")]
 
@@ -79,14 +79,16 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("debug_restart"):
 		Game.restart()
 	elif visible and event is InputEventKey:
-		if (event as InputEventKey).physical_keycode == KEY_0:
-			revive_bosses()
-			return
-		if (event as InputEventKey).physical_keycode == KEY_DELETE:
-			Game.new_game()
-			return
-		var i := (event as InputEventKey).physical_keycode - KEY_1
-		if i >= 0 and i < mini(_rows.size(), 9):
+		var key := (event as InputEventKey).physical_keycode
+		match key:
+			KEY_INSERT:
+				Game.unlock_everything()
+			KEY_BACKSPACE:
+				revive_bosses()
+			KEY_DELETE:
+				Game.new_game()
+		var i := 9 if key == KEY_0 else key - KEY_1
+		if i >= 0 and i < mini(_rows.size(), 10):
 			var what := Unlocks.all()[i]
 			Game.set_unlocked(what, not Game.has(what))
 

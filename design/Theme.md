@@ -37,10 +37,11 @@ Makes up for it by being crafty
 ---
 
 # In the game so far
-- **Tool slots:** four of the eight arms, see [[Tools]]
+- **Tool slots:** two at first, up to four of the eight so far, see [[Tools]] and [[More arms]]
 - **Squeeze through small gaps:** [[Squeeze]]
 - **Wall climbing:** [[Suckers]]
 - **Throw pebbles:** [[Tentacles]], [[Pebbles and rocks]]
 - **Not yet:** camo, ink blast, fine crafts
+- **Start:** you wake up in a hole in [[Mother's Cave]]. No cutscene and no siblings yet.
 - **Areas:** [[The reef]] as a test room, [[Ship]] not yet
 - Everything else: [[Start here]]

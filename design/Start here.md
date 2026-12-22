@@ -6,16 +6,16 @@
 - [[Ship]]: planned area with a captain as its boss
 
 # What's in the game
-**[[Rooms]]:** [[The reef]], [[The arena]], [[Kresnek's den]], [[Kresnek's cave]], [[The hoops]]
+**[[Rooms]]:** [[Mother's Cave]], [[The reef]], [[The arena]], [[Kresnek's den]], [[Kresnek's cave]], [[The hoops]]
 
 **Characters:** [[Shelby]], [[Pia]], [[Old Tusk]], [[Bo]]
 
 **Bosses:** [[Kresnek the Devourer|Kresnek the Devourer]]
 
-**Enemies:** [[Mite]], [[Crawler]], [[Waddler]], [[Brute]], [[Shellback]], [[Leviathan]], [[Snapper]], [[Lancer]], [[Puffer]]
+**Enemies:** [[Guppy]], [[Mite]], [[Crawler]], [[Waddler]], [[Brute]], [[Shellback]], [[Leviathan]], [[Snapper]], [[Lancer]], [[Puffer]]
 How they work: [[Weight classes]], [[Attacks and openings]]
 
-**[[Abilities]]:** [[Tentacles]], [[Suckers]], [[Ink dash]], [[Float]], [[Squeeze]], [[Kresnek's pearl]]
+**[[Abilities]]:** [[Tentacles]], [[More arms]], [[Suckers]], [[Ink dash]], [[Float]], [[Squeeze]], [[Kresnek's pearl]]
 
 **[[Tools]]:** [[Slash]], [[Shell shield]]
 

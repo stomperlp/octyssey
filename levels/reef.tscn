@@ -34,6 +34,12 @@ script = ExtResource("4_w48qg")
 [node name="SaveStart" parent="." instance=ExtResource("50_save")]
 position = Vector2(250, 736)
 
+[node name="GateToCave" parent="." instance=ExtResource("20_gate")]
+position = Vector2(155, 736)
+target_level = "res://levels/mothers_cave.tscn"
+target_gate = "GateToReef"
+label = "Mother's Cave"
+
 [node name="GateToHoops" parent="." instance=ExtResource("20_gate")]
 position = Vector2(304, 608)
 target_level = "res://levels/hoop_room.tscn"
