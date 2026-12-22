@@ -12,6 +12,7 @@ func _ready() -> void:
 		get_tree().current_scene = null
 	await get_tree().process_frame
 	await _save_holes()
+	await _dying()
 	await _picking_it_up()
 	_cut_off()
 	await _nowhere_to_write()
@@ -49,8 +50,39 @@ func _save_holes() -> void:
 	_player()._invuln_t = 0.0
 	_player().global_position = Vector2(500, 600)
 	_player().take_damage(99, Vector2.ZERO)
-	await frames(40)
+	await frames(90)
 	check("dying in this room brings you back to it", _player().global_position.distance_to(_spot("SaveStart").global_position) < 40.0)
+
+
+## Wherever it happens, dying puts you back at the save hole you last rested at.
+func _dying() -> void:
+	Game.travel(ARENA, "GateToReef", _player())
+	await frames(60)
+	Game.unlock(Abilities.DASH)
+	_player().ink = 3.0
+	await _perish()
+	check("dying in another room brings you back to it", _path() == REEF and _at("SaveStart"))
+	check("...healed and with full ink", _player().health == _player().max_health and _player().ink > 90.0)
+	check("...and you keep what you found", Game.has(Abilities.DASH))
+	check("...but it isn't saved", &"dash" not in SaveFile.read()["owned"])
+	Game.set_unlocked(Abilities.DASH, false)
+	Game.travel(ARENA, "GateToReef", _player())
+	await frames(60)
+	Game.restart()
+	await frames(20)
+	check("restarting the room stays in it", _path() == ARENA)
+	Game.travel(REEF, "GateToArena", _player())
+	await frames(60)
+
+
+func _perish() -> void:
+	_player()._invuln_t = 0.0
+	_player().take_damage(99, Vector2.ZERO)
+	await frames(90)
+
+
+func _at(spot: String) -> bool:
+	return _player().global_position.distance_to(_spot(spot).global_position) < 40.0
 
 
 func _picking_it_up() -> void:
@@ -64,6 +96,8 @@ func _picking_it_up() -> void:
 	await frames(60)
 	check("...at the save hole", _path() == REEF and _player().global_position.distance_to(_spot("SaveStart").global_position) < 40.0)
 	check("...with what you had when you saved", Game.has(Abilities.PEARL) and not Game.has(Abilities.DASH) and _player().max_health == 6)
+	await _perish()
+	check("...and dying brings you back there too", _path() == REEF and _at("SaveStart"))
 	check("...in the same arms", Game.loadout[0] == Tools.SLASH and Game.loadout[1] == Tools.SHIELD)
 	check("...and what you did stays done", Game.fate(Eel.KRESNEK) == Eel.Fate.ROBBED)
 
@@ -82,6 +116,10 @@ func _picking_it_up() -> void:
 
 	Game.new_game()
 	await frames(60)
+	Game.travel(ARENA, "GateToReef", _player())
+	await frames(60)
+	await _perish()
+	check("never rested: dying brings you back to the very start", _path() == REEF and _player().global_position.distance_to(Vector2(112, 715)) < 20.0)
 	check("a new game leaves the old save alone until you save", SaveFile.read()["level"] == ARENA and not Game.has(Abilities.PEARL))
 	var gone := data.duplicate()
 	gone["level"] = "res://levels/gone.tscn"

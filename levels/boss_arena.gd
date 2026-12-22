@@ -1,8 +1,7 @@
 class_name BossArena
 extends Level
-## Kresnek's den. The fight starts once you step away from the hole you came in by, which then
-## stays shut until it's over. (Dying puts you back there with the boss still
-## asleep, so you can always leave.)
+## Kresnek's den. The fight starts once you step away from the hole you came in by, which
+## then stays shut until it's over. (Dying puts you back at your save hole.)
 ## A Pickup node called "Reward" is kept back until then: the boss leaves it behind,
 ## and it lands where you placed it.
 ## Afterwards its eyes glow in the hole it fled into: that one now leads to its cave.

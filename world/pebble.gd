@@ -22,6 +22,7 @@ var _flight_velocity := Vector2.ZERO  # velocity before this step's collisions, 
 func _ready() -> void:
 	collision_layer = Player.LAYER_PROPS
 	collision_mask = Player.LAYER_WORLD | Player.LAYER_ONEWAY | Player.LAYER_SLICK
+	add_to_group("pebbles")
 	mass = 0.5
 	gravity_scale = 0.6  # it sinks gently in the water
 	linear_damp = 1.2
@@ -82,6 +83,11 @@ func _come_loose() -> void:
 
 func is_held() -> bool:
 	return _held
+
+
+## Thrown or slashed, and still going?
+func is_flying() -> bool:
+	return _thrown
 
 
 func half_size() -> Vector2:

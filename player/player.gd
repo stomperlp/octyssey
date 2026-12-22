@@ -2971,7 +2971,7 @@ func arrive_at(pos: Vector2) -> void:
 
 
 func _die() -> void:
-	Game.restart()
+	Game.die()
 
 
 ## For enemies that wait for an opening: are you busy, or somewhere you can't easily

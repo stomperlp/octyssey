@@ -50,6 +50,12 @@ func get_bounds() -> Rect2:
 	return Rect2(Vector2(used.position) * tile, Vector2(used.size) * tile)
 
 
+## What's painted at this place in the level: one of KINDS, or "" for nothing.
+func kind_at(global_pos: Vector2) -> String:
+	var data := get_cell_tile_data(local_to_map(to_local(global_pos)))
+	return data.get_custom_data(KIND_DATA) if data != null else ""
+
+
 func _tile_size() -> Vector2:
 	return Vector2(tile_set.tile_size)
 

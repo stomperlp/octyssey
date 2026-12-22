@@ -1,0 +1,35 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/score_board.gd" id="1_board"]
+
+[node name="ScoreBoard" type="Node2D"]
+z_index = -4
+script = ExtResource("1_board")
+
+[node name="Posts" type="Polygon2D" parent="."]
+color = Color(0.25, 0.19, 0.17, 1)
+polygon = PackedVector2Array(-70, 0, -70, -40, -60, -40, -60, 0, 60, 0, 60, -40, 70, -40, 70, 0)
+polygons = [PackedInt32Array(0, 1, 2, 3), PackedInt32Array(4, 5, 6, 7)]
+
+[node name="Sign" type="Polygon2D" parent="."]
+color = Color(0.33, 0.26, 0.22, 1)
+polygon = PackedVector2Array(-86, -8, -86, -126, 86, -126, 86, -8)
+
+[node name="Edge" type="Line2D" parent="."]
+points = PackedVector2Array(-86, -8, -86, -126, 86, -126, 86, -8)
+closed = true
+width = 3.0
+default_color = Color(0.5, 0.4, 0.32, 1)
+
+[node name="Title" type="Label" parent="."]
+offset_left = -80.0
+offset_top = -125.0
+offset_right = 80.0
+offset_bottom = -103.0
+theme_override_colors/font_color = Color(0.98, 0.85, 0.45, 1)
+theme_override_font_sizes/font_size = 15
+text = "Most hoops"
+horizontal_alignment = 1
+
+[node name="Lines" type="Node2D" parent="."]
+position = Vector2(0, -103)

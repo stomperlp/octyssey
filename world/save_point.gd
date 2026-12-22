@@ -1,8 +1,8 @@
 class_name SavePoint
 extends Spot
 ## A hole in the wall where you can rest: the one with the golden rim and the pearl.
-## Press up in front of it: heals you, fills up your ink and saves the game. Closing the
-## game brings you back here. The pearl is bright at the one you used last.
+## Press up in front of it: heals you, fills up your ink and saves the game. Dying or
+## closing the game brings you back here. The pearl is bright at the one you used last.
 ## Drop save_point.tscn into a level, with its origin on the floor below the hole.
 ## To give it a look, put a texture on the Art node: the plain hole disappears.
 
@@ -30,7 +30,7 @@ func _process(delta: float) -> void:
 
 ## The one you'll come back to.
 func is_yours() -> bool:
-	return Game.arrival_gate == name and owner != null and Game.arrival_level == owner.scene_file_path
+	return Game.rest_gate == name and owner != null and Game.rest_level == owner.scene_file_path
 
 
 func _use(by: Player) -> void:

@@ -56,8 +56,7 @@ All of that is in the settings too, on the tab "Debug".
 
 Press up at a hole with a golden rim and a pearl in it: heals you and saves. Continue on
 the title screen brings you back there. Nothing else saves, so what you did since is lost
-when you quit. Dying doesn't take you back to the save, only to the last hole you came
-through or rested at.
+when you quit. Dying brings you back there too, but you keep what you've found since.
 
 The save is `user://save.cfg`, with the one before it as `save.cfg.old`. It has a
 checksum: if the game is killed while writing, or the file gets damaged, the older one is
@@ -80,7 +79,7 @@ Escape, then Settings; or from the title screen. What you change goes into
 | `player/` | The octopus, its arms, and the lists of `Abilities` and `Tools` |
 | `enemies/` | `Crawler` is the base of them all, `Attacker` of those with real attacks. The eel stands alone |
 | `levels/` | The rooms: `reef` (start), `combat_room`, `eel_den`, `eel_cave` |
-| `world/` | What you put in a room: terrain, gates, save points, holes, pickups, rocks, fish |
+| `world/` | What you put in a room: terrain, gates, save points, holes, pickups, rocks, hoops, fish, characters |
 | `ui/` | Title screen, settings, pause and tool menus, HUD, dialogs, boss bar, hitbox overlay |
 | `design/` | Notes and plans. Start with `Metroidvania plan.md` |
 
@@ -96,6 +95,19 @@ Escape, then Settings; or from the title screen. What you change goes into
   call `Dialog.say(...)`. `levels/eel_cave.gd` shows how, choices included.
 - **A save point:** put `world/save_point.tscn` in a level, on the floor.
 - **A way to another room:** `world/gate.tscn`, one in each room, pointing at each other.
+- **A hoop puzzle:** `world/hoop.tscn` and `world/barrier.tscn`. Give the hoop's `opens`
+  and the barrier's `id` the same name; with several hoops, all have to be lit. Hoops can
+  go out again (`lit_time`), drift (`move_by`) and be turned. `world/pebble_nest.tscn`
+  keeps pebbles coming.
+- **The hoop game** (`levels/hoop_room.tscn`): the ten hoops of the challenge are the nodes
+  under `Challenge`, in that order; drag them around as you like. What it pays is on the
+  room in the Inspector, and what Shelby says is at the top of `levels/hoop_room.gd`. The
+  endless ones come from `world/hoop_maker.gd`.
+- **Someone to talk to:** `world/npc.tscn`. Connect to `talked`, then use `Dialog.say`, or
+  `bark` for something short. `Game.remember` and `Game.recall` keep what they need to
+  know next time.
+- **Pearls** (the money): `PearlShower.pay(player, from, 5)`, or `Game.earn_pearls(-5)` to
+  take some.
 - **A setting:** a default in `settings.cfg` and a line in `ui/settings_menu.gd`.
 - **Sound:** play music on the bus "Music", the rest on "Effects", so the volumes work.
 - **A tunnel:** two or more `world/hole.tscn` with the same `tunnel` name.

@@ -22,8 +22,8 @@ in a fight, and combines with at least one other.
 
 **5. Trap the player to teach, and leave a back door otherwise.** Super Metroid closes
 the way behind you until you've understood the new thing, but always leaves a way out
-when you just went the wrong way [2]. The eel's den shuts its door, but dying puts you
-back outside the fight.
+when you just went the wrong way [2]. The eel's den shuts its way out, but dying puts
+you back at your save hole.
 
 **6. Coming back has to be worth it.** Walking through old rooms for a small health
 bonus feels like a chore [1]. Put new rooms, shortcuts or abilities behind old locks.

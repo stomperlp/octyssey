@@ -6,6 +6,7 @@ extends Node
 signal unlocked(what: StringName)  ## just gained it while playing
 signal unlocks_changed  ## gained, lost or reset something
 signal loadout_changed
+signal pearls_changed
 signal said(text: String)  ## a short note for the player
 signal leaving  ## off to another room or the title screen: close your menus
 
@@ -21,13 +22,20 @@ var eat_threshold := 5.0
 ## placeholders for now. Kept while travelling between levels.
 var loadout: Array[StringName] = []
 
-## The gate we last came through (or the save hole we last used), and the level it's in.
-## Dying or restarting there puts you back at it instead of at the Player node's spot.
+## The save hole you last rested at. Dying puts you back there.
+var rest_level := ""
+var rest_gate := ""
+
+## The gate (or save hole) you last came out of, and the level it's in. Restarting that
+## level puts you there instead of at the Player node's spot.
 var arrival_level := ""
 var arrival_gate := ""
 
+var pearls := 0  ## what you pay with (see earn_pearls)
+
 var _owned: Array[StringName] = []
 var _fates := {}
+var _facts := {}
 var _carry := {}  # health and ink taken along through a gate
 var _travelling := false
 var _restarting := false
@@ -119,6 +127,24 @@ func forget_fates() -> void:
 	_fates.clear()
 
 
+# ---------------------------------------------------------------- pearls, and what else to remember
+
+## Also takes them, if it's a negative amount. PearlShower.pay does this with some glitter.
+func earn_pearls(amount: int) -> void:
+	pearls = maxi(pearls + amount, 0)
+	pearls_changed.emit()
+
+
+## Small things a room or a character needs to know next time: a high score, whether
+## you've met. Saved like everything else.
+func remember(what: StringName, value: Variant) -> void:
+	_facts[what] = value
+
+
+func recall(what: StringName, otherwise: Variant) -> Variant:
+	return _facts.get(what, otherwise)
+
+
 # ---------------------------------------------------------------- arms
 
 ## Put a tool in an arm slot. There's one of each tool, so if another arm has it
@@ -190,6 +216,21 @@ func restart() -> void:
 	_restarting = false
 
 
+## Back to the save hole you last rested at, or to the very start if you never did. You
+## keep what you've found. (One room run on its own just starts over.)
+func die() -> void:
+	if is_travelling():
+		return
+	if rest_level == "" and not _real_game:
+		restart()
+		return
+	_carry.clear()  # with full health
+	if rest_level == "":
+		_go(FIRST_LEVEL)
+	else:
+		_go(rest_level, rest_gate)
+
+
 ## Through a gate: fade out, switch level, come out of `gate` over there.
 func travel(level_path: String, gate: String, player: Player) -> void:
 	if is_travelling():
@@ -247,7 +288,11 @@ func new_game() -> void:
 	_real_game = true
 	_played = 0.0
 	_unsaved_for = -1.0
+	_forget_rest()
 	forget_fates()
+	_facts = {}
+	pearls = 0
+	pearls_changed.emit()
 	reset_unlocks()
 	_reset_loadout()
 	loadout_changed.emit()
@@ -272,10 +317,16 @@ func continue_game() -> bool:
 		equip(slot, StringName(str(arms[slot])))
 	loadout_changed.emit()
 	_fates = data.get("fates", {})
+	_facts = data.get("facts", {})
+	pearls = data.get("pearls", 0)
+	pearls_changed.emit()
 	_carry.clear()
 	var level: String = data.get("level", "")
+	_forget_rest()
 	if ResourceLoader.exists(level):
-		_go(level, data.get("gate", ""))
+		rest_level = level
+		rest_gate = data.get("gate", "")
+		_go(rest_level, rest_gate)
 	else:
 		_go(FIRST_LEVEL)
 	return true
@@ -286,19 +337,28 @@ func to_title() -> void:
 	if is_travelling():
 		return
 	_real_game = false
+	_forget_rest()
 	_go(TITLE)
 
 
-## Remembers everything, and that this is where you are. Only for a game started from
-## the title screen: a test, or one room run from the editor, leaves your save alone.
+func _forget_rest() -> void:
+	rest_level = ""
+	rest_gate = ""
+
+
+## You rest here: this is where you come back to, and everything is saved. Only a game
+## started from the title screen is: a test, or one room run from the editor, leaves
+## your save alone.
 func save_at(spot: Spot) -> Error:
 	var level := spot.owner as Level
-	arrival_level = level.scene_file_path
-	arrival_gate = spot.name
+	rest_level = level.scene_file_path
+	rest_gate = spot.name
+	arrival_level = rest_level
+	arrival_gate = rest_gate
 	if not _real_game:
 		return ERR_UNAVAILABLE
 	var err := SaveFile.write({"owned": _owned, "arms": loadout.slice(0, Tools.ARM_SLOTS), "fates": _fates,
-		"level": arrival_level, "gate": arrival_gate, "room": level.title, "played": int(_played)})
+		"facts": _facts, "pearls": pearls, "level": rest_level, "gate": rest_gate, "room": level.title, "played": int(_played)})
 	if err == OK:
 		_unsaved_for = 0.0
 	return err

@@ -1,6 +1,6 @@
 class_name Hud
 extends CanvasLayer
-## Health masks, the ink meter, the four arms, and notes: what you just gained, "Saved".
+## Health masks, the ink meter, pearls, the four arms, and notes: what you just gained, "Saved".
 
 const MASK_FULL := Color(0.95, 0.95, 1.0)
 const MASK_EMPTY := Color(0.3, 0.32, 0.4)
@@ -18,6 +18,7 @@ var _ink_fill: ColorRect
 var _ink_flash := 0.0
 var _dash_cost := 0.0
 var _arm_slots: Array[ArmSlot] = []
+var _pearls := Label.new()
 var _note: Label
 var _note_tween: Tween
 
@@ -38,6 +39,16 @@ func _ready() -> void:
 	low.add_child(_note)
 	GuiScale.add(low, Vector2(640, 720))
 	GuiScale.add(self)
+	var pearl := PearlShower.icon()
+	pearl.position = Vector2(28, 88)
+	add_child(pearl)
+	_pearls.position = Vector2(42, 76)
+	_pearls.add_theme_font_size_override("font_size", 16)
+	add_child(_pearls)
+	_pearls.visibility_changed.connect(func() -> void: pearl.visible = _pearls.visible)
+	_pearls.text = str(Game.pearls)
+	_pearls.visible = Game.pearls > 0
+	Game.pearls_changed.connect(_on_pearls_changed)
 	Game.unlocked.connect(_on_unlocked)
 	Game.said.connect(_show_note.bind(2.0))
 	Settings.reloaded.connect(_refresh_arms)
@@ -107,6 +118,13 @@ func _on_arms_changed(busy: int) -> void:
 
 func _on_arm_grab_changed(arm: int, thing: Node2D, carried: bool) -> void:
 	_arm_slots[arm].set_grabbed(thing, carried)
+
+
+func _on_pearls_changed() -> void:
+	_pearls.text = str(Game.pearls)
+	_pearls.visible = Game.pearls > 0
+	_pearls.modulate = Color(1.6, 1.5, 1.0)
+	create_tween().tween_property(_pearls, "modulate", Color.WHITE, 0.6)
 
 
 func _refresh_arms() -> void:
