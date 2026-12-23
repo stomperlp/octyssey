@@ -33,6 +33,7 @@ func _ready() -> void:
 	await _slug()
 	await _jelly()
 	await _walls_between()
+	await _pebbles_lying_around()
 	await _roaming_slug()
 	await _shrimp()
 	await _horseshoe()
@@ -289,6 +290,42 @@ func _jelly() -> void:
 	jelly.free()
 
 
+## Pebbles: picked up at your feet while you press down, and not lost for good in spikes.
+func _pebbles_lying_around() -> void:
+	print("  -- pebbles lying around --")
+	await _stand(600.0)
+	var pebble := (load("res://world/pebble.tscn") as PackedScene).instantiate() as Pebble
+	pebble.position = Vector2(618, FLOOR - 8)
+	level.add_child(pebble)
+	await frames(30)
+	Input.action_press("move_down")
+	await tap("arm_3")
+	await frames(20)
+	Input.action_release("move_down")
+	check("down and an arm picks up a pebble at your feet", pebble.is_held())
+	await tap("arm_3")
+	await frames(30)
+	var spikes := Spikes.new()
+	var shape := CollisionShape2D.new()
+	shape.shape = RectangleShape2D.new()
+	(shape.shape as RectangleShape2D).size = Vector2(64, 30)
+	spikes.add_child(shape)
+	spikes.position = Vector2(800, FLOOR - 15)
+	level.add_child(spikes)
+	pebble._home = Vector2(700, FLOOR - 8)
+	pebble.teleport(Vector2(800, FLOOR - 20))
+	await frames(100)
+	check("in spikes it lies there for a moment", is_instance_valid(pebble))
+	await frames(120)
+	check("...then it's gone", not is_instance_valid(pebble))
+	await frames(720)
+	var back := get_tree().get_nodes_in_group("pebbles").filter(func(p: Pebble) -> bool: return p.global_position.distance_to(Vector2(700, FLOOR - 8)) < 20.0)
+	check("...and there's a new one in its old place", back.size() == 1)
+	spikes.free()
+	for p: Pebble in back:
+		p.free()
+
+
 ## Nothing hits through a wall: neither you nor them.
 func _walls_between() -> void:
 	print("  -- walls in between --")
@@ -320,6 +357,15 @@ func _walls_between() -> void:
 		if try[0] == "a wall":
 			check("...and the overlay shows it ends there (%.0f)" % most, most <= 626.0)
 	foe.free()
+	wall.position = Vector2(-4000, 0)
+	var cut_short := 0
+	for i in 240:  # rounding must not make a wall out of nothing
+		player.global_position = Vector2(420.0 + i * 1.37, FLOOR - 90.0 - i * 0.31)
+		await get_tree().physics_frame
+		player.slash.direction = [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT][i % 4]
+		if i % 4 != 1 and (player.slash._reachable().size() != 1 or player.slash._reachable()[0].size != player.slash._size()):
+			cut_short += 1
+	check("in open water the slash is always whole (%d weren't)" % cut_short, cut_short == 0)
 	wall.position = Vector2(645, FLOOR - 60)
 	(shape.shape as RectangleShape2D).size = Vector2(16, 120)
 	await _stand(605.0)
@@ -488,6 +534,14 @@ func _ideas() -> void:
 	mantis._enter(Attacker.Phase.STRIKE, mantis.strike_time)
 	mantis._on_strike()
 	check("mantis: its punch cracks walls (%d)" % wall.hits, wall.hits == 1)
+	wall.hits = 0
+	mantis.free()
+	await _stand(647.0)
+	mantis = _foe("mantis", 860.0) as Mantis
+	await until(func() -> bool: return mantis.phase == Attacker.Phase.WINDUP, 400)
+	player.global_position.y -= 140.0  # we hop away when it winds up
+	await frames(75)
+	check("...also when you just wait at the wall for it (%d)" % wall.hits, wall.hits == 1)
 	wall.free()
 	mantis.free()
 
@@ -503,6 +557,11 @@ func _ideas() -> void:
 	await tap("arm_3")
 	await frames(15)
 	check("...and a tentacle gets the pearls out", _all("Pearls").size() == 1 and not clam.is_open and not clam.has_pearls)
+	var before := Game.pearls
+	await frames(60)
+	await tap("arm_3")
+	await frames(40)
+	check("...where the next one can get them", Game.pearls > before)
 	await _stand(670.0)
 	await until(func() -> bool: return clam.is_open, 200)
 	check("...stay in there and it pinches you", player.health == player.max_health and await until(func() -> bool: return player.health < player.max_health, 200))
@@ -559,10 +618,17 @@ func _creature_room() -> void:
 	check("what dies...", not is_instance_valid(room._places[0]["creature"]))
 	await frames(200)
 	check("...comes back", is_instance_valid(room._places[0]["creature"]))
+	Once.remember("broke", room.get_node("GateBack"))
+	check("nothing's remembered in there", not Once.done("broke", room.get_node("GateBack")))
 	Game.pearls = 50
 	Game._go("res://levels/reef.tscn", "GateToCave")
 	await frames(60)
 	check("the pearls from in there don't count", Game.pearls == 7)
+	Game._go("res://tests/creature_room.tscn", "GateBack")
+	await frames(60)
+	Game.new_game()
+	await frames(60)
+	check("...nor in a new game started in there", Game.pearls == 0)
 	get_tree().current_scene.free()
 
 

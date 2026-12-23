@@ -14,6 +14,7 @@ extends Node2D
 ##   - walls to break with pebbles, weapons or boulders (world/breakable.tscn, see breakable.gd),
 ##     and pearls to find (world/pearls.tscn)
 ##   - corals to climb on (world/coral.tscn, see coral.gd) and kelp for looks (world/kelp.tscn)
+##   - currents that carry you along (world/current.tscn, see current.gd)
 ##   - scrap metal to make things from (world/scrap.tscn) and a bench for it (world/bench.tscn)
 ##   - pickups: abilities and tools to find (world/pickup.tscn, see pickup.gd)
 ## The camera limits follow the painted area.
@@ -40,6 +41,7 @@ const LIGHT_REACH := 330.0
 @export var title := ""  ## what the player knows this place as
 
 @export var starts_in: Hole  ## the game starts in this hole. Empty: at the Player node
+@export var forgets := false  ## only for trying things out: nothing done in here is remembered
 @export var wordless := false  ## nothing's explained in here: no texts about what you found
 @export_range(0.0, 1.0, 0.05) var darkness := 0.0  ## the octopus and glowing things light it up
 

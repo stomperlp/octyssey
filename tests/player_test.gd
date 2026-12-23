@@ -73,6 +73,8 @@ func _run() -> void:
 		absf(floor_y - peak - player.jump_height) < 15.0 and floor_y - peak > 4 * TILE)
 
 	# --- short hop
+	await until(func() -> bool: return player.is_on_floor(), 60)  # (in the air it would be a second jump)
+	await frames(5)
 	peak = floor_y
 	Input.action_press("jump")
 	await frames(3)

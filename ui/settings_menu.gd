@@ -166,11 +166,11 @@ func _build_debug() -> void:
 	buttons.add_theme_constant_override("v_separation", 8)
 	_rows.add_child(buttons)
 	for entry: Array in [["Restart the room", Game.restart], ["Bosses are back", Debug.revive_bosses], ["Unlock everything", Game.unlock_everything],
-			["Creature room", Debug.creature_room],
+			["Creature room", Debug.creature_room], ["Current room", Debug.current_room],
 			["New game", Game.new_game], ["Reload settings.cfg", Debug.reload]]:
 		var button := _button(entry[0], entry[1])
 		buttons.add_child(button)
-		if entry[1] in [Game.restart, Debug.revive_bosses, Game.unlock_everything, Debug.creature_room]:
+		if entry[1] in [Game.restart, Debug.revive_bosses, Game.unlock_everything, Debug.creature_room, Debug.current_room]:
 			_refreshers.append(func() -> void: button.disabled = not Game.is_playing())
 	_key_header("You have it now", "New games start with it")
 	for what in Unlocks.all():
@@ -418,7 +418,7 @@ func _input(event: InputEvent) -> void:
 	var loser := Settings.bind(_waiting["section"], _waiting["action"], _waiting["slot"], input_name)
 	_say_usual()
 	if loser != "":
-		var left := Settings.keys_text(loser) if not on_pad else "/".join(Settings.inputs("gamepad", loser))
+		var left := Settings.names_text(_waiting["section"], loser) if not on_pad else "/".join(Settings.inputs("gamepad", loser))
 		_hint.text = "%s was used for \"%s\", which is now on %s." % [Settings.label_of(input_name), ACTION_NAMES[StringName(loser)],
 			left if left not in ["", "?"] else "nothing"]
 	_stop_waiting()

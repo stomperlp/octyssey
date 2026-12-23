@@ -35,7 +35,7 @@ Five places in the rock around the tunnel. You pass all of them on the way up, b
 | At the top, left of the way out | a hidden weak wall, [[Pebbles and rocks\|pebbles]] lie in front of it | [[Scrap metal]], for a better [[Slash]] |
 | **The den**, in the rock on the left | a round [[Tunnels\|hole]], so you need [[Squeeze]]. You see it through the rock from the left wall | a [[Lore notes\|note]], and five boulders |
 | ...at the end of the den | a strong wall, three boulders | [[Scrap metal]] |
-| **The wide cave**, by the middle ledge | 19 tiles across, [[Spikes]] along the ceiling and around the shelf: [[Float]], or the [[Ink dash]] and some skill | 12 pearls |
+| **The wide cave**, by the middle ledge | 19 tiles across, [[Spikes]] along the ceiling and around the shelf: [[Float]], or one long [[Ink dash]] | 12 pearls |
 | **The low passage**, by the upper ledge | spikes above and below, too low to jump or glide: a long held Ink dash | a [[Trinkets\|trinket]] |
 
 - **Nothing traps you.** Fall into the wide cave and you climb back up. There's plankton behind the low passage, so there's always [[Ink]] for the way back. The boulders and the strong wall are whole again whenever you come back.

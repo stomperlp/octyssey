@@ -411,7 +411,7 @@ position = Vector2(5254.4, 889)
 position = Vector2(5289.6, 889)
 
 [node name="Pebble20" parent="Pebbles" unique_id=2146561506 instance=ExtResource("pebble")]
-position = Vector2(5382.4, 889)
+position = Vector2(5196, 889)
 
 [node name="SecretPearls" parent="." unique_id=2001714951 instance=ExtResource("pearls")]
 position = Vector2(4896, 887.04)

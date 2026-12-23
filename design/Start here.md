@@ -38,6 +38,8 @@ How they work: [[Weight classes]], [[Attacks and openings]]
 **Things in the world:** [[Pebbles and rocks]], [[Breakable walls]], [[Rock bench]], [[Hoops]], [[Rings]], [[Slick walls]], [[Spikes]], [[Fish]], [[Plankton]], [[Mushrooms]], [[Coral]]
 **Holes:** [[Save holes]], [[Transition holes]], [[Tunnels]]
 
+**Water:** [[Currents]]
+
 **Rules:** [[Water]], [[Health]], [[Ink]], [[Eating]], [[Items]], [[Saving]], [[Achievements]]
 **Menu:** [[The menu]], [[The map]], [[The bag]]
 

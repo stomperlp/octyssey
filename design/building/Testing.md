@@ -17,6 +17,7 @@ F6 in the Godot editor is something else: it plays only the room that's open. Th
 - `tests/run.sh` runs all of them. Every room is checked for things that can't be reached or don't work, a new one too.
 - `tests/test_room.tscn` is a room with a spot for every way of moving and a plain test enemy of every [[Weight classes|weight class]]. Open it in Godot and press F6. It was [[The reef]] before.
 - `tests/creature_room.tscn` has a bay for every new creature. In the game: Settings, Debug, "Creature room". Those that aren't in the world yet: [[Creature ideas]].
+- `tests/current_room.tscn` is for [[Currents]], the [[Double jump]] and the [[Fast fall]]. In the game: Settings, Debug, "Current room".
 - `tests/reef_test.tscn` plays the ways through the reef, with and without each of the [[abilities]].
 - `tests/crash.sh` kills the game in the middle of [[saving]].
 - `tests/eel_sim.tscn`, `radula_sim` and `combat_sim` let bots fight [[kresnek the devourer|kresnek]], [[radula]] and the [[attacks and openings|enemies with attacks]]. the win tables in the notes are from them.

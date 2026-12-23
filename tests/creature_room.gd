@@ -17,7 +17,10 @@ var _had_pearls := 0
 func _ready() -> void:
 	super()
 	_had_pearls = Game.pearls
-	Game.leaving.connect(func() -> void: Game.pearls = _had_pearls)
+	var game := Game.games_started
+	Game.leaving.connect(func() -> void:
+		if Game.games_started == game:
+			Game.pearls = _had_pearls)
 	var back := $GateBack as Gate
 	if Game.rest_level != "":
 		back.target_level = Game.rest_level

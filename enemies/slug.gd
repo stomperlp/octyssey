@@ -73,10 +73,11 @@ func _crawl(step: float) -> void:
 	if _spikes_at(global_position + along * (_half.y + 8.0) - _up * (_half.y - 4.0)):
 		_dir = -_dir
 	elif not ahead.is_empty():
-		if _feel(ahead["position"] - along, -along, _half.y * 2.0).is_empty():
+		var corner: Vector2 = ahead["position"] - along * _half.y
+		if _feel(ahead["position"] - along, -along, _half.y * 2.0).is_empty() and _feel(corner, _up, _half.y * 2.0).is_empty():
 			_sit(ahead["position"], -along)  # up the wall
 		else:
-			_dir = -_dir  # too narrow in there
+			_dir = -_dir  # too narrow in there, or no way on: it would never get out again
 	else:
 		global_position += along * step
 		var ground := _feel(global_position, -_up, _half.y + SNUG)

@@ -11,6 +11,8 @@ What the octopus can do with its body. What it carries in its arms is in [[Tools
 | [[Ink dash]]        | shoot off in any direction  | [[The reef]], on top of the needle                       |
 | [[Float]]           | sink slowly                 | [[The reef]], island east of the needle                  |
 | [[Squeeze]]         | slip through holes          | [[Kresnek the Devourer\|Kresnek]] leaves it behind |
+| [[Double jump]]     | jump again in mid-water     | nowhere yet                                              |
+| [[Fast fall]]       | dive, against [[Currents]]  | nowhere yet                                              |
 | [[Kresnek's pearl]] | one more mask               | robbing [[Kresnek the Devourer\|Kresnek]]          |
 
 A new game starts with two bare [[Tentacles]] and nothing else. For [[Testing]], F1 and then Insert gives you everything except the pearl.

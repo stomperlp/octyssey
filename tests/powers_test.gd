@@ -76,6 +76,17 @@ func _gaining() -> void:
 		await frames(12)
 		check("a tentacle gives you: %s" % Unlocks.title(pickup.gives), Game.has(pickup.gives) and not pickup.visible)
 	check("a new tool goes into its arm from settings.cfg", Game.loadout[0] == Tools.SHIELD)
+	var had := Game.loadout.duplicate()
+	Game.set_unlocked(Tools.SHIELD, false)
+	Game.set_unlocked(Abilities.THIRD_ARM, false)
+	Game.set_unlocked(Abilities.FOURTH_ARM, false)
+	Game.equip(1, Tools.SLASH)
+	Game.set_unlocked(Tools.SHIELD, true)
+	check("...but never into your last bare arm", Game.loadout[0] == Tools.NONE and Tools.SHIELD not in Game.loadout)
+	Game.set_unlocked(Abilities.THIRD_ARM, true)
+	Game.set_unlocked(Abilities.FOURTH_ARM, true)
+	Game.loadout = had
+	Game.loadout_changed.emit()
 	await frames(20)
 	check("...and a note says how it works", level.hud._note.modulate.a > 0.5 and Unlocks.title(Tools.SHIELD) in level.hud._note.text)
 
@@ -86,9 +97,9 @@ func _debug_panel() -> void:
 	await frames(2)
 	check("the debug panel opens", Debug.visible)
 	var last := Unlocks.all().size()
-	press_key(KEY_0 + last % 10)
+	press_key(Debug.ROW_KEYS[last - 1])
 	check("its number keys take things away", not Game.has(Unlocks.all()[last - 1]))
-	press_key(KEY_0 + last % 10)
+	press_key(Debug.ROW_KEYS[last - 1])
 	check("...and give them back", Game.has(Unlocks.all()[last - 1]))
 	press_key(KEY_F1)
 	press_key(KEY_1)
@@ -138,9 +149,15 @@ func _tunnels() -> void:
 	await until(player.is_on_floor, 240)
 	check("...onto the ledge up there", player.is_on_floor() and player.global_position.y < 200.0)
 
+	player.squeezing.cooldown = 0.0
 	player.global_position = arena.global_position
 	await frames(1)
 	await tap("move_up")
+	for hole: Hole in [start, top, arena]:
+		player.squeezing.inside_t = player.hole_max_time - 0.1
+		player.squeezing._squeeze_to(hole)
+		await until(func() -> bool: return player.hole() == hole, 240)
+	check("every hole gives you a new breath", player.is_hidden() and player.squeezing.inside_t < 0.1)
 	await until(func() -> bool: return not player.is_hidden(), 240)
 	check("you can't stay in there forever", not player.is_hidden() and player.squeezing.inside_t >= player.hole_max_time)
 	await frames(60)

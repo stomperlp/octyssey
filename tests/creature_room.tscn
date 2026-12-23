@@ -21,6 +21,7 @@
 [node name="CreatureRoom" type="Node2D"]
 script = ExtResource("level")
 title = "Creature room"
+forgets = true
 
 [node name="Hud" type="CanvasLayer" parent="."]
 script = ExtResource("hud")

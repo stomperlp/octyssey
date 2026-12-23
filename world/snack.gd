@@ -40,6 +40,7 @@ func _physics_process(delta: float) -> void:
 		_held_t += delta
 		global_position += Water.reel(hold_point - global_position, _held_t, delta)
 	else:
+		_drift += Current.at(global_position) * Water.DRIFT_DRAG * delta
 		if _dropped:
 			_update_dropped(delta)
 		elif _drift != Vector2.ZERO or position != _home:

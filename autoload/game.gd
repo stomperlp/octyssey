@@ -46,6 +46,7 @@ var _travelling := false
 var _restarting := false
 var _real_game := false  # started from the title screen
 var _played := 0.0  # seconds
+var games_started := 0  ## goes up whenever another game begins: a new one, or a saved one
 var _unsaved_for := -1.0  # seconds since the last save, or -1 if there was none
 var _hit_stop_active := false
 var _fade: ColorRect
@@ -245,17 +246,15 @@ func _reset_loadout() -> void:
 
 
 ## A tool you just got goes into the arm settings.cfg has it in, or else into the
-## first bare one.
+## first bare one. But never into the last bare one: you'd have nothing left to grab with.
 func _find_arm_for(tool: StringName) -> void:
 	if loadout.is_empty() or tool in loadout:
 		return
-	for slot in arm_count():
-		if _starting_tool(slot) == tool and loadout[slot] == Tools.NONE:
-			equip(slot, tool)
-			return
-	var bare := loadout.find(Tools.NONE)
-	if bare < arm_count():
-		equip(bare, tool)
+	var bare := range(arm_count()).filter(func(slot: int) -> bool: return loadout[slot] == Tools.NONE)
+	if bare.size() <= 1:
+		return
+	var meant := bare.filter(func(slot: int) -> bool: return _starting_tool(slot) == tool)
+	equip(bare[0] if meant.is_empty() else meant[0], tool)
 
 
 func _starting_tool(slot: int) -> StringName:
@@ -373,8 +372,10 @@ func new_game(save := 0) -> void:
 		return
 	if save == 0:
 		save = SaveFile.first_free()
-	if save > 0:
-		SaveFile.use(save)
+	if save == 0:
+		said.emit("All eight arms are taken.\nDelete a saved game first.")
+		return
+	SaveFile.use(save)
 	_unsaved_for = -1.0
 	_take_over({})
 	reset_unlocks()
@@ -421,6 +422,7 @@ func continue_game(save := 0) -> bool:
 ## stays behind from the one before. (What you own comes after this.)
 func _take_over(data: Dictionary) -> void:
 	_real_game = true
+	games_started += 1
 	_played = data.get("played", 0)
 	_fates = data.get("fates", {})
 	_facts = data.get("facts", {})

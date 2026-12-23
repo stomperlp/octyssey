@@ -10,9 +10,9 @@ const PLACEHOLDER_LINES := {
 	Eel.Fate.BEATEN: ["You followed me. Into my own home.", "Look at my eye. You did that.", "I have nothing left to fight you for. What do you want?"],
 	Eel.Fate.SPARED: ["You again. You left me my peace once.", "Have you changed your mind?"],
 }
-const CHALLENGE := 0
+const CHALLENGE := 2
 const ROB := 1
-const LEAVE := 2
+const LEAVE := 0
 
 @onready var eel: Eel = $Eel
 @onready var spot: TalkSpot = $TalkSpot
@@ -36,7 +36,7 @@ func _ready() -> void:
 
 func _talk() -> void:
 	var answer: int = await Dialog.say(self, Eel.NAME, PLACEHOLDER_LINES[Game.fate(Eel.KRESNEK)],
-		["Challenge it again", "Rob it", "Leave it alone"])
+		["Leave it alone", "Rob it", "Challenge it again"])
 	match answer:
 		CHALLENGE:
 			await Dialog.say(self, Eel.NAME, ["Then only one of us leaves the den alive.", "You won't get to ask me twice."])

@@ -58,7 +58,7 @@ func _exit_tree() -> void:
 func _ready() -> void:
 	layer = 40
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	GuiScale.add(self, GuiScale.SCREEN * 0.5)
+	GuiScale.add(self, GuiScale.SCREEN * 0.5, 1.0)
 	var back := ColorRect.new()
 	back.color = Color(0.02, 0.05, 0.09, 0.96)
 	back.position = -GuiScale.SCREEN

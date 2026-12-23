@@ -27,10 +27,10 @@ As large as the right half. No new ability here, so it's for whoever likes to lo
 |---|---|---|
 | Island east of the needle | [[Ink dash]] or [[Float]] | [[Float]] |
 | Islands west of the needle | [[Ink dash]] or [[Float]] | a [[Tunnels\|tunnel]], and the way to the shelf |
-| High shelf above the cave | [[Float]] | 25 [[Pearls]] |
+| High shelf above the cave | [[Float]] from the islands, or the [[Ink dash]] straight up from the edge of the cliff | 25 [[Pearls]] |
 | Nook inside the needle | [[Squeeze]] | [[Shell shield]] and the small save hole |
 | Island left of the pillars | [[Ink dash]] or [[Float]] | 20 [[Pearls]] |
-| High shelf at the far left | [[Float]], from that island | 25 pearls |
+| High shelf at the far left | [[Float]] from that island, or the [[Ink dash]] straight up from the lookout | 25 pearls |
 | Chamber in the honeycomb | [[Squeeze]] | [[Scrap metal]] |
 | [[Tunnels]]: start, island west of the needle, far right, far left | [[Squeeze]] | a quick way through the room |
 

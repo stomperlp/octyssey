@@ -5,14 +5,15 @@ extends Node
 ## is held is held by somebody, and you only get hurt where the overlay (F6) shows
 ## something. Run with:
 ##   godot --headless --fixed-fps 60 --path . res://tests/fuzz_sim.tscn -- SEED KIND [SECONDS]
-## KIND is the name of an enemy, "zoo" for all of them at once, or eel, eel2, radula or
+## KIND is the name of an enemy, "zoo" for all of them at once, "currents" for that in the
+## room full of currents, or eel, eel2, radula or
 ## radula2 (2: the second fight). Prints each kind of problem once, with the frame it was at.
 
 const ZOO: Array[String] = ["guppy", "waddler", "slug", "shrimp", "jelly", "thrower", "urchin", "horseshoe", "manta", "shellback", "snapper", "lancer", "puffer",
 	"mantis", "clam", "anemone", "torpedo", "cuttlefish", "angler"]
 const KEYS: Array[String] = ["move_left", "move_right", "move_up", "move_down", "jump", "dash", "heal", "arm_1", "arm_2", "arm_3", "arm_4"]
 const TOOLS: Array[StringName] = [Tools.NONE, Tools.SLASH, Tools.SHIELD]
-const ROOMS := {"eel": ["eel_den"], "radula": ["cave_mouth"]}
+const ROOMS := {"eel": ["eel_den"], "radula": ["cave_mouth"], "currents": ["../tests/current_room"]}
 const DEEP_IN_WALL := 5.0  # px
 const STUCK_AFTER := 30  # frames inside a wall
 # The longest anything should stay in one state, in seconds
@@ -91,7 +92,7 @@ func _set_up() -> void:
 	elif kind == "radula2":
 		Game.set_fate(Radula.RADULA, Radula.Fate.LET_GO)
 	var rooms: Array = ROOMS.get(kind.trim_suffix("2"), ["combat_room", "reef"])
-	level = (load("res://levels/%s.tscn" % rooms.pick_random()) as PackedScene).instantiate()
+	level = (load(("res://levels/%s.tscn" % rooms.pick_random()).simplify_path()) as PackedScene).instantiate()
 	add_child(level)
 	level.process_mode = Node.PROCESS_MODE_PAUSABLE
 	Debug.hitboxes = true
@@ -137,7 +138,7 @@ func _add_enemies() -> void:
 		elif thing is Creature:
 			thing.free()
 	player.global_position = _somewhere(player.body_size)
-	for what: String in ZOO if kind == "zoo" else [kind, kind]:
+	for what: String in ZOO if kind in ["zoo", "currents"] else [kind, kind]:
 		var enemy := (load("res://enemies/%s.tscn" % what) as PackedScene).instantiate() as Creature
 		level.add_child(enemy)
 		enemy.global_position = _somewhere(enemy.half_size() * 2.0, player.global_position)

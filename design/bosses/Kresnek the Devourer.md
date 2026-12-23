@@ -56,9 +56,9 @@ The second boss, after [[Radula]]. Lives in [[Kresnek's den]], and hides in [[Kr
 **Winning and losing** count the moment the health is gone, and are saved at once: see [[Saving]]. If you take each other out, you've won.
 
 **The choice, in [[Kresnek's cave]]**
-1. *Challenge it again:* the rematch, to the death. You only get one: lose, and it gets away and the way to its cave caves in. [[Kresnek's pearl]] is lost then too.
+1. *Leave it alone:* it stays, and you can come back and choose again. (It comes first: the others can't be undone.)
 2. *Rob it:* you get [[Kresnek's pearl]] right away and it's gone for good.
-3. *Leave it alone:* it stays, and you can come back and choose again.
+3. *Challenge it again:* the rematch, to the death. You only get one: lose, and it gets away and the way to its cave caves in. [[Kresnek's pearl]] is lost either way.
 
 **Planned above, not built yet**
 - Its revenge after you lose the rematch. In the game it's just gone.

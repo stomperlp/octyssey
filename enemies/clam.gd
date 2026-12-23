@@ -9,6 +9,8 @@ extends Creature
 @export var tremble_time := 0.45
 @export var snap_time := 0.12  ## the only moment it hurts
 
+const PEARLS_OUT := 24.0  # how far from its shell they land
+
 var is_open := false
 var has_pearls := true
 var _phase_t := 0.0
@@ -51,11 +53,17 @@ func take_hit(damage: int, dir: Vector2) -> void:
 	velocity.x = 0.0
 
 
-## A tentacle reached in.
-func prick(_by: Player) -> void:
+## There's nothing to hold on to but the pearls.
+func is_slippery() -> bool:
+	return not is_open or not has_pearls
+
+
+## A tentacle reached in. The pearls come out on that side, not back into the clam.
+func prick(by: Player) -> void:
 	if is_open and has_pearls:
 		has_pearls = false
-		_drop_pearls()
+		var side := signf(by.global_position.x - global_position.x)
+		Pearls.drop(get_parent(), position + Vector2((_half.x + PEARLS_OUT) * (side if side != 0.0 else 1.0), -_half.y), randi_range(pearls.x, pearls.y))
 		pearls = Vector2i.ZERO
 		_snap()
 

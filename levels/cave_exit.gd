@@ -27,6 +27,8 @@ const WAVES: Array[Array] = [
 ]
 const SLUG_ROAM := 200.0  # so none of them ends up where you can't reach it
 const WARN_TIME := 1.0  # eyes in the burrows before they come out
+const STRANDED_AFTER := 3.0  # above the arena, before it comes down again
+const PLANK := 14.0  # a bit more than how thick one is
 const TILE := 32.0
 
 const CLEARED := &"cave_exit_cleared"
@@ -56,6 +58,7 @@ const PLACEHOLDER_LATE := "[Placeholder] You made it out after all, long after t
 var fighting := false
 var wave := -1  ## which one is on, from 0
 var _foes: Array[Node] = []
+var _stranded_t := {}
 var _spawn_t := -1.0
 var _all := 0  # siblings
 var _relief_t := -1.0  # time since the last enemy died
@@ -156,7 +159,9 @@ func _fight(delta: float) -> void:
 		_spawn_t -= delta
 		if _spawn_t <= 0.0:
 			_spawn()
-	elif not _foes.any(func(foe: Variant) -> bool: return is_instance_valid(foe) and not foe.is_queued_for_deletion()):
+		return
+	_bring_down(delta)
+	if not _foes.any(func(foe: Variant) -> bool: return is_instance_valid(foe) and not foe.is_queued_for_deletion()):
 		if wave + 1 < WAVES.size():
 			_next_wave()
 		else:
@@ -167,6 +172,22 @@ func _fight(delta: float) -> void:
 			play_scene()
 			Game.slow_motion(LAST_HIT_SPEED, LAST_HIT_TIME)
 			player.shake(4.0)
+
+
+## Thrown onto something so high up that you can't get at it, a foe would keep the doors shut
+## for good. So after a while it lets itself fall through the planks.
+func _bring_down(delta: float) -> void:
+	for foe: Variant in _foes:
+		if not is_instance_valid(foe):
+			continue
+		var creature := foe as Creature
+		if creature.is_held() or creature.global_position.y > fight_area.position.y:
+			_stranded_t.erase(creature)
+			continue
+		_stranded_t[creature] = _stranded_t.get(creature, 0.0) + delta
+		if _stranded_t[creature] > STRANDED_AFTER:
+			_stranded_t.erase(creature)
+			creature.global_position.y += creature.half_size().y * 2.0 + PLANK
 
 
 func _spawn() -> void:

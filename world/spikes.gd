@@ -10,7 +10,7 @@ extends Area2D
 
 func _ready() -> void:
 	collision_layer = Player.LAYER_HAZARDS
-	collision_mask = Player.LAYER_PLAYER | Player.LAYER_ENEMIES
+	collision_mask = Player.LAYER_PLAYER | Player.LAYER_ENEMIES | Player.LAYER_PROPS
 	if bouncy:
 		add_to_group("pogo")
 	body_entered.connect(_on_body_entered)
@@ -19,5 +19,7 @@ func _ready() -> void:
 func _on_body_entered(body: Node2D) -> void:
 	if body is Player:
 		(body as Player).hit_hazard()
+	elif body is Pebble:
+		(body as Pebble).lost_in_spikes(self)
 	elif body.has_method("take_hit"):
 		body.call("take_hit", enemy_damage, Vector2.UP)

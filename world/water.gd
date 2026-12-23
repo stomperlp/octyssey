@@ -39,6 +39,22 @@ static func sink(speed: float, fastest: float, gravity: float, delta: float) -> 
 	return ease_to(speed, fastest, gravity / fastest, delta)
 
 
+## move_and_slide() in water that moves too, at `flow` (see Current). `velocity` stays the
+## body's own, without the flow. What it runs into only takes the speed that went in there.
+static func move_with(body: CharacterBody2D, flow: Vector2) -> void:
+	if flow == Vector2.ZERO:
+		body.move_and_slide()
+		return
+	var own := body.velocity
+	var both := own + flow
+	body.velocity = both
+	body.move_and_slide()
+	for axis in 2:
+		if absf(body.velocity[axis] - both[axis]) > 1.0 and signf(own[axis]) == signf(both[axis]):
+			own[axis] = 0.0
+	body.velocity = own
+
+
 ## How far something caught by an arm moves this frame, `to` pointing to where the arm
 ## wants it.
 static func reel(to: Vector2, held_time: float, delta: float) -> Vector2:

@@ -141,5 +141,6 @@ I read 1, 3, 4 and 5 in full. Of 2 I read the first half and a summary of the re
 - **The map:** drawn as you explore, not found. See [[The map]].
 - **More uses for the locks:** [[The way out]] has a den for [[Squeeze]], a wide cave for [[Float]] or the [[Ink dash]], and a low passage for the Ink dash. Nothing needs the [[Shell shield]].
 - **Creatures as locks:** a [[Manta ray]] to ride is in [[The reef]]. A [[Mantis shrimp]] that opens walls and an [[Anemone]] to bounce on can be tried out: [[Creature ideas]].
+- **[[Currents]]:** built, for trying out. Strong ones take the [[Fast fall]], weak ones going up take [[Float]]. The [[Ink dash]] doesn't get you through. No room of the world has one yet.
 - **Growing:** not built. The third and fourth arm are in no room yet, see [[More arms]].
 - **Characters giving tools:** none does yet. The [[Slash]] is made at the [[Rock bench]].

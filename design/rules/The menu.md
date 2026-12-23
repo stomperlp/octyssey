@@ -13,4 +13,7 @@ One menu with three tabs. The game waits while it's open.
 - The key of a tab opens the menu there, and closes it again. So does Escape.
 - It doesn't open while somebody talks to you.
 
+- Hints everywhere name the keys, or the buttons once you touch a gamepad.
+- It fills the screen already, so a bigger GUI size doesn't change it.
+
 Settings and saved games aren't in here. They're in the pause menu: Escape, or Back on a gamepad.

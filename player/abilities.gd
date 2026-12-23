@@ -11,6 +11,8 @@ const WALL_CLING := &"wall_cling"
 const DASH := &"dash"
 const FLOAT := &"float"
 const SQUEEZE := &"squeeze"
+const DOUBLE_JUMP := &"double_jump"
+const FAST_FALL := &"fast_fall"
 const THIRD_ARM := &"third_arm"
 const FOURTH_ARM := &"fourth_arm"
 const PEARL := &"pearl"  # Kresnek's; only from robbing it
@@ -36,6 +38,14 @@ const INFO := {
 	SQUEEZE: {
 		"name": "Squeeze",
 		"text": "{move_up} at a round hole slips you inside. Point at another hole to go there, {jump} to come out.",
+	},
+	DOUBLE_JUMP: {
+		"name": "Double jump",
+		"text": "{jump} again in mid-water: one more jump, until you touch something.",
+	},
+	FAST_FALL: {
+		"name": "Fast fall",
+		"text": "Hold {move_down} while you sink to dive, even against a strong current.",
 	},
 	THIRD_ARM: {
 		"name": "Third arm",

@@ -78,13 +78,11 @@ func enter(hole: Hole) -> void:
 	_player.collision_layer = 0
 	_player.collision_mask = 0
 	_player.visual.visible = false
-	inside_t = 0.0
 	_aim = Vector2(_player._key_x(), _player._key_y())  # what's held down already doesn't count
 	_aim_t = INF
 	_puff()
 	_arrive(hole)
-	if hole.target_level != "":
-		Game.travel(hole.target_level, hole.target_gate, _player)
+	if _goes_elsewhere():
 		return
 	var others := hole.connected()
 	for other in others:
@@ -104,9 +102,18 @@ func wait_in(hole: Hole) -> void:
 func _arrive(hole: Hole) -> void:
 	inside = hole
 	heading_for = null
+	inside_t = 0.0  # a new breath at every hole
 	_player.global_position = hole.global_position
 	hole.hint(false)
 	hole.peek(true)
+
+
+## The hole we're in leads to another level, so off we go.
+func _goes_elsewhere() -> bool:
+	if inside.target_level == "":
+		return false
+	Game.travel(inside.target_level, inside.target_gate, _player)
+	return true
 
 
 func _squeeze_to(hole: Hole) -> void:
@@ -119,13 +126,15 @@ func _squeeze_to(hole: Hole) -> void:
 ## there to stay for long.
 func state_in_hole(delta: float) -> void:
 	_player.velocity = Vector2.ZERO
-	_player._can_air_dash = true
+	_player._refresh_air_moves()
 	inside_t += delta
 	if heading_for != null:
 		_player.global_position = _player.global_position.move_toward(heading_for.global_position, _player.hole_speed * delta)
 		if _player.global_position != heading_for.global_position:
 			return
 		_arrive(heading_for)
+		if _goes_elsewhere():
+			return
 		if inside.connected().size() == 1:
 			leave()
 		return

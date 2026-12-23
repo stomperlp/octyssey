@@ -244,7 +244,7 @@ func state_lean(delta: float) -> void:
 	var ix := _player._input_x()
 	var iy := _player._input_y()
 	_player._turn_to(ix)
-	_player._can_air_dash = true
+	_player._refresh_air_moves()
 	var turning := _lean_turn_t > 0.0
 	if turning:
 		_lean_turn_t -= delta
@@ -433,7 +433,7 @@ func _try_corner_leaning(dir: Vector2) -> bool:
 
 ## On the way round a corner, in a curve.
 func state_corner(delta: float) -> void:
-	_player._can_air_dash = true
+	_player._refresh_air_moves()
 	if arms.is_empty():
 		_player.state = State.NORMAL
 		return
@@ -569,7 +569,7 @@ func state_span(delta: float) -> void:
 		_lean_home = along * _player.global_position.dot(along) + span_axis * ((span_lo if lo else span_hi) - side * half)
 		return
 	_player._turn_to(ix)
-	_player._can_air_dash = true
+	_player._refresh_air_moves()
 
 	if _player._jump_buffer_t > 0.0:
 		let_go()

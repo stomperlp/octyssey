@@ -12,6 +12,7 @@ enum Mode { GLIDE, AIM, SWOOP, REST }
 @export var swoop_speed := 430.0
 @export var swoop_time := 0.85
 @export var rest_time := 1.4
+@export var max_rise := 48.0  ## doesn't swoop higher than this above its place, so it's no lift
 
 var mode := Mode.GLIDE
 var _mode_t := 0.0
@@ -74,7 +75,10 @@ func _swim_velocity() -> Vector2:
 		Mode.AIM:
 			return -_aim * 40.0
 		Mode.SWOOP:
-			return _aim * swoop_speed
+			var swoop := _aim * swoop_speed
+			if global_position.y < _place.y - max_rise:
+				swoop.y = maxf(swoop.y, 0.0)
+			return swoop
 		Mode.REST:
 			return Vector2.ZERO
 	_home = _place

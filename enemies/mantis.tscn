@@ -13,14 +13,14 @@ size = Vector2(58, 36)
 
 [node name="Mantis" type="CharacterBody2D"]
 script = ExtResource("1_mantis")
-attack_range = Vector2(78, 46)
+attack_range = Vector2(52, 46)
 windup_time = 0.75
 tell_time = 0.22
 strike_time = 0.08
 recover_time = 0.95
 attack_cooldown = 0.6
 chase_speed = 95.0
-keep_distance = 50.0
+keep_distance = 38.0
 max_health = 24
 pearls = Vector2i(1, 2)
 ink_value = 50.0

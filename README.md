@@ -37,6 +37,8 @@ Things the game doesn't tell you yet:
 - **Between two walls.** Holding one, throw an arm at the other to climb between them.
 - **Slash down** in the air to bounce off enemies and spikes.
 - **Planks.** Down and jump drops through.
+- **Currents.** They carry you along. You can't hold on to anything but a ring in a strong one,
+  and only a fast fall (hold down while sinking) gets you down against it.
 - **Holes.** Up, standing in front of one. Blue-green rim with an arrow: to another room.
   A pearl inside: rest and save. The golden ones are for everyone, the small violet
   ones only if you can squeeze. Plain dark ones: slip in, if you've learned to
@@ -102,11 +104,11 @@ Escape, then Settings; or from the title screen. What you change goes into
 | `player/` | The octopus: `player.gd` moves it, its parts are `tentacles`, `grips`, `carrying`, `slash`, `shield`, `squeezing`, `player_visual` and `player_camera`. Also its arms, the lists of what you can own (`Abilities`, `Tools`, `Materials`, `Trinkets`, `Keepsakes`), `Recipes`, and where each room is on the map (`WorldMap`) |
 | `enemies/` | `Creature` is the base of them all, `Attacker` of those with real attacks. The eel and Radula stand alone |
 | `levels/` | The rooms: `mothers_cave` (start), `cave_exit`, `cave_mouth`, `reef`, `combat_room`, `eel_den`, `eel_cave`, `hoop_room` |
-| `world/` | What you put in a room: terrain, gates, save points, holes, pickups, rocks, hoops, fish, corals, characters |
+| `world/` | What you put in a room: terrain, gates, save points, holes, pickups, rocks, hoops, fish, corals, currents, characters |
 | `ui/` | Title screen, settings, pause menu, the menu with its three pages (`game_menu.gd`; map, bag, tools), HUD, dialogs, the bench (`craft_menu.gd` to choose, `forge.gd` to hammer), boss bar, hitbox overlay |
 | `addons/room_hints/` | The *Rooms* menu and the hints in the editor's 2D view. The game doesn't use it |
 | `design/` | Notes and plans, for Obsidian. Start with `Start here.md` |
-| `tests/` | The tests and the bots, and `test_room.tscn`: a room with a spot for every way of moving and every weight of enemy, and `creature_room.tscn` for trying out new creatures |
+| `tests/` | The tests and the bots, and `test_room.tscn`: a room with a spot for every way of moving and every weight of enemy, and `creature_room.tscn` and `current_room.tscn` for trying out new creatures and currents |
 
 ## Building rooms in the editor
 

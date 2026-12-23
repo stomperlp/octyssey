@@ -100,7 +100,7 @@ func _reachable() -> Array[Rect2]:
 	for i in LANES:
 		var beside := across * wide * (i - (LANES - 1) * 0.5)
 		var free := 0.0
-		if _way_to(from, from + beside) >= beside.length():
+		if _first_wall(from, from + beside).is_empty():
 			free = minf(_way_to(from + beside, from + beside + direction * far) + 2.0, far)
 		whole = whole and free >= far
 		if free > near:
@@ -113,10 +113,15 @@ func _reachable() -> Array[Rect2]:
 
 ## How far it is to the first wall on the way, or all the way.
 func _way_to(from: Vector2, to: Vector2) -> float:
+	var wall := _first_wall(from, to)
+	return from.distance_to(to if wall.is_empty() else wall["position"])
+
+
+## What a ray finds, or nothing.
+func _first_wall(from: Vector2, to: Vector2) -> Dictionary:
 	_wall_ray.from = from
 	_wall_ray.to = to
-	var wall := get_world_2d().direct_space_state.intersect_ray(_wall_ray) if from != to else {}
-	return from.distance_to(to if wall.is_empty() else wall["position"])
+	return get_world_2d().direct_space_state.intersect_ray(_wall_ray) if from != to else {}
 
 
 func _hit(target: Object) -> void:
@@ -183,13 +188,23 @@ func hitboxes() -> Array[Hitbox]:
 
 # ---------------------------------------------------------------- looks
 
+## Round, but cut off where a wall stops it.
 func _show() -> void:
 	var half := _size() * 0.5
 	var points := PackedVector2Array()
 	for i in 16:
 		var angle := TAU * i / 16.0
 		points.append(direction * REACH + Vector2(cos(angle) * half.x, sin(angle) * half.y))
-	polygon = points
+	_areas = _reachable()
+	var corners := PackedVector2Array()
+	var pieces: Array[PackedInt32Array] = []
+	for area in _areas:
+		var box := Rect2(area.position - _player.global_position, area.size)
+		for piece in Geometry2D.intersect_polygons(points, [box.position, Vector2(box.end.x, box.position.y), box.end, Vector2(box.position.x, box.end.y)]):
+			pieces.append(PackedInt32Array(range(corners.size(), corners.size() + piece.size())))
+			corners.append_array(piece)
+	polygon = corners
+	polygons = pieces
 	visible = true
 	fade_t = FADE_TIME
 

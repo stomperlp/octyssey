@@ -53,6 +53,12 @@ const HATCH_INK := 60.0
 const STRUGGLES := 5  # caught without a slash: this many presses get you loose too
 const FLING_SPEED := 1300.0
 const CUT_GRACE := 0.8  # nothing hurts you for so long after you got loose
+const CLIMBED := &"climbed"  # you know how: remembered in the saved game
+const CLIMB_HINT_AFTER := 1.0
+const CLIMB_LEARNED := 0.4
+const ADRIFT_IN := [State.NORMAL, State.DASH, State.HURT]  # in these a current takes us along
+const CURRENT_RESPONSE := 7.0  # how quickly it gets hold of us, and lets go
+const DIVE_SPLASH := 400.0  # landing this fast pushes small things aside
 const STIR_REACH := 70.0  # dashing pushes small things this near aside
 const STIR_PUSH := 900.0
 
@@ -85,6 +91,11 @@ const STIR_PUSH := 900.0
 @export var lifted_fall_speed := 80.0  ## sinking speed while carrying something buoyant (a pufferfish)
 @export var coyote_time := 0.1  ## can still jump this long after leaving a ledge
 @export var jump_buffer_time := 0.12  ## jump pressed slightly before landing still counts
+
+@export_group("Double jump and fast fall")
+@export_range(0.1, 1.0, 0.05) var double_jump_lift := 0.85  ## as a share of a normal jump
+@export var dive_speed := 620.0  ## holding down while sinking. More than any stream that should let you through
+@export var dive_accel := 2600.0
 
 @export_group("Wall & ceiling cling")
 @export var climb_up_speed := 150.0
@@ -242,6 +253,10 @@ var _drop_t := 0.0  # dropping through a plank
 var _fall_t := 0.0
 var _floating := false
 var attack_damage := 4  # of a slash, see Tools
+var _can_double_jump := true
+var _diving := false
+var _flow := Vector2.ZERO  # what the current we're in adds to our own speed (see Current)
+var _in_strong_current := false
 var _float_blocked := false  # a slash or a hit cancels the glide until jump is pressed again
 var _last_air_speed := 0.0
 var _was_on_floor := false
@@ -271,6 +286,8 @@ var _stun_t := 0.0
 var _frozen_t := 0.0
 var _safe_pos := Vector2.ZERO
 var _safe_check_t := 0.0
+var _hung_t := 0.0  # on a wall, doing nothing
+var _climbed_t := 0.0
 var _catcher: Node2D  # who has us in its grip, see catch_by()
 var _struggled := 0
 var _fling_to := Vector2.INF
@@ -323,10 +340,12 @@ func _physics_process(delta: float) -> void:
 	_tick_timers(delta)
 	_read_keys()
 	_floating = false
+	_diving = false
+	_feel_current(delta)
 	_run_state(delta)
 
 	var pre_move_velocity := velocity
-	move_and_slide()
+	Water.move_with(self, _flow if state in ADRIFT_IN else Vector2.ZERO)
 	_corner_forgiveness(pre_move_velocity)
 	_be_shoved(delta)
 	_glide_on(delta)
@@ -430,11 +449,11 @@ func _state_normal(delta: float) -> void:
 	var on_floor := is_on_floor()
 	var ix := _input_x()
 	var iy := _input_y()
-	var can_cling := Game.has(Abilities.WALL_CLING)
+	var can_cling := Game.has(Abilities.WALL_CLING) and not in_strong_current()
 	var slick_floor := on_floor and grips.arms.is_empty() and _on_slick_floor()
 	if on_floor:
 		_coyote_t = coyote_time
-		_can_air_dash = true
+		_refresh_air_moves()
 
 	# Horizontal movement, with water resistance (slippery on slick tops)
 	if _control_lock_t <= 0.0:
@@ -489,18 +508,27 @@ func _state_normal(delta: float) -> void:
 		_jump_off()
 		_coyote_t = 0.0
 		Puff.bubbles(get_parent(), global_position + Vector2(0, body_size.y * 0.5), 4, Vector2(8, 3))
+	elif _jump_buffer_t > 0.0 and not on_floor and _can_double_jump and Game.has(Abilities.DOUBLE_JUMP) and not _about_to_land():
+		_can_double_jump = false
+		_jump_off(double_jump_lift)
+		visual.squash(Vector2(1.2, 0.8))
+		Puff.bubbles(get_parent(), global_position + Vector2(0, body_size.y * 0.5), 9, Vector2(14, 3))
 	if _can_cut_jump and not _pressed("jump") and velocity.y < 0.0:
 		_can_cut_jump = false
 		_push_t = 0.0
 		_cut_t = jump_cut_time
 		_cut_vy = velocity.y
 	_ease_jump_cut(delta)
-	if not _push_off(delta):
-		_apply_gravity(delta)
-	# Float: hold jump while falling to sink slowly, for as long as you like
 	if on_floor:
 		_float_blocked = false
-	if not on_floor and velocity.y > float_fall_speed and _pressed("jump") and Game.has(Abilities.FLOAT) and not _float_blocked:
+	var floats := _pressed("jump") and Game.has(Abilities.FLOAT) and not _float_blocked
+	_diving = not on_floor and velocity.y > 0.0 and _down_held() and not floats and Game.has(Abilities.FAST_FALL) and not _is_lifted()
+	if _diving:
+		velocity.y = move_toward(velocity.y, dive_speed, dive_accel * delta)
+	elif not _push_off(delta):
+		_apply_gravity(delta)
+	# Float: hold jump while falling to sink slowly, for as long as you like
+	if not on_floor and velocity.y > float_fall_speed and floats:
 		velocity.y = move_toward(velocity.y, float_fall_speed, 2500.0 * delta)
 		_floating = true
 
@@ -541,6 +569,7 @@ func _state_cling() -> void:
 		velocity.y = 0.0
 	if carrying.is_eating():
 		velocity.y *= eat_move_mult
+	_learn_to_climb(climb)
 
 	if _jump_buffer_t > 0.0:
 		state = State.NORMAL
@@ -577,6 +606,23 @@ func _state_cling() -> void:
 			# Climbed past the top of the wall: hop up onto the ledge
 			velocity = Vector2(_wall_dir * 120.0, -ledge_pop_velocity)
 			_control_lock_t = 0.15
+
+
+## Until you've climbed a wall for the first time, the key for it shows up when you hang there.
+func _learn_to_climb(climb: int) -> void:
+	if Game.recall(CLIMBED, false):
+		return
+	var delta := get_physics_process_delta_time()
+	_hung_t = _hung_t + delta if climb == 0 else 0.0
+	_climbed_t = _climbed_t + delta if climb < 0 else 0.0
+	if _climbed_t > CLIMB_LEARNED:
+		Game.remember(CLIMBED, true)
+	elif _hung_t > CLIMB_HINT_AFTER and _hung_t - delta <= CLIMB_HINT_AFTER:
+		visual.show_key(Settings.keys_text("move_up").get_slice("/", 0))
+
+
+func hangs_there_lost() -> bool:
+	return _hung_t > CLIMB_HINT_AFTER and not Game.recall(CLIMBED, false)
 
 
 func _state_ceiling() -> void:
@@ -618,7 +664,7 @@ func _enter_cling(dir: int) -> void:
 	state = State.CLING
 	_wall_dir = dir
 	velocity = Vector2.ZERO
-	_can_air_dash = true
+	_refresh_air_moves()
 	_can_cut_jump = false
 	facing = -dir
 
@@ -626,7 +672,7 @@ func _enter_cling(dir: int) -> void:
 func _enter_ceiling() -> void:
 	state = State.CEILING
 	velocity = Vector2.ZERO
-	_can_air_dash = true
+	_refresh_air_moves()
 	_can_cut_jump = false
 
 
@@ -683,7 +729,7 @@ func _pogo() -> void:
 	if state not in [State.LEAN, State.SPAN, State.HANG, State.LATCH]:
 		state = State.NORMAL
 	velocity.y = -_pogo_velocity
-	_can_air_dash = true
+	_refresh_air_moves()
 	_can_cut_jump = false
 
 
@@ -753,7 +799,41 @@ func _apply_gravity(delta: float) -> void:
 		if held is Creature and (held as Creature).lift > 0.0:
 			fastest = minf(fastest, lerpf(max_fall_speed, lifted_fall_speed, (held as Creature).lift))
 	if velocity.y > fastest:
-		velocity.y = maxf(fastest, velocity.y - 1500.0 * delta) if fastest < max_fall_speed else fastest
+		velocity.y = maxf(fastest, velocity.y - 1500.0 * delta)
+
+
+## Something in our arms keeps us from sinking.
+func _is_lifted() -> bool:
+	return carrying.all_carried().any(func(held: Node2D) -> bool: return held is Creature and (held as Creature).lift > 0.0)
+
+
+## So close to the ground that a jump should wait for it.
+func _about_to_land() -> bool:
+	var fall := velocity.y + _flow.y
+	return fall > 0.0 and test_move(global_transform, Vector2(0.0, fall * jump_buffer_time))
+
+
+## We touched something, or bounced: a dash and a second jump in mid-water are possible again.
+func _refresh_air_moves() -> void:
+	_can_air_dash = true
+	_can_double_jump = true
+
+
+## The water around us moves. A strong stream also tears us off whatever we hold on to.
+func _feel_current(delta: float) -> void:
+	var here := Current.at(global_position)
+	_in_strong_current = here.length() >= Current.TEARS
+	_flow = _flow.lerp(here, 1.0 - exp(-CURRENT_RESPONSE * delta))
+	if here == Vector2.ZERO and _flow.length() < 2.0:
+		_flow = Vector2.ZERO
+	if in_strong_current():
+		grips.let_go()
+		if state in [State.CLING, State.CEILING]:
+			state = State.NORMAL
+
+
+func in_strong_current() -> bool:
+	return _in_strong_current
 
 
 ## Launch speed that reaches `height` px against gravity plus rise drag, counting
@@ -1102,7 +1182,7 @@ func catch_by(catcher: Node2D, amount: int) -> bool:
 	_struggled = 0
 	_fling_to = Vector2.INF
 	var cutter := Game.loadout.find(Tools.SLASH)
-	visual.show_cut_key(Settings.keys_text(ARM_ACTIONS[cutter] if cutter >= 0 else &"jump").get_slice("/", 0))
+	visual.show_key(Settings.keys_text(ARM_ACTIONS[cutter] if cutter >= 0 else &"jump").get_slice("/", 0))
 	return true
 
 
@@ -1333,6 +1413,8 @@ func _after_move(delta: float) -> void:
 		_can_cut_jump = false
 		if _last_air_speed > 90.0:
 			Puff.bubbles(get_parent(), global_position + Vector2(0, body_size.y * 0.5), 5, Vector2(10, 2))
+		if _last_air_speed > DIVE_SPLASH:
+			Water.stir(self, STIR_REACH * 1.5, STIR_PUSH * 0.3)
 		if _last_air_speed > 180.0:
 			Puff.silt(get_parent(), global_position + Vector2(0, body_size.y * 0.5), 10, Vector2(10, 2))
 	if not on_floor:

@@ -3,7 +3,7 @@ tags: [object]
 ---
 Bits of metal that glow a little. Taken like all [[Items]]. How many you have shows next to your [[Pearls]], and in [[The bag]].
 
-- **For:** making the [[Slash]] at a [[Rock bench]] (two), and making it better (one, then two more). That's all five there are.
+- **For:** making the [[Slash]] at a [[Rock bench]] (two), and making it better (one, then two more). That takes five. There are six so far, so you can miss one.
 
 **Where**
 - [[Mother's Cave]]: two, one between the pebbles at the first [[Spikes]] and one in front of the bench

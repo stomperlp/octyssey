@@ -50,7 +50,7 @@ func _ready() -> void:
 	_hint.modulate = DIM
 	_hint.add_theme_font_size_override("font_size", 15)
 	add_child(_hint)
-	GuiScale.add(self, GuiScale.SCREEN * 0.5)
+	GuiScale.add(self, GuiScale.SCREEN * 0.5, 1.0)
 	Game.leaving.connect(close)
 	Settings.reloaded.connect(_write_keys)
 	_write_keys()

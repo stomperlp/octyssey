@@ -1,11 +1,13 @@
 class_name SaveSlots
 extends Control
 ## The eight saved games, one at the end of each arm (part of the title screen). An empty
-## one starts a new game, the others go on where you rested.
+## one starts a new game, the others go on where you rested. The one you're on can be deleted:
+## by a button right below it, or with the Delete key or X on a gamepad.
 
 signal closed
 
 const CARD := Vector2(236, 92)
+const DELETE := Vector2(110, 28)
 const MIDDLE := Vector2(640, 346)
 const SPREAD := Vector2(430, 250)
 const ARM := preload("res://ui/textures/tentacle.png")
@@ -19,7 +21,7 @@ const EMPTY_ARM := Color(0.5, 0.5, 0.62)
 var _cards: Array[Button] = []
 var _arms: Array[Sprite2D] = []
 var _note := Label.new()
-var _delete := Button.new()
+var _delete := Button.new()  # below the card it's for, so the mouse crosses no other one
 var _back := Button.new()
 var _picked := 1
 var _sure := false
@@ -58,21 +60,23 @@ func _ready() -> void:
 	_note.size = Vector2(560, 44)
 	_note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	add_child(_note)
-	for button: Button in [_delete, _back]:
-		button.size = Vector2(130, 44)
-		button.position = Vector2(830 if button == _delete else 980, 652)
-		button.mouse_entered.connect(button.grab_focus)
-		add_child(button)
 	_delete.name = "Delete"
-	_delete.text = "Delete"
+	_delete.size = DELETE
+	_delete.focus_mode = Control.FOCUS_NONE
+	_delete.add_theme_font_size_override("font_size", 15)
 	_delete.pressed.connect(_delete_picked)
+	add_child(_delete)
+	_back.size = Vector2(130, 44)
+	_back.position = Vector2(980, 652)
+	_back.mouse_entered.connect(_back.grab_focus)
+	add_child(_back)
 	_back.name = "Back"
 	_back.text = "Back"
 	_back.pressed.connect(close)
 	for i in SaveFile.SLOTS:
 		for side in 4:
 			var next: int = NEXT[i][side]
-			_cards[i].set_focus_neighbor([SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM][side], (_cards[next] if next >= 0 else _delete).get_path())
+			_cards[i].set_focus_neighbor([SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM][side], (_cards[next] if next >= 0 else _back).get_path())
 
 
 ## `slot`: the one to start on.
@@ -93,9 +97,17 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		close()
-	elif event is InputEventKey and event.is_pressed() and not event.is_echo() and (event as InputEventKey).physical_keycode == KEY_DELETE:
+	elif _asks_to_delete(event):
 		get_viewport().set_input_as_handled()
 		_delete_picked()
+
+
+func _asks_to_delete(event: InputEvent) -> bool:
+	if not event.is_pressed() or event.is_echo():
+		return false
+	var key := event as InputEventKey
+	var button := event as InputEventJoypadButton
+	return (key != null and key.physical_keycode == KEY_DELETE) or (button != null and button.button_index == JOY_BUTTON_X)
 
 
 func _refresh() -> void:
@@ -122,13 +134,18 @@ func _pick(slot: int) -> void:
 	_picked = slot
 	_sure = false
 	_delete.text = "Delete"
-	_delete.disabled = not SaveFile.is_taken(slot)
+	_delete.visible = SaveFile.is_taken(slot)
+	_delete.position = _cards[slot - 1].position + Vector2((CARD.x - DELETE.x) * 0.5, CARD.y)
 	if not SaveFile.is_taken(slot):
 		_note.text = "Arm %d is free" % slot
 	elif SaveFile.read_slot(slot).is_empty():
-		_note.text = "Arm %d: this save is damaged and can't be read" % slot
+		_note.text = "Arm %d: this save is damaged and can't be read.   %s: delete" % [slot, _delete_key()]
 	else:
-		_note.text = "Arm %d: go on from here" % slot
+		_note.text = "Arm %d: go on from here.   %s: delete" % [slot, _delete_key()]
+
+
+func _delete_key() -> String:
+	return "X" if Settings.on_gamepad else "Delete"
 
 
 func _choose(slot: int) -> void:

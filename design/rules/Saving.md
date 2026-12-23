@@ -1,7 +1,7 @@
 ---
 tags: [rule]
 ---
-There are eight saved games, one for each arm.
+There are eight saved games, one for each arm. The Delete button under one (or the Delete key, or X on a gamepad) deletes it, after asking once.
 
 **When the game saves**
 - When you rest at one of the [[Save holes]].

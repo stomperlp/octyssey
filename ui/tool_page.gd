@@ -134,8 +134,13 @@ func _refresh() -> void:
 		var i := _slots.find(focused)
 		_info.text = _tool_text(Game.loadout[i]) if i < Tools.ARM_SLOTS else _leg_text(i - Tools.ARM_SLOTS)
 	_controls.text = _controls_text()
-	_abilities.text = "\n[font_size=6] [/font_size]\n".join(Abilities.INFO.keys().filter(Game.has).map(func(a: StringName) -> String:
+	_abilities.text = "\n[font_size=6] [/font_size]\n".join(Abilities.INFO.keys().filter(_is_listed).map(func(a: StringName) -> String:
 		return "[color=%s]%s[/color]\n%s" % [ABILITY_COLOR, Unlocks.title(a), Unlocks.how_to(a)]))
+
+
+## (More arms show by themselves, as slots.)
+func _is_listed(ability: StringName) -> bool:
+	return Game.has(ability) and ability not in [Abilities.THIRD_ARM, Abilities.FOURTH_ARM]
 
 
 ## (There's only one picture so far, so they all look like that.)

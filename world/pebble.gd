@@ -17,6 +17,7 @@ const SWAY := 70.0
 const MIN_HIT_SPEED := 220.0  # thrown pebbles only hurt while moving at least this fast
 const SPENT_SPEED := 90.0  # one thrown at you hurts until it's slower than this
 const GROW_BACK_TIME := 12.0
+const LOST_AFTER := 3.0  # in spikes, where nobody can fetch it
 
 @export var icon: Texture2D  ## shown in the hotbar when grabbed; empty = drawn from its shapes
 @export var throw_damage := 2
@@ -29,6 +30,7 @@ var _held := false
 var _trail: CPUParticles2D
 var _sway_t := randf() * TAU
 var _held_t := 0.0
+var _moved := false  # it isn't where it was placed any more
 var _thrown := false
 var _carry_velocity := Vector2.ZERO
 var _flight_velocity := Vector2.ZERO  # velocity before this step's collisions, for the hit direction
@@ -58,6 +60,10 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	var flow := Current.at(global_position)
+	if flow != Vector2.ZERO and not _held:
+		sleeping = false
+		linear_velocity += flow * linear_damp * delta  # (what linear_damp takes is measured against the water)
 	if _held:
 		# Carried by the tentacle: follow the hold point, sliding along walls
 		var before := global_position
@@ -84,6 +90,7 @@ func _physics_process(delta: float) -> void:
 
 func grab() -> void:
 	_held = true
+	_moved = true
 	collision_mask &= ~Player.LAYER_ONEWAY  # carried things don't snag on planks
 	_held_t = 0.0
 	_set_thrown(false)
@@ -140,6 +147,7 @@ func teleport(pos: Vector2) -> void:
 func throw(velocity: Vector2, by: Node2D = null) -> void:
 	thrower = by
 	_held = false
+	_moved = true
 	collision_mask |= Player.LAYER_ONEWAY
 	freeze = false
 	linear_velocity = velocity
@@ -171,6 +179,14 @@ func _hit_you() -> void:
 	var player := get_tree().get_first_node_in_group("player") as Player
 	if thrower != null and Hitbox.of($CollisionShape2D as CollisionShape2D).hits(player) and not player.is_untouchable():
 		player.take_damage(1, global_position)
+		shatter()
+
+
+## It fell into spikes. If you threw it there and it stays there, it breaks, so there's soon
+## a new one in its old place.
+func lost_in_spikes(spikes: Area2D) -> void:
+	await get_tree().create_timer(LOST_AFTER, false, true).timeout
+	if is_inside_tree() and _moved and not _held and _home.is_finite() and is_instance_valid(spikes) and spikes.overlaps_body(self):
 		shatter()
 
 

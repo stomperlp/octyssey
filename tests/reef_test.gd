@@ -21,6 +21,7 @@ func _ready() -> void:
 	await _nook()
 	await _secrets()
 	await _left_of_the_cave()
+	await _no_ways_around()
 	await _coral()
 	finish()
 
@@ -121,20 +122,20 @@ func _shelf() -> void:
 	_only([Abilities.TENTACLE, Abilities.WALL_CLING, Abilities.FLOAT])
 	check("floating does (%.1f)" % await _cross("left", 41.0, 11.0, ["float"]), _best.x <= 0.0)
 	_only([Abilities.TENTACLE, Abilities.WALL_CLING, Abilities.DASH])
+	check("...or the dash straight up from the cliff's edge", await _dash_up(11.3, 27.0, 13.0, "left"))
+	_only([Abilities.TENTACLE, Abilities.WALL_CLING])
 	var highest := INF
 	for x: float in [4.0, 6.0, 9.0, 11.0]:
 		await _put(x, 26.0 if x < 10.0 else 27.0)
 		Input.action_press("move_up")
 		Input.action_press("jump")
 		for i in 90:
-			if i == 30:
-				Input.action_press("dash")
-			elif i in [45, 60, 75]:
+			if i in [30, 45, 60, 75]:
 				await tap("arm_1")
 			await get_tree().physics_frame
 			highest = minf(highest, _tile().y)
 		_let_go()
-	check("nor can you get up there from below (%.1f)" % highest, highest > 16.5)
+	check("with neither you can't get up there from below (%.1f)" % highest, highest > 16.5)
 
 
 ## Closed off. Only for those who can squeeze.
@@ -267,6 +268,8 @@ func _left_of_the_cave() -> void:
 		check("...%s the ink dash (%.1f)" % ["but not for" if "dash" in way[3] else "and for", dashed], (dashed <= 0.0) == ("dash" in way[3]))
 		_only([Abilities.TENTACLE, Abilities.WALL_CLING, Abilities.FLOAT])
 		check("...but not for floating", await _cross("left", way[1], way[2], ["float"]) <= 0.0)
+	_only([Abilities.TENTACLE, Abilities.WALL_CLING, Abilities.DASH])
+	check("the west shelf: also with the dash straight up from the lookout", await _dash_up(-155.6, 30.0, 12.6, "right"))
 	# nor from above: the walls next to them can't be climbed
 	_only([Abilities.TENTACLE, Abilities.WALL_CLING, Abilities.DASH])
 	for wall: Array in [["left", -173.0, 36.0], ["right", -11.5, 37.0], ["right", 172.0, 26.0]]:
@@ -282,6 +285,66 @@ func _left_of_the_cave() -> void:
 			_player().health = _player().max_health
 		_let_go()
 		check("no way up the cliff at %d (%.0f)" % [wall[1], highest], highest > 12.0)
+
+
+## Ways around the abilities that testers found.
+func _no_ways_around() -> void:
+	print("  -- no ways around --")
+	_only([Abilities.TENTACLE, Abilities.WALL_CLING, Abilities.DASH])
+	var held: Array[int] = []
+	for x: int in [-150, -120, -81, -40, 10, 60, 86, 120, 160]:
+		await _put(x, 5.0)
+		Input.action_press("move_up")
+		_player().global_position = Vector2(x + 0.5, 1.0) * TILE + Vector2(0, 24)
+		_player().velocity = Vector2(0, -200)
+		var stuck := false
+		for i in 40:
+			await get_tree().physics_frame
+			stuck = stuck or _player().state == Player.State.CEILING
+			_player().health = _player().max_health
+		if stuck:
+			held.append(x)
+	_let_go()
+	check("nobody crawls along the top of the room %s" % [held], held.is_empty())
+	_only([Abilities.TENTACLE, Abilities.WALL_CLING])
+	var hung := 0
+	for try in 6:
+		await _put(-147.0, 30.0)
+		Input.action_press("jump")
+		if try % 2 == 0:
+			Input.action_press("move_left")
+		await frames(16 + try * 4)
+		Input.action_press("move_up")
+		await tap("arm_1")
+		await frames(20)
+		hung += int(_tile().y < 24.5 or _player().state in [Player.State.HANG, Player.State.CEILING])
+	_let_go()
+	check("nothing hangs down from the west shelf to climb up by (%d)" % hung, hung == 0)
+	var ray := (load("res://enemies/manta.tscn") as PackedScene).instantiate() as Manta
+	ray.position = Vector2(-100, 29.5) * TILE
+	_level().add_child(ray)
+	await _put(-100.0, 27.0)
+	var top := INF
+	_player()._invuln_t = 60.0
+	for i in 400:
+		_player().global_position = Vector2(ray.global_position.x, ray.global_position.y - 170.0)
+		_player().velocity = Vector2.ZERO
+		if i % 100 == 0:
+			ray.take_hit(1, Vector2.DOWN)
+		await get_tree().physics_frame
+		top = minf(top, ray.global_position.y / TILE)
+	check("an angry manta is no lift to the island (row %.1f)" % top, top > 26.0)
+	ray.free()
+	_player()._invuln_t = 0.0
+	await _put(-33.0, 57.0)
+	Input.action_press("move_left")
+	for i in 400:
+		_press("jump", i % 45 > 24)
+		await get_tree().physics_frame
+		if _tile().x < -47.0:
+			break
+	_let_go()
+	check("along the sea floor below the platform (%.0f, %.0f)" % [_tile().x, _tile().y], _tile().x < -47.0)
 
 
 # ---------------------------------------------------------------- coral
@@ -357,6 +420,38 @@ func _cross(side: String, from: float, to: float, help: Array[String]) -> float:
 
 
 ## Row of the first solid tile below the sky there.
+## Jumps, dashes straight up past an edge and goes to that side. Did it land up there?
+func _dash_up(from: float, row: float, turn: float, side: String) -> bool:
+	for wait: int in [14, 20, 26]:
+		await _put(from, row)
+		_player().ink = _player().max_ink
+		Input.action_press("jump")
+		await frames(2)
+		if side == "left":
+			Input.action_press("move_right")  # out from under the edge first
+			await until(func() -> bool: return _tile().x > from + 1.4, 40)
+			Input.action_release("move_right")
+		await frames(wait)
+		Input.action_release("jump")
+		Input.action_press("move_up")
+		Input.action_press("dash")
+		var landed := false
+		for i in 220:
+			await get_tree().physics_frame
+			if i == 50:
+				Input.action_release("dash")
+			if _tile().y < turn:
+				Input.action_release("move_up")
+				Input.action_press("move_" + side)
+			elif _tile().y < turn + 2.5 and _player().is_on_floor():
+				landed = true
+				break
+		_let_go()
+		if landed:
+			return true
+	return false
+
+
 func _ground(x: float) -> float:
 	for y in range(2, 60):
 		if _level().terrain.kind_at(Vector2(x, y + 0.5) * TILE) == "solid":

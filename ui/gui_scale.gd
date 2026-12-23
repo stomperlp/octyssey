@@ -2,15 +2,18 @@ class_name GuiScale
 extends Node
 ## Put one of these under a CanvasLayer (GuiScale.add) and everything on it grows and
 ## shrinks with the GUI size from the settings, staying where it is around `pivot`.
+## `most`: what fills the whole screen already can't get any bigger without being cut off.
 
 const SCREEN := Vector2(1280, 720)
 
 var pivot := Vector2.ZERO
+var most := INF
 
 
-static func add(layer: CanvasLayer, around := Vector2.ZERO) -> void:
+static func add(layer: CanvasLayer, around := Vector2.ZERO, at_most := INF) -> void:
 	var node := GuiScale.new()
 	node.pivot = around
+	node.most = at_most
 	layer.add_child(node)
 
 
@@ -25,5 +28,6 @@ func _ready() -> void:
 
 func _apply() -> void:
 	var layer := get_parent() as CanvasLayer
-	layer.scale = Vector2.ONE * amount()
-	layer.offset = pivot * (1.0 - amount())
+	var size := minf(amount(), most)
+	layer.scale = Vector2.ONE * size
+	layer.offset = pivot * (1.0 - size)

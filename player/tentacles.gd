@@ -8,6 +8,8 @@ extends Node
 const State := Player.State
 const PLANT_LENGTH := 30.0  # how far an arm goes to reach the surface we're on
 const CLOSE_BY := 80.0  # without pointing, arms find things this near on any side
+const TOUCHING := 14.0
+const AT_OUR_FEET := 26.0
 const SLIP_COLOR := Color(0.75, 0.8, 0.9, 0.7)  # an arm that found no hold
 const SWING_SPEED := 130.0  # arriving at a ring, we give way a little...
 const SWING_PULL := 130.0  # ...and come to rest, without rocking to and fro
@@ -223,7 +225,7 @@ func _pick_target(choices: Array[Vector2], plant: Vector2) -> Node2D:
 	if things.is_empty():
 		return null
 	if plant != Vector2.ZERO and _player._pointing().normalized() == plant:
-		return _seek(things, plant, false, true)  # straight into the surface: that, or an item at your feet
+		return _seek(things, plant, false, true)  # straight into the surface: that, or something small at your feet
 	# Two keys held: right between them
 	var dir := choices[0] if choices.size() == 1 else (choices[0] + choices[1]).normalized()
 	var found := _seek(things, dir, plant == Vector2.ZERO)
@@ -269,13 +271,14 @@ func _in_reach() -> Array[Node2D]:
 func _seek(things: Array[Node2D], dir: Vector2, snacks := true, only_items := false) -> Node2D:
 	var best: Node2D = null
 	var best_cost := INF
+	var touching := AT_OUR_FEET if only_items else TOUCHING  # that close, the direction doesn't matter
 	for thing in things:
-		if (thing is Snack and not snacks) or (only_items and thing is not Item):
+		if (thing is Snack and not snacks) or (only_items and not _is_at_our_feet(thing)):
 			continue
 		var spread := PI / 4.0 if is_hook(thing) else _player.tentacle_aim_help
 		var to := _nearest_part(thing)
 		var angle := minf(absf(dir.angle_to(to)), absf(dir.angle_to(thing.global_position - _player.global_position)))
-		if to.length() > _player.tentacle_range or (to.length() > 14.0 and angle > spread + 0.02):
+		if to.length() > _player.tentacle_range or (to.length() > touching and angle > spread + 0.02):
 			continue
 		var cost := to.length() + angle / spread * 60.0 + (100.0 if thing is Snack else 0.0) - (45.0 if thing is Creature else 20.0 if thing is Item else 0.0) \
 				+ (50.0 if thing is Creature and (thing as Creature).is_wary() else 0.0)
@@ -285,6 +288,11 @@ func _seek(things: Array[Node2D], dir: Vector2, snacks := true, only_items := fa
 			best_cost = cost
 			best = thing
 	return best
+
+
+## Small things to pick up: they go before planting the arm right there.
+func _is_at_our_feet(thing: Node2D) -> bool:
+	return thing is Item or (thing is Pebble and thing is not Rock)
 
 
 ## From us to the closest bit of something: big creatures are reached at their edge.
@@ -378,6 +386,8 @@ func _touch(arm: Arm, collider: Object, point: Vector2, normal: Vector2) -> void
 		_slip(arm, point)  # no hold between spikes, so you can't haul yourself along a ceiling full of them
 	elif _player.grips.surface_dir() != Vector2.ZERO and _player.grips.surface_dir().dot(normal) < -0.7:
 		_player.grips.plant(arm)  # we got to that surface before it did
+	elif _player.in_strong_current():
+		_slip(arm, point)
 	elif not Game.has(Abilities.WALL_CLING) and normal.y > -0.7:
 		_slip(arm, point)  # nothing to hold on with yet
 	elif _player.grips.can_span(normal):
@@ -670,7 +680,7 @@ func _enter_hang() -> void:
 	_swing = Vector2.ZERO
 	_swing_v = _player.velocity.limit_length(SWING_SPEED)  # it takes a moment to come to rest
 	_player.velocity = Vector2.ZERO
-	_player._can_air_dash = true
+	_player._refresh_air_moves()
 	_player._can_cut_jump = false
 
 
@@ -685,7 +695,7 @@ func state_hang(delta: float) -> void:
 	_swing_v = Water.drag(_swing_v - _swing * SWING_PULL * delta, SWING_DRAG, delta)
 	_swing += _swing_v * delta
 	_player.velocity = (_grapple_target + _swing - _player.global_position) / delta * 0.3  # hold position
-	_player._can_air_dash = true
+	_player._refresh_air_moves()
 
 	if _player._jump_buffer_t > 0.0:
 		_release_grapple()
@@ -778,7 +788,7 @@ func state_latch(delta: float) -> void:
 		if (e is EelSegment or ride) and to.length() > _player.tentacle_range * 0.6:
 			end_latch(false)  # scraped off by a wall or a block
 			return
-	_player._can_air_dash = true
+	_player._refresh_air_moves()
 
 	for arm in _player._arms:
 		if arm.buffer_t <= 0.0:

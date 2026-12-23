@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/current.gd" id="1"]
+[ext_resource type="Shader" path="res://world/current.gdshader" id="2"]
+
+[sub_resource type="ShaderMaterial" id="streaks"]
+resource_local_to_scene = true
+shader = ExtResource("2")
+
+[node name="Current" type="Node2D"]
+z_index = -2
+material = SubResource("streaks")
+script = ExtResource("1")

@@ -91,13 +91,21 @@ func _crack() -> void:
 	Puff.pop(get_parent(), _middle(), LINE[kind], 16, size * 0.45)
 	Puff.rubble(get_parent(), _middle(), LINE[kind], 8, size * 0.45)
 	_rattle(4.0)
+	_flash(Color(1.7, 1.6, 1.4))
 	_redraw()
 
 
-## Not hard enough: a little dust, so you know it's not just rock.
+## Not hard enough: a little dust, so you know it's not just rock. But it goes dark instead
+## of lighting up, and there's no new crack.
 func _shake_off() -> void:
 	Puff.pop(get_parent(), _middle(), LINE[kind], 6, size * 0.4)
-	_rattle(2.0)
+	_rattle(1.0)
+	_flash(Color(0.45, 0.45, 0.5))
+
+
+func _flash(tint: Color) -> void:
+	_visual.modulate = tint
+	create_tween().tween_property(_visual, "modulate", Color.WHITE, 0.35)
 
 
 ## Dust trickles out of the cracks: something's behind there.
@@ -133,7 +141,7 @@ func _draw_wall() -> void:
 	if not secret:
 		if kind == Kind.NORMAL:
 			for y in range(16, int(size.y), 16):
-				_visual.draw_line(box.position + Vector2(0, y), box.position + Vector2(size.x, y), Color(line, 0.35), 1.0)
+				_visual.draw_line(box.position + Vector2(0, y), box.position + Vector2(size.x, y), Color(line, 0.6), 1.0)
 		_visual.draw_rect(box.grow(-3.0 if kind == Kind.STRONG else -1.0), line, false, 6.0 if kind == Kind.STRONG else 2.0)
 	if sealed:
 		return

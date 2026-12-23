@@ -173,7 +173,7 @@ func _on_foot(delta: float) -> void:
 	else:
 		_knock_t -= delta
 		_walk(_dir * _walk_speed() * grip_mult(), delta)
-	move_and_slide()
+	Water.move_with(self, Current.at(global_position))
 
 
 ## Walks at this speed. Just knocked about, it takes a moment to get going again, and in
@@ -231,7 +231,7 @@ func _float(delta: float) -> void:
 		velocity = Water.drag(velocity, Water.DRIFT_DRAG * 1.5, delta)
 	else:
 		velocity = velocity.lerp(_swim_velocity() * grip_mult(), 1.0 - exp(-_swim_response() * delta))
-	move_and_slide()
+	Water.move_with(self, Current.at(global_position))
 
 
 ## Where it swims: back and forth around its home, bobbing. Attackers override this.

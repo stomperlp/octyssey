@@ -10,6 +10,7 @@ extends CanvasLayer
 signal hitboxes_toggled
 signal invulnerable_toggled
 
+const ROW_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9, KEY_0, KEY_MINUS, KEY_EQUAL]  # one for each ability and tool
 const WIDTH := 236.0
 const ON := Color(0.75, 1.0, 0.8)
 const OFF := Color(0.55, 0.58, 0.66)
@@ -66,7 +67,7 @@ func _add_line(list: Control) -> Label:
 func _refresh() -> void:
 	var all := Unlocks.all()
 	for i in all.size():
-		_rows[i].text = " %d  %s" % [(i + 1) % 10, Unlocks.title(all[i])]
+		_rows[i].text = " %s  %s" % [OS.get_keycode_string(ROW_KEYS[i]).replace("Minus", "-").replace("Equal", "=") if i < ROW_KEYS.size() else " ", Unlocks.title(all[i])]
 		_rows[i].modulate = ON if Game.has(all[i]) else OFF
 	_keys.text = " Insert  everything\n Backspace  bosses are back\n Delete  new game\n %s hitboxes   %s invulnerable\n %s restart   %s reload settings\n %s close" % [
 		Settings.keys_text("debug_hitboxes"), Settings.keys_text("debug_invulnerable"), Settings.keys_text("debug_restart"),
@@ -97,8 +98,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				revive_bosses()
 			KEY_DELETE:
 				Game.new_game()
-		var i := 9 if key == KEY_0 else key - KEY_1
-		if i >= 0 and i < mini(_rows.size(), 10):
+		var i := ROW_KEYS.find(key)
+		if i >= 0 and i < _rows.size():
 			var what := Unlocks.all()[i]
 			Game.set_unlocked(what, not Game.has(what))
 
@@ -113,7 +114,16 @@ func revive_bosses() -> void:
 
 ## Off to where new creatures can be tried out (see tests/creature_room.gd).
 func creature_room() -> void:
-	Game.travel("res://tests/creature_room.tscn", "GateBack", get_tree().get_first_node_in_group("player") as Player)
+	_try_out("creature_room")
+
+
+## The same for streams, the double jump and the fast fall.
+func current_room() -> void:
+	_try_out("current_room")
+
+
+func _try_out(room: String) -> void:
+	Game.travel("res://tests/%s.tscn" % room, "GateBack", get_tree().get_first_node_in_group("player") as Player)
 
 
 ## Reads settings.cfg again, and gives you what it says you start with.

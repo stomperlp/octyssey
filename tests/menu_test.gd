@@ -16,6 +16,8 @@ func _ready() -> void:
 	menu = Game.get_node("SettingsMenu")
 	pause = Game.get_node("PauseMenu")
 	await _title()
+	await _hints()
+	await _big_gui()
 	await _controls()
 	await _others()
 	await _pausing()
@@ -60,7 +62,7 @@ func _title() -> void:
 				card.grab_focus()
 				await _press(way)
 				reached[get_viewport().gui_get_focus_owner()] = true
-	check("the keys reach all of them (%d)" % reached.size(), slots._cards.all(func(c: Button) -> bool: return c in reached) and slots._delete in reached)
+	check("the keys reach all of them (%d)" % reached.size(), slots._cards.all(func(c: Button) -> bool: return c in reached) and slots._back in reached)
 	slots._cards[0].grab_focus()
 	await _press(KEY_DELETE)
 	check("deleting asks first", "for good" in slots._note.text and SaveFile.is_taken(1))
@@ -68,6 +70,15 @@ func _title() -> void:
 	slots._cards[0].grab_focus()
 	await _press(KEY_DELETE)
 	check("...every time", SaveFile.is_taken(1))
+	slots._cards[1].grab_focus()
+	slots._cards[0].grab_focus()
+	var below := slots._delete.get_global_rect()
+	check("the button to delete touches its own card and no other", slots._delete.visible and slots._cards[0].get_global_rect().grow(1.0).intersects(below)
+		and slots._cards.slice(1).all(func(c: Button) -> bool: return not c.get_global_rect().intersects(below)))
+	slots._delete.pressed.emit()
+	check("...and is for the one you're on", "arm 1 " in slots._note.text and SaveFile.is_taken(1))
+	slots._cards[1].grab_focus()
+	check("...there's none for an empty one", not slots._delete.visible)
 	SaveFile.use(4)
 	SaveFile.write({"room": "gone soon"})
 	slots.open(4)
@@ -89,6 +100,32 @@ func _title() -> void:
 	check("Continue continues", Game.is_playing() and _level().scene_file_path == ARENA)
 	Game.to_title()
 	await frames(60)
+
+
+## Hints name the buttons of what you play with.
+func _hints() -> void:
+	check("hints name the keys", Settings.keys_text("jump") == "Space/Z")
+	var button := InputEventJoypadButton.new()
+	button.button_index = JOY_BUTTON_LEFT_STICK
+	Settings._input(button)
+	check("...or the buttons, once you use a gamepad", Settings.keys_text("jump") == "A" and Settings.keys_text("debug_panel") == "F1")
+	var drift := InputEventJoypadMotion.new()
+	drift.axis_value = 0.2
+	Settings._input(InputEventKey.new())
+	Settings._input(drift)
+	check("...a stick that isn't quite still doesn't count", Settings.keys_text("jump") == "Space/Z")
+
+
+func _big_gui() -> void:
+	Settings.change("display", "gui_scale", 1.5)
+	await frames(2)
+	var game_menu := Game.get_node("GameMenu") as GameMenu
+	var hint := game_menu.get_final_transform() * game_menu._hint.get_global_rect()
+	var tabs := game_menu.get_final_transform() * game_menu._row.get_global_rect()
+	var screen := Rect2(Vector2.ZERO, GuiScale.SCREEN)
+	check("at the biggest GUI size the menu still fits", screen.encloses(hint) and screen.encloses(tabs))
+	Settings.change("display", "gui_scale", 1.0)
+	await frames(2)
 
 
 func _controls() -> void:

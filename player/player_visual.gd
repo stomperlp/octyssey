@@ -15,7 +15,7 @@ var _ink_ramp := Gradient.new()
 var _ink_trail: CPUParticles2D  # while dashing
 var _wake: CPUParticles2D  # bubbles behind us when we're fast
 var _silt: CPUParticles2D  # kicked up by running
-var _cut_hint := Label.new()  # which key gets us loose
+var _key_hint := Label.new()  # the key to press now: to get loose, or to climb
 
 @onready var _player: Player = get_parent()
 @onready var _eye: Node2D = $Eye
@@ -25,13 +25,15 @@ var _cut_hint := Label.new()  # which key gets us loose
 ## and squash along with the body.
 func set_up() -> void:
 	_set_up_ink()
-	_set_up_cut_hint()
+	_set_up_key_hint()
 
 
 func update(delta: float) -> void:
 	var state := _player.state
 	var velocity := _player.velocity
 	var shape := Vector2(0.8, 1.2) if _player._push_t > 0.0 and state == State.NORMAL else Vector2.ONE  # stretches into a jump
+	if _player._diving:
+		shape = Vector2(0.82, 1.18)
 	scale = scale.lerp(shape, 1.0 - exp(-14.0 * delta))
 
 	# Hang upside down on ceilings (our origin is at the feet)
@@ -51,7 +53,7 @@ func update(delta: float) -> void:
 	_ink_trail.emitting = state == State.DASH and not winding_up
 	_wake.emitting = _player.get_real_velocity().length() + _player._dash_rest.length() > WAKE_SPEED or _player.is_flung()
 	_silt.emitting = state == State.NORMAL and _player.is_on_floor() and absf(velocity.x) > _player.run_speed * 0.7
-	_cut_hint.visible = state == State.CAUGHT and not _player.is_flung()
+	_key_hint.visible = (state == State.CAUGHT and not _player.is_flung()) or (state == State.CLING and _player.hangs_there_lost())
 
 
 func _tint(winding_up: bool) -> Color:
@@ -72,8 +74,8 @@ func squash(amount: Vector2) -> void:
 	scale = amount
 
 
-func show_cut_key(key: String) -> void:
-	_cut_hint.text = key
+func show_key(key: String) -> void:
+	_key_hint.text = key
 
 
 ## A gust of ink, sprayed out behind a dash for example.
@@ -133,17 +135,17 @@ func _make_ink() -> CPUParticles2D:
 	return ink
 
 
-func _set_up_cut_hint() -> void:
-	_cut_hint.position = Vector2(-40, -62)
-	_cut_hint.size = Vector2(80, 26)
-	_cut_hint.pivot_offset = _cut_hint.size * 0.5
-	_cut_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_cut_hint.add_theme_font_size_override("font_size", 20)
-	_cut_hint.add_theme_constant_override("outline_size", 6)
-	_cut_hint.add_theme_color_override("font_outline_color", Color.BLACK)
-	_cut_hint.visible = false
-	_cut_hint.z_index = 5
-	_player.add_child(_cut_hint)
-	var beat := _cut_hint.create_tween().set_loops()
-	beat.tween_property(_cut_hint, "scale", Vector2.ONE * 1.35, 0.1)
-	beat.tween_property(_cut_hint, "scale", Vector2.ONE, 0.1)
+func _set_up_key_hint() -> void:
+	_key_hint.position = Vector2(-40, -62)
+	_key_hint.size = Vector2(80, 26)
+	_key_hint.pivot_offset = _key_hint.size * 0.5
+	_key_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_key_hint.add_theme_font_size_override("font_size", 20)
+	_key_hint.add_theme_constant_override("outline_size", 6)
+	_key_hint.add_theme_color_override("font_outline_color", Color.BLACK)
+	_key_hint.visible = false
+	_key_hint.z_index = 5
+	_player.add_child(_key_hint)
+	var beat := _key_hint.create_tween().set_loops()
+	beat.tween_property(_key_hint, "scale", Vector2.ONE * 1.35, 0.1)
+	beat.tween_property(_key_hint, "scale", Vector2.ONE, 0.1)

@@ -67,6 +67,14 @@ func _waves() -> void:
 		check("...then they come out%s" % (", one of them a horseshoe crab" if wave == 2 else ""), foes.size() == _room().WAVES[wave].size() and heavy == int(wave == 2))
 		check("...none of them on top of you", foes.all(func(f: Creature) -> bool: return f.global_position.distance_to(_player().global_position) > 100.0))
 		await frames(120)
+		if wave == 1:
+			var stuck := foes[0] as Creature
+			stuck.global_position = Vector2(37.5 * TILE, 48.5 * TILE)
+			stuck.velocity = Vector2.ZERO
+			await frames(60)
+			check("one thrown onto the plank you can't get to stays up there at first (row %.0f)" % (stuck.global_position.y / TILE), stuck.global_position.y < 50.0 * TILE)
+			await frames(300)
+			check("...but not for good (row %.0f)" % (stuck.global_position.y / TILE), stuck.global_position.y > 55.0 * TILE)
 		for i in foes.size():
 			check_quietly(_room().wave == wave and _room().fighting, "the next wave waits for all of them")
 			if i == 1:
@@ -127,6 +135,7 @@ func _hidden() -> void:
 	Input.action_release("move_right")
 	await frames(25)
 	check("the Suckers are inside", Game.has(Abilities.WALL_CLING))
+	await _climbing_hint()
 	Input.action_press("move_left")
 	await until(func() -> bool: return _player().global_position.x < 50.0 * TILE, 200)
 	Input.action_release("move_left")
@@ -299,6 +308,31 @@ func _climb_out() -> void:
 
 
 ## `floor_at`: where its feet go.
+## Hang on a wall for the first time without knowing what to do, and the key shows up.
+func _climbing_hint() -> void:
+	var me := _player()
+	var was := me.global_position
+	var key: Label = me.visual._key_hint
+	me.global_position = Vector2(22 * TILE + 16, 40 * TILE)
+	me.velocity = Vector2.ZERO
+	Input.action_press("move_left")
+	await until(func() -> bool: return me.state == Player.State.CLING, 60)
+	Input.action_release("move_left")
+	await frames(30)
+	check("on a wall for the first time: no hint yet", me.state == Player.State.CLING and not key.visible)
+	await frames(50)
+	check("...but there is one if you just hang there (%s)" % key.text, key.visible and key.text == "W")
+	Input.action_press("move_up")
+	await frames(40)
+	Input.action_release("move_up")
+	await frames(90)
+	check("...climb, and it never comes back", me.state == Player.State.CLING and not key.visible)
+	me.state = Player.State.NORMAL
+	me.global_position = was
+	me.velocity = Vector2.ZERO
+	await frames(30)
+
+
 func _stand(floor_at: Vector2) -> void:
 	_player().global_position = floor_at - Vector2(0, 20.5)
 	_player().velocity = Vector2.ZERO

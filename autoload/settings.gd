@@ -5,6 +5,8 @@ extends Node
 
 signal reloaded  ## something may have changed: look again
 
+const STICK_COUNTS := 0.5  # how far a stick has to be pushed to count as playing with a gamepad
+
 const PROJECT_PATH := "res://settings.cfg"
 
 const GAMEPLAY_ACTIONS: Array[StringName] = [
@@ -40,6 +42,7 @@ const MENU_ACTIONS := {
 }
 const WRITE_DELAY := 0.4  # so dragging a slider doesn't write the file all the time
 
+var on_gamepad := false  ## what you touched last
 var user_path := "user://settings.cfg"
 
 var _project := ConfigFile.new()  # settings.cfg: the defaults
@@ -227,9 +230,26 @@ func label_of(input_name: String) -> String:
 	return label if label != "" else input_name
 
 
-## The keyboard keys bound to an action, for on-screen hints, e.g. "Space/Z".
+## Hints on the screen name the buttons of whatever you touched last.
+func _input(event: InputEvent) -> void:
+	var motion := event as InputEventJoypadMotion
+	if event is InputEventMouseMotion or (motion != null and absf(motion.axis_value) < STICK_COUNTS):
+		return
+	var pad := motion != null or event is InputEventJoypadButton
+	if pad != on_gamepad:
+		on_gamepad = pad
+		reloaded.emit()
+
+
+## What to press for an action, for on-screen hints, e.g. "Space/Z", or "A" on a gamepad.
 func keys_text(action: String) -> String:
-	var names := Array(inputs("debug_keys" if StringName(action) in DEBUG_ACTIONS else "keyboard", action)).map(label_of)
+	if StringName(action) in DEBUG_ACTIONS:
+		return names_text("debug_keys", action)
+	return names_text("gamepad" if on_gamepad else "keyboard", action)
+
+
+func names_text(section: String, action: String) -> String:
+	var names := Array(inputs(section, action)).map(label_of)
 	return "/".join(names) if not names.is_empty() else "?"
 
 

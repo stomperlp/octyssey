@@ -34,6 +34,7 @@ func _physics_process(_delta: float) -> void:
 	_prompt.visible = on and here
 	if here and (stood or _standing) and Input.is_action_just_pressed("move_up"):
 		if on:
+			_prompt.visible = false  # (a talk stops the game with it still there)
 			_use(_player)
 		else:
 			_refuse()

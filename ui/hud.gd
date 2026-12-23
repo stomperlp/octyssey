@@ -13,6 +13,9 @@ const INK_COLOR := Color(0.32, 0.12, 0.45)
 const INK_BACK := Color(0.03, 0.02, 0.05, 0.85)
 const INK_DENIED := Color(0.9, 0.25, 0.3)
 const NOTE_TIME := 6.0
+const NOTE_LOW := Vector2(240, 556)
+const NOTE_HIGH := Vector2(240, 130)  # so it doesn't cover the octopus
+const LOW_DOWN := 500.0  # that far down the screen it would
 const ARM_SLOT_SCENE := preload("res://ui/arm_slot.tscn")
 
 var _masks: Array[ColorRect] = []
@@ -33,7 +36,7 @@ var _note_tween: Tween
 
 func _ready() -> void:
 	_note = Label.new()
-	_note.position = Vector2(240, 556)
+	_note.position = NOTE_LOW
 	_note.size = Vector2(800, 60)
 	_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -61,6 +64,9 @@ func _ready() -> void:
 	add_child(piece)
 	_scrap.position = Vector2(124, 76)
 	_scrap.add_theme_font_size_override("font_size", 16)
+	for number: Label in [_pearls, _scrap, _heal_key]:  # readable whatever is behind it
+		number.add_theme_constant_override("outline_size", 6)
+		number.add_theme_color_override("font_outline_color", Color(0.02, 0.05, 0.09))
 	add_child(_scrap)
 	_scrap.visibility_changed.connect(func() -> void: piece.visible = _scrap.visible)
 	_on_materials_changed()
@@ -100,8 +106,8 @@ func bind(player: Player) -> void:
 		tick.size = Vector2(2, 10)
 		add_child(tick)
 	_dash_cost = player.dash_ink_cost
-	_heal_key.position = Vector2(20 + INK_WIDTH - INK_WIDTH * INK_SECTION / player.max_ink, 72)  # next to the pearls
-	_heal_key.size = Vector2(INK_WIDTH * INK_SECTION / player.max_ink, 26)
+	_heal_key.position = Vector2(20 + INK_WIDTH - 24, 72)  # next to the scrap
+	_heal_key.size = Vector2(24, 26)
 	_heal_key.pivot_offset = _heal_key.size * 0.5
 	_heal_key.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_heal_key.add_theme_font_size_override("font_size", 20)
@@ -209,7 +215,10 @@ func _on_unlocked(what: StringName) -> void:
 	if (get_parent() as Level).wordless:
 		_show_note(Unlocks.title(what), 2.0)  # what's around you shows what it's for
 		return
-	_show_note("%s\n%s" % [Unlocks.title(what), Unlocks.how_to(what)], NOTE_TIME)
+	var text := "%s\n%s" % [Unlocks.title(what), Unlocks.how_to(what)]
+	if Unlocks.fits_arm(what) and what not in Game.loadout:
+		text += "\nPut it in an arm: %s" % Settings.keys_text("menu")
+	_show_note(text, NOTE_TIME)
 
 
 ## Slides in at the bottom right for a while.
@@ -237,6 +246,9 @@ func _show_achievement(what: StringName) -> void:
 
 func _show_note(text: String, how_long: float) -> void:
 	_note.text = text
+	var player := (get_parent() as Level).player
+	var in_the_way := player != null and player.get_global_transform_with_canvas().origin.y > LOW_DOWN
+	_note.position = NOTE_HIGH if in_the_way else NOTE_LOW
 	if _note_tween != null:
 		_note_tween.kill()
 	_note_tween = create_tween()
