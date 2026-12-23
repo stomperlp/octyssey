@@ -1,6 +1,6 @@
-# Octopus Metroidvania
+# Octyssey: little bit squid
 
-A 2D metroidvania in Godot 4.8. You're a small octopus with eight arms, four of
+A 2D metroidvania in Godot 4.8, set in the world of the Odyssey. You're a small octopus with eight arms, four of
 which can hold tools so far. All art is placeholder.
 
 Open the folder in Godot and press play, or run `godot --path .`
@@ -36,6 +36,9 @@ Things the game doesn't tell you yet:
   Golden rim with a pearl: rest and save. Plain dark ones: slip in, if you've learned to
   squeeze.
 
+- **The rock bench.** Press up in front of it with a rock in one arm and enough scrap metal,
+  then hit the metal with that arm's key. Down leaves.
+
 ## Testing
 
 F1 opens a small panel in the corner. While it's open, the number keys give you
@@ -66,6 +69,9 @@ the one before it as `.old`. (A `save.cfg` from before that becomes the first.) 
 checksum: if the game is killed while writing, or the file gets damaged, the older one is
 used. (So editing it by hand doesn't work.)
 
+They're in `~/.local/share/octyssey` on Linux (`%APPDATA%\octyssey` on Windows). The game used to
+be called "Octopus Metroidvania": saves from then are copied over the first time it starts.
+
 Continue takes the one you played last. A new game goes into an empty arm, and nothing is
 written until you rest. A single room run from the editor, and tests, never touch them.
 
@@ -80,15 +86,16 @@ Escape, then Settings; or from the title screen. What you change goes into
 | Folder | |
 |---|---|
 | `autoload/` | `Settings` (settings.cfg), `Game` (what you own, travelling, restarting, saving), `Debug` |
-| `player/` | The octopus, its arms, and the lists of `Abilities` and `Tools` |
+| `player/` | The octopus, its arms, and the lists of `Abilities`, `Tools`, `Materials` and `Recipes` |
 | `enemies/` | `Crawler` is the base of them all, `Attacker` of those with real attacks. The eel stands alone |
 | `levels/` | The rooms: `mothers_cave` (start), `reef`, `combat_room`, `eel_den`, `eel_cave`, `hoop_room` |
 | `world/` | What you put in a room: terrain, gates, save points, holes, pickups, rocks, hoops, fish, characters |
-| `ui/` | Title screen, settings, pause and tool menus, HUD, dialogs, boss bar, hitbox overlay |
+| `ui/` | Title screen, settings, pause and tool menus, HUD, dialogs, the forge at the bench, boss bar, hitbox overlay |
 | `design/` | Notes and plans. Start with `Metroidvania plan.md` |
 
 ## Adding things
 
+- **Something to craft:** add it to `player/recipes.gd`; the bench offers the first thing you don't have yet.
 - **An ability:** add it to `player/abilities.gd` and `settings.cfg`, and check
   `Game.has(Abilities.YOURS)` in the player. The menu, the debug panel and pickups
   then know about it.

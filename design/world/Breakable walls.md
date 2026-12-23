@@ -13,6 +13,6 @@ Whatever breaks a stronger wall breaks the weaker ones too. Too weak a hit only 
 
 **Secret ones** look like the rock around them, apart from some fine cracks.
 
-- [[Mother's Cave]]: two weak ones in the way, and a secret one
+- [[Mother's Cave]]: two weak ones in the way, a secret one, and a normal one before the exit
 
-Normal and strong ones aren't in any room yet. Boulders only come down in [[Kresnek's den]] so far, so a strong wall needs one lying nearby.
+Strong ones aren't in any room yet. Boulders only come down in [[Kresnek's den]] so far, so a strong wall needs one lying nearby.

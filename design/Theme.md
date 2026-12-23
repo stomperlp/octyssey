@@ -41,7 +41,8 @@ Makes up for it by being crafty
 - **Squeeze through small gaps:** [[Squeeze]]
 - **Wall climbing:** [[Suckers]]
 - **Throw pebbles:** [[Tentacles]], [[Pebbles and rocks]]
-- **Not yet:** camo, ink blast, fine crafts
+- **Fine crafts:** a first bit of it, at the [[Rock bench]]
+- **Not yet:** camo, ink blast
 - **Start:** you wake up in a hole in [[Mother's Cave]]. No cutscene and no siblings yet.
 - **Areas:** [[The reef]] as a test room, [[Ship]] not yet
 - Everything else: [[Start here]]

@@ -106,7 +106,7 @@ Mother's Cave: two bare arms
                               \--- tunnels: start, upper path, arena
 ```
 
-All but the weapon is built. Until it is, give yourself the [[Slash]] in the debug panel (F1). The eel
+All of it is built. The eel
 can be fought right away or after everything else, so there's a real choice. In bot
 fights the shield helped most against it, which is why it comes after.
 

@@ -1,7 +1,7 @@
 ---
 tags: [tool]
 ---
-A quick cut wherever you aim. 4 damage. New games start without it, and there's no way to get it yet.
+A quick cut wherever you aim. 4 damage. The first weapon: you make it at the [[Rock bench]] in [[Mother's Cave]].
 
 - Every hit gives 4 [[Ink]].
 - Slash down in the air to bounce off enemies and [[Spikes]].

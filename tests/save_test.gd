@@ -19,6 +19,8 @@ func _ready() -> void:
 	await _slots()
 	await _hole_is_gone()
 	await _nowhere_to_write()
+	_old_name()
+	await _materials()
 	finish()
 
 
@@ -232,6 +234,47 @@ func _hole_is_gone() -> void:
 	SaveFile.erase(1)
 	Game.to_title()
 	await frames(60)
+
+
+## The game was called something else once, with its saves in another folder.
+func _old_name() -> void:
+	var from := ProjectSettings.globalize_path("user://old_name")
+	var to := ProjectSettings.globalize_path("user://new_name")
+	for dir: String in [from, to]:
+		DirAccess.make_dir_recursive_absolute(dir)
+	_put(from.path_join("save_1.cfg"), "one".to_utf8_buffer())
+	_put(from.path_join("save_1.cfg.old"), "before".to_utf8_buffer())
+	_put(from.path_join("save_2.cfg"), "two".to_utf8_buffer())
+	_put(from.path_join("settings.cfg"), "loud".to_utf8_buffer())
+	_put(from.path_join("something.txt"), "no".to_utf8_buffer())
+	_put(to.path_join("save_2.cfg"), "newer".to_utf8_buffer())
+	SafeFile.bring_along(from, to)
+	var read := func(file: String) -> String: return FileAccess.get_file_as_string(to.path_join(file))
+	check("saves and settings come along from the old name", read.call("save_1.cfg") == "one" and read.call("save_1.cfg.old") == "before" and read.call("settings.cfg") == "loud")
+	check("...but nothing that's there already is touched", read.call("save_2.cfg") == "newer" and not FileAccess.file_exists(to.path_join("something.txt")))
+	check("...and the old ones stay", FileAccess.get_file_as_string(from.path_join("save_1.cfg")) == "one")
+	DirAccess.remove_absolute(to.path_join("save_1.cfg"))
+	SafeFile.bring_along(from, to)
+	check("only once: a save you delete stays gone", not FileAccess.file_exists(to.path_join("save_1.cfg")))
+	SafeFile.bring_along(from.path_join("nope"), to.path_join("nope"))
+	check("...and without an old folder nothing happens", not DirAccess.dir_exists_absolute(to.path_join("nope")))
+
+
+func _materials() -> void:
+	Game.new_game()
+	await frames(60)
+	Game.gain_material(Materials.SCRAP, 2)
+	Game.travel(REEF, "GateToCave", _player())
+	await frames(60)
+	check("scrap metal comes along to the next room", Game.material(Materials.SCRAP) == 2)
+	await _rest("SaveStart")
+	Game.gain_material(Materials.SCRAP, 5)
+	Game.continue_game()
+	await frames(60)
+	check("...and is saved", Game.material(Materials.SCRAP) == 2)
+	Game.new_game()
+	await frames(60)
+	check("a new game starts without any", Game.material(Materials.SCRAP) == 0)
 
 
 func _nowhere_to_write() -> void:

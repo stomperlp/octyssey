@@ -1,3 +1,6 @@
+# Octyssey: little bit squid
+**Story:** [[Clara-Marie]], [[Hephaistos]], [[Radula]]
+
 # Plans
 - [[Theme]]: the octopus, its story, planned areas
 - [[Metroidvania plan]]: what we learned from other games, and what could open what
@@ -21,7 +24,7 @@ How they work: [[Weight classes]], [[Attacks and openings]]
 
 **Minigames:** [[Hoop game]]
 
-**Things in the world:** [[Pebbles and rocks]], [[Breakable walls]], [[Hoops]], [[Rings]], [[Slick walls]], [[Spikes]], [[Fish]], [[Plankton]]
+**Things in the world:** [[Pebbles and rocks]], [[Breakable walls]], [[Rock bench]], [[Scrap metal]], [[Hoops]], [[Rings]], [[Slick walls]], [[Spikes]], [[Fish]], [[Plankton]]
 **Holes:** [[Save holes]], [[Transition holes]], [[Tunnels]]
 
 **Rules:** [[Water]], [[Health]], [[Ink]], [[Eating]], [[Pearls]], [[Achievements]]

@@ -56,6 +56,7 @@ func _ready() -> void:
 		var button := InputEventJoypadButton.new()
 		button.button_index = pair[1]
 		InputMap.action_add_event(pair[0], button)
+	SafeFile.bring_along(OS.get_data_dir().path_join("godot/app_userdata/Octopus Metroidvania"))
 	load_settings()
 
 

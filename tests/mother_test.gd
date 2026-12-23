@@ -5,7 +5,7 @@ extends TestCase
 
 const CAVE := "res://levels/mothers_cave.tscn"
 const TILE := 32.0
-const TOP := 12  # rows of the map above row 0
+const TOP := 24  # rows of the map above row 0
 
 
 func _ready() -> void:
@@ -21,6 +21,8 @@ func _ready() -> void:
 	await _the_shaft()
 	await _the_secret()
 	await _the_way_out()
+	await _the_bench()
+	await _brick_wall()
 	finish()
 
 
@@ -241,13 +243,69 @@ func _the_way_out() -> void:
 	await _walk_to(185.5)
 	await _jump_to(185.5, 60)
 	await _jump_to(190.5, 60)
-	check("up to the exit", _row() < -3.0 and _col() > 188.9)
+	check("onto the ledge at the end", _row() < -3.0 and _col() > 188.9)
 	_player()._invuln_t = 20.0
-	await _walk_to(200.0)
+	await _walk_to(199.0)
+	await _jump_to(201.0, 60)
+	await _jump_to(203.0, 60)
+	await _jump_to(198.0, 60)
+	check("no way out there: up, and back left", _path() == CAVE and _row() < -12.0 and _col() < 199.5)
+
+
+func _the_bench() -> void:
+	var bench := _level().get_node("Bench") as Bench
+	check("the first piece of scrap was between the pebbles", Game.material(Materials.SCRAP) == 1 and not _level().has_node("Scrap1"))
+	await _walk_to(190.6)
+	Input.action_press("move_right")
+	await tap("arm_1")
+	await frames(12)
+	Input.action_release("move_right")
+	check("a rock for a hammer", _player().grabbed_by(0) is Pebble)
+	# without all the metal: you can look, but not hit
+	Game.gain_material(Materials.SCRAP, -1)
+	await _walk_to(187.0)
+	check("the second piece lies in front of the bench", Game.material(Materials.SCRAP) == 1 and not _level().has_node("Scrap2"))
+	await _walk_to(184.8)
+	await tap("move_up")
+	await frames(20)
+	check("the bench opens", _forge() != null and get_tree().paused)
+	await tap("arm_1")
+	await frames(30)
+	check("...but there's too little metal to start", _forge() != null and _forge()._hits == 0)
+	await tap("move_down")
+	await frames(10)
+	check("down leaves", _forge() == null and not get_tree().paused and not Game.has(Tools.SLASH))
+	Game.gain_material(Materials.SCRAP, 1)
+	await tap("move_up")
+	await frames(20)
+	await tap("arm_2")
+	await frames(30)
+	check("only the arm with the rock hits", _forge()._hits == 0)
+	for i in Recipes.INFO[Tools.SLASH]["hits"] as int:
+		await tap("arm_1")
+		await frames(24)
+	await frames(100)
+	check("a few hits make the slash", Game.has(Tools.SLASH) and _forge() == null and not get_tree().paused)
+	check("...out of both pieces", Game.material(Materials.SCRAP) == 0)
+	check("...and it's in one arm, the other is still bare", Game.loadout.count(Tools.SLASH) == 1 and Game.loadout.find(Tools.SLASH) < 2)
+	check("...and the bench is just a rock now", not bench.on)
+
+
+func _brick_wall() -> void:
+	await _walk_to(178.2)
+	check("a brick wall is in the way", _level().has_node("BrickWall"))
+	Input.action_press("move_left")
+	await frames(20)
+	for i in 4:
+		await tap("arm_%d" % (Game.loadout.find(Tools.SLASH) + 1))
+		await frames(30)
+	Input.action_release("move_left")
+	check("what you made breaks it", not _level().has_node("BrickWall"))
+	await _walk_to(171.0)
 	await tap("move_up")
 	await frames(60)
 	check("and out", _path() == "res://levels/reef.tscn")
-	check("...with two bare arms and 30 pearls", Unlocks.all().filter(Game.has).size() == 1 and Game.arm_count() == 2 and Game.pearls == 30)
+	check("...with two arms, the slash and 30 pearls", Game.has(Tools.SLASH) and Unlocks.all().filter(Game.has).size() == 2 and Game.arm_count() == 2 and Game.pearls == 30)
 
 
 # ---------------------------------------------------------------- helpers
@@ -313,3 +371,10 @@ func _player() -> Player:
 
 func _spot(spot: String) -> Node2D:
 	return _level().get_node(spot)
+
+
+func _forge() -> Forge:
+	for child in _level().get_children():
+		if child is Forge and not child.is_queued_for_deletion():
+			return child
+	return null

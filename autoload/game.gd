@@ -7,6 +7,7 @@ signal unlocked(what: StringName)  ## just gained it while playing
 signal unlocks_changed  ## gained, lost or reset something
 signal loadout_changed
 signal pearls_changed
+signal materials_changed
 signal achieved(what: StringName)
 signal said(text: String)  ## a short note for the player
 signal leaving  ## off to another room or the title screen: close your menus
@@ -38,6 +39,7 @@ var pearls := 0  ## what you pay with (see earn_pearls)
 var _owned: Array[StringName] = []
 var _fates := {}
 var _facts := {}
+var materials := {}  # what to make things from (see Materials): how much of each
 var _carry := {}  # health and ink taken along through a gate
 var _travelling := false
 var _restarting := false
@@ -153,6 +155,15 @@ func earn_pearls(amount: int) -> void:
 
 ## Small things a room or a character needs to know next time: a high score, whether
 ## you've met. Saved like everything else.
+func material(what: StringName) -> int:
+	return materials.get(what, 0)
+
+
+func gain_material(what: StringName, amount: int) -> void:
+	materials[what] = maxi(material(what) + amount, 0)
+	materials_changed.emit()
+
+
 func remember(what: StringName, value: Variant) -> void:
 	_facts[what] = value
 
@@ -335,6 +346,8 @@ func new_game(save := 0) -> void:
 	_forget_rest()
 	forget_fates()
 	_facts = {}
+	materials = {}
+	materials_changed.emit()
 	pearls = 0
 	pearls_changed.emit()
 	reset_unlocks()
@@ -370,6 +383,8 @@ func continue_game(save := 0) -> bool:
 	loadout_changed.emit()
 	_fates = data.get("fates", {})
 	_facts = data.get("facts", {})
+	materials = data.get("materials", {})
+	materials_changed.emit()
 	pearls = data.get("pearls", 0)
 	pearls_changed.emit()
 	_carry.clear()
@@ -410,7 +425,7 @@ func save_at(spot: Spot) -> Error:
 	if not _real_game:
 		return ERR_UNAVAILABLE
 	var err := SaveFile.write({"format": SAVE_FORMAT, "owned": _owned, "arms": loadout.slice(0, Tools.ARM_SLOTS), "fates": _fates,
-		"facts": _facts, "pearls": pearls, "level": rest_level, "gate": rest_gate, "room": level.title, "played": int(_played),
+		"facts": _facts, "materials": materials, "pearls": pearls, "level": rest_level, "gate": rest_gate, "room": level.title, "played": int(_played),
 		"saved_at": Time.get_unix_time_from_system()})
 	if err == OK:
 		_unsaved_for = 0.0

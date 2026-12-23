@@ -1,0 +1,21 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/scrap.gd" id="1_scrap"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_piece"]
+size = Vector2(26, 20)
+
+[node name="Scrap" type="Area2D"]
+script = ExtResource("1_scrap")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -10)
+shape = SubResource("RectangleShape2D_piece")
+
+[node name="Piece" type="Polygon2D" parent="."]
+color = Color(0.55, 0.52, 0.52, 1)
+polygon = PackedVector2Array(-9, 0, -7, -5, -3, -4, -1, -9, 4, -7, 5, -3, 10, -2, 8, 0)
+
+[node name="Shine" type="Polygon2D" parent="."]
+color = Color(1, 0.78, 0.5, 1)
+polygon = PackedVector2Array(-7, -5, -3, -4, -1, -9, 4, -7, 5, -3, -1, -5)

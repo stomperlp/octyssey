@@ -1,6 +1,6 @@
 class_name Hud
 extends CanvasLayer
-## Health masks, the ink meter, pearls, the four arms, notes (what you just gained,
+## Health masks, the ink meter, pearls, scrap metal, the four arms, notes (what you just gained,
 ## "Saved") and achievements.
 
 const MASK_FULL := Color(0.95, 0.95, 1.0)
@@ -21,6 +21,7 @@ var _ink_flash := 0.0
 var _dash_cost := 0.0
 var _arm_slots: Array[ArmSlot] = []
 var _pearls := Label.new()
+var _scrap := Label.new()
 var _note: Label
 var _note_tween: Tween
 
@@ -50,6 +51,16 @@ func _ready() -> void:
 	_pearls.visibility_changed.connect(func() -> void: pearl.visible = _pearls.visible)
 	_pearls.text = str(Game.pearls)
 	_pearls.visible = Game.pearls > 0
+	var piece := Scrap.icon()
+	piece.position = Vector2(108, 93)
+	add_child(piece)
+	_scrap.position = Vector2(124, 76)
+	_scrap.add_theme_font_size_override("font_size", 16)
+	add_child(_scrap)
+	_scrap.visibility_changed.connect(func() -> void: piece.visible = _scrap.visible)
+	_on_materials_changed()
+	piece.visible = _scrap.visible
+	Game.materials_changed.connect(_on_materials_changed)
 	Game.pearls_changed.connect(_on_pearls_changed)
 	Game.unlocked.connect(_on_unlocked)
 	Game.achieved.connect(_show_achievement)
@@ -130,6 +141,14 @@ func _on_pearls_changed() -> void:
 	_pearls.visible = Game.pearls > 0
 	_pearls.modulate = Color(1.6, 1.5, 1.0)
 	create_tween().tween_property(_pearls, "modulate", Color.WHITE, 0.6)
+
+
+func _on_materials_changed() -> void:
+	var much := Game.material(Materials.SCRAP)
+	_scrap.text = str(much)
+	_scrap.visible = much > 0
+	_scrap.modulate = Color(1.6, 1.3, 0.9)
+	create_tween().tween_property(_scrap, "modulate", Color.WHITE, 0.6)
 
 
 func _refresh_arms() -> void:

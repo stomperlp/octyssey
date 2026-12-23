@@ -15,7 +15,7 @@ graph LR
 
 | Room | What it's for | Rest here |
 |---|---|---|
-| [[Mother's Cave]] | where you start: how to move | no |
+| [[Mother's Cave]] | where you start: how to move, and your first weapon | no |
 | [[The reef]] | every way of moving, every weight class | at the start |
 | [[The hoops]] | the [[Hoop game]] | next to [[Shelby]] |
 | [[The arena]] | enemies with real attacks | before the den |
