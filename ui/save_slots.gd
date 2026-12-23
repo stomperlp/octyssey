@@ -12,6 +12,7 @@ const ARM := preload("res://ui/textures/tentacle.png")
 const HEAD := preload("res://ui/textures/octopus_head.png")
 ## Where the direction keys go from each one: left, up, right, down.
 const NEXT := [[0, 1, 1, 7], [0, 1, 2, 0], [1, 2, 3, 3], [2, 2, 3, 4], [5, 3, 4, 5], [6, 4, 4, -1], [7, 7, 5, -1], [7, 0, 6, 6]]
+const EMPTY := "Empty"
 const BUSY_ARM := Color.WHITE
 const EMPTY_ARM := Color(0.5, 0.5, 0.62)
 
@@ -100,7 +101,7 @@ func _input(event: InputEvent) -> void:
 func _refresh() -> void:
 	for i in SaveFile.SLOTS:
 		var data := SaveFile.read_slot(i + 1)
-		var text := "New game"
+		var text := EMPTY
 		if not data.is_empty():
 			text = "%s\n%s" % [data.get("room", "?"), Game.time_text(data.get("played", 0))]
 			if data.get("pearls", 0) > 0:
@@ -114,6 +115,10 @@ func _refresh() -> void:
 
 
 func _pick(slot: int) -> void:
+	# Only the one you're on offers a new game, so it's clear they're eight places for one
+	for i in SaveFile.SLOTS:
+		if not SaveFile.is_taken(i + 1):
+			_cards[i].text = "New game" if i + 1 == slot else EMPTY
 	_picked = slot
 	_sure = false
 	_delete.text = "Delete"

@@ -107,6 +107,14 @@ func hint(on: bool) -> void:
 	_hinting = on
 
 
+## You tried, but you can't get in: a few bubbles come out.
+func refuse() -> void:
+	Puff.bubbles(get_parent(), global_position, 6, Vector2.ONE * RADIUS * 0.5)
+	var tween := create_tween()
+	for x: float in [2.0, -2.0, 0.0]:
+		tween.tween_property($Visual, "position:x", x, 0.04)
+
+
 func _show_eyes() -> void:
 	_eyes.visible = warning or _peeking
 	_eyes.modulate = Color(EEL_EYES if warning else OCTOPUS_EYES, 0.0)

@@ -11,7 +11,9 @@ extends TileMapLayer
 ##   plank   stand on from above only; jump up through, down+jump to drop;
 ##           can't be climbed and the tentacle passes straight through
 ##   hook    tentacle-only anchor - not solid, you dangle from it
-##   spikes  hazard: costs a mask, and a down-slash bounces off it
+##   spikes  hazard: costs a mask, and a down-slash bounces off it. Turn or flip the tile
+##           (Z, X, C while painting) and they hang from a ceiling or stick out of a wall;
+##           those don't bounce you. Tentacles find no hold between spikes
 ## To add new art, add a tile to the tileset and give it one of these kinds.
 
 const KIND_DATA := "kind"
@@ -138,8 +140,13 @@ func _build_collision() -> void:
 		_add_block(block, Player.LAYER_WORLD)
 	for block in _blocks(cells["slick"]):
 		_add_block(block, Player.LAYER_SLICK)
-	for row in _rows(cells["spikes"]):
-		_add_spikes(Rect2(Vector2(row.position) * tile, Vector2(row.size) * tile))
+	for up: Vector2i in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+		var these := {}
+		for cell: Vector2i in cells["spikes"]:
+			if _points_to(cell) == up:
+				these[cell] = true
+		for block in _blocks(these) if up.x != 0 else _rows(these):
+			_add_spikes(Rect2(Vector2(block.position) * tile, Vector2(block.size) * tile), up)
 	for row in _rows(cells["plank"]):
 		_add_plank(Rect2(Vector2(row.position) * tile, Vector2(row.size) * tile))
 	for cell in _sorted(cells["hook"]):
@@ -163,15 +170,39 @@ func _add_plank(row: Rect2) -> void:
 	collision.one_way_collision_margin = 4.0
 
 
-## Spikes fill the bottom half of their tiles.
-func _add_spikes(row: Rect2) -> void:
-	var height := row.size.y * 0.5
+## Which way the spikes in a tile point: up, unless it's turned or flipped.
+func _points_to(cell: Vector2i) -> Vector2i:
+	var turned := get_cell_alternative_tile(cell)
+	var up := Vector2i.UP
+	if turned & TileSetAtlasSource.TRANSFORM_TRANSPOSE:
+		up = Vector2i(up.y, up.x)
+	if turned & TileSetAtlasSource.TRANSFORM_FLIP_H:
+		up.x = -up.x
+	if turned & TileSetAtlasSource.TRANSFORM_FLIP_V:
+		up.y = -up.y
+	return up
+
+
+## Spikes fill half of their tiles, the one they stand (or hang) on.
+func _add_spikes(area: Rect2, up: Vector2i) -> void:
+	var box := area
+	if up.x == 0:
+		box.size.y *= 0.5
+		box = box.grow_individual(-2.0, 0.0, -2.0, 0.0)
+	else:
+		box.size.x *= 0.5
+		box = box.grow_individual(0.0, -2.0, 0.0, -2.0)
+	if up == Vector2i.UP:
+		box.position.y += box.size.y
+	elif up == Vector2i.LEFT:
+		box.position.x += box.size.x
 	var shape := RectangleShape2D.new()
-	shape.size = Vector2(row.size.x - 4.0, height)
+	shape.size = box.size
 	var collision := CollisionShape2D.new()
 	collision.shape = shape
 	var spikes := Spikes.new()
-	spikes.position = Vector2(row.get_center().x, row.end.y - height * 0.5)
+	spikes.position = box.get_center()
+	spikes.bouncy = up == Vector2i.UP
 	spikes.add_child(collision)
 	add_child(spikes)
 

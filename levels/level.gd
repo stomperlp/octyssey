@@ -44,6 +44,7 @@ const LIGHT_REACH := 330.0
 @export_range(0.0, 1.0, 0.05) var darkness := 0.0  ## the octopus and glowing things light it up
 
 var _dark: CanvasModulate
+var _bars: SceneBars
 
 @onready var hud: Hud = $Hud
 @onready var terrain: Terrain = $Terrain
@@ -61,6 +62,7 @@ func _ready() -> void:
 	player.camera.limit_bottom = int(bounds.end.y)
 	if not Game.arrive(self, player) and starts_in != null:
 		player.wait_in.call_deferred(starts_in)
+		player.start_weak()
 	hud.bind(player)
 	if darkness > 0.0:
 		_make_dark()
@@ -86,3 +88,14 @@ func _make_dark() -> void:
 ## Gets darker or lighter over `time` seconds (only in a room that's dark to begin with).
 func fade_darkness(to: float, time: float) -> void:
 	create_tween().tween_property(_dark, "color", Color.WHITE.lerp(DARK, to), time)
+
+
+## A cutscene: black bars at the top and bottom, and until it's over the octopus can't do
+## anything (see Player.in_scene). Point player.watch at what there is to see.
+func play_scene(on := true) -> void:
+	player.in_scene = on
+	if _bars == null:
+		_bars = SceneBars.new()
+		_bars.hud = hud
+		add_child(_bars)
+	_bars.show_bars(on)

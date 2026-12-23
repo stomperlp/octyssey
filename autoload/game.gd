@@ -441,6 +441,11 @@ func last_saved_text() -> String:
 	return "Last saved %s ago." % time_text(_unsaved_for)
 
 
+## Seconds played in this saved game (pauses don't count).
+func played() -> float:
+	return _played
+
+
 func time_text(seconds: float) -> String:
 	var minutes := int(seconds / 60.0)
 	if minutes < 1:
@@ -456,6 +461,21 @@ func hit_stop(duration: float) -> void:
 		return
 	_hit_stop_active = true
 	Engine.time_scale = 0.05
+	await get_tree().create_timer(duration, true, false, true).timeout
+	Engine.time_scale = 1.0
+	_hit_stop_active = false
+
+
+## The same but longer and not as still: for a moment that should sink in.
+func slow_motion(speed: float, duration: float) -> void:
+	if not Settings.get_value("general", "hit_freeze", true):
+		return
+	while _hit_stop_active:  # the hit that caused it comes first
+		await get_tree().process_frame
+	if is_travelling():
+		return
+	_hit_stop_active = true
+	Engine.time_scale = speed
 	await get_tree().create_timer(duration, true, false, true).timeout
 	Engine.time_scale = 1.0
 	_hit_stop_active = false

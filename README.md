@@ -51,7 +51,8 @@ Backspace brings beaten bosses back, Delete starts a new game.
 A new game starts with two bare arms and nothing else (`[abilities]` and `[tools]` in
 `settings.cfg`). A single room run from the editor gives you everything.
 
-F6 shows hitboxes, F5 reloads `settings.cfg`, R restarts the level. None of this
+F6 shows hitboxes. While the panel is open, F5 reloads `settings.cfg` and R restarts the
+level. None of this
 exists in exported release builds.
 
 All of that is in the settings too, on the tab "Debug".
@@ -114,13 +115,23 @@ Escape, then Settings; or from the title screen. What you change goes into
 - **A save point:** put `world/save_point.tscn` in a level, on the floor. `small` makes it one of
   the violet ones.
 - **Waves of enemies:** `levels/cave_exit.gd` has a list of them at the top (`WAVES`).
+- **A cutscene:** `play_scene()` in any level takes the controls away and brings in black
+  bars, `play_scene(false)` ends it. Point `player.watch` at what there is to see. The one
+  in `levels/cave_exit.gd` (RELIEF) shows how.
 - **A crowd:** `world/swarm.gd`, a Swarm node with an `amount`. How it's sent off is in
   `levels/cave_exit.gd`.
 - **A way to another room:** `world/gate.tscn`, one in each room, pointing at each other.
 - **A breakable wall:** `world/breakable.tscn`, on the floor. `kind` says what it takes:
-  weak a pebble, normal any weapon, strong a boulder (`world/rock.tscn`, put one nearby).
+  weak a pebble (3 hits), normal any weapon (4), strong a boulder (3; `world/rock.tscn`,
+  put enough of them nearby, each breaks when it hits).
   For a hidden one turn on `secret` and set `cover` to a shape over what's behind it.
   `world/pearls.tscn` is a heap of pearls to find.
+- **A lore note:** `world/lore_note.tscn`, on the floor; set `title` and `lines`. The game remembers that it
+  was read.
+- **A trinket:** add it to `player/trinkets.gd`, and put `world/trinket.tscn` somewhere with its name in
+  `gives`. They have no effect yet; the legs in the menu show the ones you have.
+- **Spikes on a ceiling or wall:** paint the spikes tile turned (Z, X, C in the TileMap panel). Nothing holds
+  on between spikes, so they close off a ceiling for good.
 - **A hoop puzzle:** `world/hoop.tscn` and `world/barrier.tscn`. Give the hoop's `opens`
   and the barrier's `id` the same name; with several hoops, all have to be lit. Hoops can
   go out again (`lit_time`), drift (`move_by`) and be turned. `world/pebble_nest.tscn`

@@ -2,15 +2,17 @@ class_name Spikes
 extends Area2D
 ## Hazard. Player: costs a mask and sends them back to the last safe ground.
 ## Enemies: take damage and get bounced up (so they don't die instantly).
-## Being in the "pogo" group means a down-slash bounces off it.
+## Being in the "pogo" group means a down-slash bounces off it: only the ones that point up.
 
 @export var enemy_damage := 4  ## one nail hit's worth
+@export var bouncy := true  ## set before it's added
 
 
 func _ready() -> void:
 	collision_layer = Player.LAYER_HAZARDS
 	collision_mask = Player.LAYER_PLAYER | Player.LAYER_ENEMIES
-	add_to_group("pogo")
+	if bouncy:
+		add_to_group("pogo")
 	body_entered.connect(_on_body_entered)
 
 

@@ -177,6 +177,7 @@ func _on_body_entered(body: Node) -> void:
 		Puff.pop(get_parent(), global_position, SILT, 4, half_size() * 0.5)
 	if _thrown and body is Breakable and v.length() >= MIN_HIT_SPEED:
 		(body as Breakable).strike(Breakable.Kind.WEAK)
+		_set_thrown.call_deferred(false)  # one throw, one hit
 	elif _thrown and body.has_method("take_hit") and v.length() >= MIN_HIT_SPEED:
 		body.call("take_hit", throw_damage, v.normalized())
 		linear_velocity *= -0.3  # bounce off

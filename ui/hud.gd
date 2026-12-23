@@ -17,6 +17,10 @@ const ARM_SLOT_SCENE := preload("res://ui/arm_slot.tscn")
 var _masks: Array[ColorRect] = []
 var _ink_back: ColorRect
 var _ink_fill: ColorRect
+var _heal_key := Label.new()  # lights up when there's ink to heal with and something to heal
+var _health := 0
+var _max_health := 0
+var _ink := 0.0
 var _ink_flash := 0.0
 var _dash_cost := 0.0
 var _arm_slots: Array[ArmSlot] = []
@@ -94,6 +98,17 @@ func bind(player: Player) -> void:
 		tick.size = Vector2(2, 10)
 		add_child(tick)
 	_dash_cost = player.dash_ink_cost
+	_heal_key.position = Vector2(20 + INK_WIDTH - INK_WIDTH * INK_SECTION / player.max_ink, 72)  # next to the pearls
+	_heal_key.size = Vector2(INK_WIDTH * INK_SECTION / player.max_ink, 26)
+	_heal_key.pivot_offset = _heal_key.size * 0.5
+	_heal_key.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_heal_key.add_theme_font_size_override("font_size", 20)
+	_heal_key.add_theme_color_override("font_color", MASK_FULL)
+	var beat := _heal_key.create_tween().set_loops()
+	beat.tween_property(_heal_key, "scale", Vector2.ONE * 1.2, 0.35).set_trans(Tween.TRANS_SINE)
+	beat.tween_property(_heal_key, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_SINE)
+	_heal_key.visible = false
+	add_child(_heal_key)
 	# One slot per arm: its tool, its key and what it has grabbed (see ArmSlot)
 	for i in Tools.ARM_SLOTS:
 		var slot := ARM_SLOT_SCENE.instantiate() as ArmSlot
@@ -123,6 +138,8 @@ func _process(delta: float) -> void:
 
 func _on_ink_changed(current: float, maximum: float) -> void:
 	_ink_fill.size.x = INK_WIDTH * current / maximum
+	_ink = current
+	_offer_healing()
 	# Dim when there isn't enough left for a dash
 	_ink_fill.color = INK_COLOR if current >= _dash_cost else INK_COLOR.darkened(0.5)
 
@@ -157,7 +174,16 @@ func _refresh_arms() -> void:
 		_arm_slots[i].set_tool(Game.loadout[i], Settings.keys_text(Player.ARM_ACTIONS[i]).get_slice("/", 0))
 
 
+## The key for it, under the ink, like the ones under the arms.
+func _offer_healing() -> void:
+	_heal_key.text = Settings.keys_text("heal").get_slice("/", 0)
+	_heal_key.visible = _health < _max_health and _ink >= INK_SECTION
+
+
 func _on_health_changed(current: int, maximum: int) -> void:
+	_health = current
+	_max_health = maximum
+	_offer_healing()
 	while _masks.size() < mini(maximum, MOST_MASKS):
 		var mask := ColorRect.new()
 		mask.size = Vector2(22, 28)
@@ -179,7 +205,8 @@ func _on_health_changed(current: int, maximum: int) -> void:
 ## Says what you just gained and how to use it, then fades away.
 func _on_unlocked(what: StringName) -> void:
 	if (get_parent() as Level).wordless:
-		return  # what's around you shows what it's for
+		_show_note(Unlocks.title(what), 2.0)  # what's around you shows what it's for
+		return
 	_show_note("%s\n%s" % [Unlocks.title(what), Unlocks.how_to(what)], NOTE_TIME)
 
 

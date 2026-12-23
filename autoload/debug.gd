@@ -1,8 +1,8 @@
 extends CanvasLayer
 ## Everything for testing the game (autoloaded as "Debug"). Hidden until you press
 ## its key (F1): a small panel in the corner that lists the debug keys and every
-## ability and tool there is. While it's open, the number keys give or take
-## them, Insert gives you everything, Backspace makes the game forget what became of the
+## ability and tool there is. Only while it's open, R restarts the
+## room, F5 reloads settings.cfg, the number keys give or take abilities and tools, Insert gives you everything, Backspace makes the game forget what became of the
 ## bosses, and Delete starts a new game.
 ## The same things are in the settings menu, on the tab "Debug", where the keys can be
 ## changed too. Exported release builds have none
@@ -74,11 +74,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		visible = not visible
 	elif event.is_action_pressed("debug_hitboxes"):
 		hitboxes = not hitboxes
+	elif not visible:
+		return  # whoever only plays shouldn't restart the room by accident
 	elif event.is_action_pressed("debug_reload"):
 		reload()
 	elif event.is_action_pressed("debug_restart"):
 		Game.restart()
-	elif visible and event is InputEventKey:
+	elif event is InputEventKey:
 		var key := (event as InputEventKey).physical_keycode
 		match key:
 			KEY_INSERT:

@@ -32,25 +32,16 @@ func _ready() -> void:
 func _hit_with_everything(kind: int) -> void:
 	for force in 3:
 		var wall := await _new_wall(kind)
-		player.global_position = FLOOR + Vector2(-46, -21)
-		player.facing = 1
-		await frames(6)
-		var ink := player.ink
-		if force == 1:
-			await tap("arm_2")
-			await frames(20)
-			check("a slash at a wall gives no ink", is_equal_approx(player.ink, ink))
-		else:
-			var rock := (load("res://world/%s.tscn" % ["pebble", "", "rock"][force]) as PackedScene).instantiate() as Pebble
-			rock.position = FLOOR + Vector2(-90, -40)
-			level.add_child(rock)
-			await frames(2)
-			rock.throw(Vector2(720, -60))
-			await frames(40)
-			if is_instance_valid(rock):
-				rock.queue_free()
+		var hits := 0
+		for i in 5:
+			await _hit(force)
+			hits += 1
+			if not is_instance_valid(wall):
+				break
+			if i < 2:
+				check_quietly(_solid(), "it's solid until it breaks")
 		var broke := not is_instance_valid(wall)
-		check("%s on a %s wall: %s" % [["pebble", "slash", "boulder"][force], NAMES[kind], "breaks" if broke else "holds"], broke == (force >= kind))
+		check("%ss on a %s wall: %s" % [["pebble", "slash", "boulder"][force], NAMES[kind], "breaks after %d" % hits if broke else "holds"], broke == (force >= kind) and (not broke or hits == [3, 4, 3][kind]))
 		if not broke:
 			check("...and it's still solid", _solid())
 			wall.queue_free()
@@ -71,20 +62,48 @@ func _hit_with_everything(kind: int) -> void:
 		await frames(5)
 
 
-## It goes while you're stuck to it.
+## Once. 0: a thrown pebble, 1: a slash, 2: a thrown boulder.
+func _hit(force: int) -> void:
+	player.global_position = FLOOR + Vector2(-46, -21)
+	player.facing = 1
+	await frames(6)
+	var ink := player.ink
+	if force == 1:
+		await tap("arm_2")
+		await frames(30)
+		check_quietly(is_equal_approx(player.ink, ink), "a slash at a wall gives no ink")
+		return
+	var rock := (load("res://world/%s.tscn" % ["pebble", "", "rock"][force]) as PackedScene).instantiate() as Pebble
+	rock.position = FLOOR + Vector2(-90, -40)
+	level.add_child(rock)
+	await frames(2)
+	rock.throw(Vector2(720, -60))
+	await frames(40)
+	if is_instance_valid(rock):
+		rock.queue_free()
+		await frames(1)
+
+
+func check_quietly(ok: bool, what: String) -> void:
+	if not ok:
+		check(what, false)
+
+
+## You don't stick to walls that break, and it can go while you're leaning on it.
 func _holding_on() -> void:
 	var wall := await _new_wall(0)
 	player.global_position = FLOOR + Vector2(-34, -60)
 	Input.action_press("move_right")
-	await frames(20)
-	check("you can stick to it (%s)" % Player.State.find_key(player.state), player.state == Player.State.CLING)
+	await frames(70)
+	check("you don't stick to it, not even with Suckers (%s)" % Player.State.find_key(player.state), Game.has(Abilities.WALL_CLING) and player.state == Player.State.NORMAL and player.is_on_floor())
 	await tap("arm_3")
 	await frames(20)
-	wall.strike(Breakable.Kind.WEAK)
+	for i in 3:
+		wall.strike(Breakable.Kind.WEAK)
 	await frames(90)
 	Input.action_release("move_right")
 	await frames(30)
-	check("it breaks while you're on it: you come off", not is_instance_valid(wall) and player.is_on_floor() and player.state == Player.State.NORMAL and player.busy_arms() == 0)
+	check("it breaks while you're holding on to it: you come off", not is_instance_valid(wall) and player.is_on_floor() and player.state == Player.State.NORMAL and player.busy_arms() == 0)
 
 
 func _staying_broken() -> void:

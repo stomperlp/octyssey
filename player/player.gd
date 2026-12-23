@@ -49,6 +49,9 @@ const SLIP_COLOR := Color(0.75, 0.8, 0.9, 0.7)
 const ARM_ACTIONS: Array[StringName] = [&"arm_1", &"arm_2", &"arm_3", &"arm_4"]
 const HOLE_REACH := Vector2(24, 32)  # how close to a hole you have to be, sideways and up/down
 const HOLE_AIM_TIME := 0.05  # inside a hole: time to press a second key for a diagonal
+const MEAL_COMING := 0.3
+const EDGE_ROOM := 14.0  # this far from an edge, at least, is where we come back to after spikes
+const CLOSE_BY := 80.0  # without pointing, arms find things this near on any side
 const EAT_BITE_TIME := 0.22  # a chomp (squash + flash) this often while eating
 
 
@@ -195,6 +198,10 @@ const EAT_BITE_TIME := 0.22  # a chomp (squash + flash) this often while eating
 @export var hurt_knockback := Vector2(190, -175)
 @export var hurt_stun_time := 0.22
 
+@export_group("Crowds")
+@export var shove_most := 135.0  ## however many push past at once, they move us this fast at most (climbing is a bit faster)
+@export var shove_time := 0.5  ## until we're steady again
+
 var state := State.NORMAL
 var facing := 1
 var health := 0
@@ -277,6 +284,8 @@ var _body_query := PhysicsShapeQueryParameters2D.new()
 var _ray_query := PhysicsRayQueryParameters2D.new()
 var _foot_ray := PhysicsRayQueryParameters2D.new()
 var _spike_query := PhysicsPointQueryParameters2D.new()
+var _prick_shape := CircleShape2D.new()
+var _prick_query := PhysicsShapeQueryParameters2D.new()
 var _snack_query := PhysicsShapeQueryParameters2D.new()
 var _cone_shape := ConvexPolygonShape2D.new()
 var _cone_query := PhysicsShapeQueryParameters2D.new()
@@ -319,10 +328,19 @@ var _pull_t := 0.0
 var _invuln_t := 0.0
 var _stun_t := 0.0
 var _frozen_t := 0.0
+var _shove := Vector2.ZERO  # see shove()
 var _safe_pos := Vector2.ZERO
 var _safe_check_t := 0.0
+var _firm_query := PhysicsRayQueryParameters2D.create(Vector2.ZERO, Vector2.ZERO, LAYER_WORLD | LAYER_ONEWAY | LAYER_SLICK)
 var _was_on_floor := false
 var watch := Vector2.INF  ## something else to keep in view: the camera stays halfway between it and us
+var in_scene := false:  ## a cutscene is on (see Level.play_scene): no key does anything and nothing hurts us, but we still fall, land and finish what we were doing. The camera only looks at `watch`
+	set(value):
+		in_scene = value
+		_jump_buffer_t = 0.0
+		_attack_buffer_t = 0.0
+		for arm in _arms:
+			arm.buffer_t = 0.0
 var _shake := 0.0
 var _ink_texture: Texture2D
 var _ink_ramp: Gradient
@@ -369,12 +387,12 @@ func _physics_process(delta: float) -> void:
 	_tick_timers(delta)
 	if _turned != Vector2.ZERO and Vector2(_key_x(), _key_y()).dot(_turned) <= 0.0:
 		_turned = Vector2.ZERO
-	if Input.is_action_just_pressed("jump"):
+	if _tapped("jump"):
 		_jump_buffer_t = jump_buffer_time
 		_float_blocked = false
 	# Input queue: remember a slash/tentacle press for a few frames
 	for arm in _arms:
-		if Input.is_action_just_pressed(arm.action):
+		if _tapped(arm.action):
 			match arm.tool:
 				Tools.SLASH:
 					_attack_buffer_t = action_buffer_time
@@ -382,8 +400,11 @@ func _physics_process(delta: float) -> void:
 					_press_arm(arm)
 	_update_shield()
 	_look_for_holes()
-	if _hole_near != null and Input.is_action_just_pressed("move_up"):
-		_enter_hole(_hole_near)
+	if _tapped("move_up"):
+		if _hole_near != null:
+			_enter_hole(_hole_near)
+		else:
+			_try_shut_hole()
 
 	_floating = false
 	match state:
@@ -419,6 +440,7 @@ func _physics_process(delta: float) -> void:
 	var pre_move_velocity := velocity
 	move_and_slide()
 	_corner_forgiveness(pre_move_velocity)
+	_be_shoved(delta)
 	_apply_leash()
 	_after_move(delta)
 	_update_attack(delta)
@@ -503,7 +525,7 @@ func _state_normal(delta: float) -> void:
 	# Jumping
 	if _jump_buffer_t > 0.0 and _coyote_t > 0.0:
 		_do_jump()
-	if _can_cut_jump and not Input.is_action_pressed("jump") and velocity.y < 0.0:
+	if _can_cut_jump and not _pressed("jump") and velocity.y < 0.0:
 		_can_cut_jump = false
 		_push_t = 0.0
 		_cut_t = jump_cut_time
@@ -514,7 +536,7 @@ func _state_normal(delta: float) -> void:
 	# Float: hold jump while falling to sink slowly, for as long as you like
 	if on_floor:
 		_float_blocked = false
-	if not on_floor and velocity.y > float_fall_speed and Input.is_action_pressed("jump") and Game.has(Abilities.FLOAT) and not _float_blocked:
+	if not on_floor and velocity.y > float_fall_speed and _pressed("jump") and Game.has(Abilities.FLOAT) and not _float_blocked:
 		velocity.y = move_toward(velocity.y, float_fall_speed, 2500.0 * delta)
 		_floating = true
 
@@ -531,7 +553,7 @@ func _state_normal(delta: float) -> void:
 			_enter_cling(ix)
 			return
 
-	if Input.is_action_just_pressed("dash") and _try_dash():
+	if _tapped("dash") and _try_dash():
 		return
 	if on_floor and _try_heal():
 		return
@@ -567,7 +589,7 @@ func _state_cling() -> void:
 		_wall_lock_t = wall_jump_lock
 		_can_cut_jump = true
 		return
-	if Input.is_action_just_pressed("dash") and _try_dash():
+	if _tapped("dash") and _try_dash():
 		return
 	if _try_heal():
 		return
@@ -615,7 +637,7 @@ func _state_ceiling() -> void:
 		state = State.NORMAL
 		velocity = Vector2(ix * run_speed * 0.5, 60.0)
 		return
-	if Input.is_action_just_pressed("dash") and _try_dash():
+	if _tapped("dash") and _try_dash():
 		return
 	if _try_heal():
 		return
@@ -688,7 +710,7 @@ func _state_lean(delta: float) -> void:
 			_wall_lock_t = wall_jump_lock
 			_can_cut_jump = true
 		return
-	if Input.is_action_just_pressed("dash") and _try_dash():
+	if _tapped("dash") and _try_dash():
 		return
 	if _attack_buffer_t > 0.0:
 		_try_attack()
@@ -917,7 +939,7 @@ func _state_span(delta: float) -> void:
 		_start_push(_jump_velocity * wall_jump_lift * _eat_jump_mult())
 		_can_cut_jump = true
 		return
-	if Input.is_action_just_pressed("dash") and _try_dash():
+	if _tapped("dash") and _try_dash():
 		return
 	if _attack_buffer_t > 0.0:
 		_try_attack()
@@ -1024,7 +1046,7 @@ func _state_corner(delta: float) -> void:
 	if _grips.is_empty():
 		state = State.NORMAL
 		return
-	if Input.is_action_just_pressed("dash") and _try_dash():
+	if _tapped("dash") and _try_dash():
 		return
 	_corner_t = minf(_corner_t + delta / _corner_time, 1.0)
 	var a := _corner_from.lerp(_corner_via, _corner_t)
@@ -1087,7 +1109,7 @@ func _state_dash(delta: float) -> void:
 			_launch_dash()
 		return
 	# Holding the button keeps the dash going, draining ink faster the longer you hold
-	var draining := Input.is_action_pressed("dash") and _dash_spent < dash_max_ink and ink > 0.0
+	var draining := _pressed("dash") and _dash_spent < dash_max_ink and ink > 0.0
 	if draining:
 		var rate := dash_hold_drain_start + dash_hold_drain_accel * _dash_hold_t
 		var amount := minf(rate * delta, minf(dash_max_ink - _dash_spent, ink))
@@ -1101,7 +1123,7 @@ func _state_dash(delta: float) -> void:
 	# bleeds speed, and the speed builds back up once you're heading the way you want.
 	var spd := _dash_vel.length()
 	var against := 0.0
-	if Input.is_action_pressed("dash"):
+	if _pressed("dash"):
 		var want := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 		if want != Vector2.ZERO:
 			var desired := want.normalized()
@@ -1193,11 +1215,11 @@ func _state_hang(delta: float) -> void:
 		_start_push(_jump_velocity * hook_jump_lift * _eat_jump_mult())
 		_can_cut_jump = true
 		return
-	if Input.is_action_just_pressed("move_down"):
+	if _tapped("move_down"):
 		_release_grapple()
 		velocity = Vector2.ZERO
 		return
-	if Input.is_action_just_pressed("dash") and _try_dash():
+	if _tapped("dash") and _try_dash():
 		_cancel_tentacles()
 		return
 	for arm in _arms:
@@ -1213,7 +1235,7 @@ func _state_hang(delta: float) -> void:
 ## heal_time seconds, spend heal_ink_cost ink for one mask. Let go or get hit
 ## to stop; an interrupted heal costs nothing.
 func _state_healing(delta: float) -> void:
-	if not Input.is_action_pressed("heal"):
+	if not _pressed("heal"):
 		state = _heal_return
 		return
 	match _heal_return:
@@ -1239,12 +1261,12 @@ func _state_healing(delta: float) -> void:
 
 
 func _try_heal() -> bool:
-	if not Input.is_action_pressed("heal") or health >= max_health or _shield_up:
+	if not _pressed("heal") or health >= max_health or _shield_up or _is_eating():
 		return false
-	if _attack_t > 0.0 or _arms.any(func(a: Arm) -> bool: return a not in _grips and a.state not in [Tentacle.IDLE, Tentacle.RETRACT]):
+	if _attack_t > 0.0 or _arms.any(func(a: Arm) -> bool: return a not in _grips and a.state not in [Tentacle.IDLE, Tentacle.RETRACT, Tentacle.HOLD]):
 		return false
 	if ink < heal_ink_cost:
-		if Input.is_action_just_pressed("heal"):
+		if _tapped("heal"):
 			ink_denied.emit()
 		return false
 	_heal_return = state
@@ -1317,7 +1339,7 @@ func _state_latch(delta: float) -> void:
 		_jump_buffer_t = 0.0
 		_end_latch(true)
 		return
-	if Input.is_action_just_pressed("dash"):
+	if _tapped("dash"):
 		_end_latch(false)
 		_try_dash()
 		return
@@ -1448,6 +1470,18 @@ func _look_for_holes() -> void:
 	_hole_near = near
 	if near != null:
 		near.hint(true)
+
+
+## Up at a hole we don't fit through, or that leads nowhere: it shows that we tried.
+func _try_shut_hole() -> void:
+	if _hole_cd > 0.0 or state not in [State.NORMAL, State.CLING]:
+		return
+	for hole: Hole in get_tree().get_nodes_in_group("holes"):
+		var to := hole.global_position + hole.out * Hole.RADIUS * 1.2 - global_position
+		if absf(to.x) <= HOLE_REACH.x and absf(to.y) <= HOLE_REACH.y:
+			_hole_cd = 0.3
+			hole.refuse()
+			return
 
 
 ## Inside, nothing can touch us and we can't do anything either.
@@ -1786,7 +1820,7 @@ func _apply_loadout() -> void:
 func _update_shield() -> void:
 	var held := false
 	for arm in _arms:
-		if arm.tool == Tools.SHIELD and Input.is_action_pressed(arm.action):
+		if arm.tool == Tools.SHIELD and _pressed(arm.action):
 			held = true
 	var pressed := held and not _shield_held
 	_shield_held = held
@@ -2108,11 +2142,18 @@ func _pick_target(choices: Array[Vector2], plant: Vector2) -> Node2D:
 		return _seek(plant, false, true)  # straight into the surface: that, or an item at your feet
 	# Two keys held: right between them
 	var dir := choices[0] if choices.size() == 1 else (choices[0] + choices[1]).normalized()
-	return _seek(dir, plant == Vector2.ZERO)
+	var found := _seek(dir, plant == Vector2.ZERO)
+	if found == null and state == State.NORMAL and _input_x() == 0 and _input_y() == 0:
+		# Nothing in front and you're not pointing: something right above or behind us then
+		for way: Vector2 in [Vector2.UP, Vector2(-facing, 0), Vector2(facing, -1).normalized(), Vector2(-facing, -1).normalized()]:
+			var other := _seek(way)
+			if other != null and not _is_hook(other) and other.global_position.distance_to(global_position) < CLOSE_BY:
+				return other
+	return found
 
 
 func _update_marker() -> void:
-	var can_grab := Game.has(Abilities.TENTACLE) and not _is_eating() \
+	var can_grab := Game.has(Abilities.TENTACLE) and not in_scene and not _is_eating() \
 			and state in [State.NORMAL, State.CLING, State.CEILING, State.HANG, State.LEAN, State.SPAN] \
 			and _arms.any(func(a: Arm) -> bool: return a.tool == Tools.NONE and a.state in [Tentacle.IDLE, Tentacle.RETRACT])
 	marker.grab_target = _pick_target(_aim_choices(), _plant_direction()) if can_grab else null
@@ -2142,7 +2183,7 @@ func _seek(dir: Vector2, snacks := true, only_items := false) -> Node2D:
 			continue
 		if to.length() > tentacle_range or not _in_sight(thing):
 			continue
-		var cost := to.length() + angle / spread * 60.0 + (100.0 if thing is Snack else 0.0) - (20.0 if thing is Crawler or thing is Item else 0.0) \
+		var cost := to.length() + angle / spread * 60.0 + (100.0 if thing is Snack else 0.0) - (45.0 if thing is Crawler else 20.0 if thing is Item else 0.0) \
 				+ (50.0 if thing is Crawler and (thing as Crawler).is_wary() else 0.0)
 		if thing == marker.grab_target:
 			cost -= 15.0  # don't flicker between two that are about as good
@@ -2215,7 +2256,11 @@ func _update_arm(arm: Arm, delta: float) -> void:
 					var point: Vector2 = hit["point"]
 					var collider: Object = hit["collider"]
 					arm.length = reach
-					if _is_hook(collider):
+					if not _is_hook(collider) and _is_spiked(point):
+						# No hold between spikes, so you can't haul yourself along a ceiling full of them
+						Puff.pop(get_parent(), point, SLIP_COLOR, 5, Vector2(3, 3))
+						arm.state = Tentacle.RETRACT
+					elif _is_hook(collider):
 						arm.target = collider as Node2D
 						_start_grapple(arm, point, hit["normal"], collider as Node2D)
 					elif _surface_dir() != Vector2.ZERO and _surface_dir().dot(hit["normal"]) < -0.7:
@@ -2345,6 +2390,12 @@ func _tentacle_cast(dir: Vector2, length: float) -> Dictionary:
 		"point": info["point"],
 		"normal": info["normal"],
 	}
+
+
+## Spikes on (or right next to) this spot of a surface?
+func _is_spiked(point: Vector2) -> bool:
+	_prick_query.transform = Transform2D(0.0, point)
+	return not get_world_2d().direct_space_state.intersect_shape(_prick_query, 1).is_empty()
 
 
 ## `hook` is set when grabbing a hook ring (we dangle below it), null for surfaces.
@@ -2494,6 +2545,8 @@ func _press_arm(arm: Arm) -> void:
 		Tentacle.HOLD:
 			if not is_instance_valid(arm.held) or _is_eating():
 				return
+			if arm.held == _meal() and arm.hold_t < MEAL_COMING:
+				return  # on its way to our mouth: pressing again means the same thing
 			if _is_carried(arm.held) and arm.held.has_method("throw"):
 				_throw(arm.held)
 			else:
@@ -2539,7 +2592,7 @@ func _update_hold(arm: Arm, delta: float) -> void:
 		arm.state = Tentacle.RETRACT
 		return
 	# (You keep hold while grappling, hanging or latched with another arm.)
-	if state not in [State.NORMAL, State.CLING, State.CEILING, State.LEAN, State.SPAN, State.CORNER, State.GRAPPLE, State.HANG, State.LATCH]:
+	if state not in [State.NORMAL, State.CLING, State.CEILING, State.LEAN, State.SPAN, State.CORNER, State.GRAPPLE, State.HANG, State.LATCH, State.HEALING]:
 		_release_held(arm)
 		return
 	arm.length = global_position.distance_to(held.global_position)
@@ -2887,6 +2940,14 @@ func heal(amount: int) -> void:
 		health_changed.emit(health, max_health)
 
 
+## Just hatched: hurt a little and without ink, so the first meal shows what eating does.
+func start_weak() -> void:
+	health = max_health - 1
+	ink = 0.0
+	health_changed.emit(health, max_health)
+	ink_changed.emit(ink, max_ink)
+
+
 func add_ink(amount: float) -> void:
 	ink = clampf(ink + amount, 0.0, max_ink)
 	ink_changed.emit(ink, max_ink)
@@ -3011,7 +3072,7 @@ func _cancel_tentacles() -> void:
 
 ## `attacker` gets told if the shield stopped it (Crawler.blocked).
 func take_damage(amount: int, source_pos: Vector2, attacker: Node = null) -> void:
-	if _invuln_t > 0.0 or state in [State.FROZEN, State.IN_HOLE]:
+	if _invuln_t > 0.0 or in_scene or state in [State.FROZEN, State.IN_HOLE]:
 		return
 	if _shield_covers(source_pos):
 		_block_hit(amount, attacker)
@@ -3038,7 +3099,7 @@ func hit_hazard() -> void:
 	if state == State.FROZEN:
 		return
 	_cancel_tentacles()
-	if _invuln_t <= 0.0:
+	if _invuln_t <= 0.0 and not in_scene:
 		health -= 1
 		health_changed.emit(health, max_health)
 		if health <= 0:
@@ -3049,6 +3110,31 @@ func hit_hazard() -> void:
 	velocity = Vector2.ZERO
 	_attack_t = 0.0
 	shake(6.0)
+
+
+## Someone bigger pushes past us. We slide aside a little, without losing our hold: along
+## the wall or ceiling we're on, never off it, and slower than we can climb against it.
+## False if there's nothing to push (in a hole, on the way round a corner...).
+func shove(push: Vector2) -> bool:
+	if in_scene or state not in [State.NORMAL, State.CLING, State.CEILING]:
+		return false
+	if state == State.NORMAL and not is_on_floor():
+		push *= 0.4  # or you'd never get onto a wall that's full of them
+	_shove = (_shove + push).limit_length(shove_most)
+	_squash(Vector2(1.3, 0.7) if absf(push.y) > absf(push.x) else Vector2(0.75, 1.25))
+	return true
+
+
+func _be_shoved(delta: float) -> void:
+	if _shove == Vector2.ZERO:
+		return
+	match state:
+		State.CLING: _shove.x = 0.0
+		State.CEILING: _shove.y = 0.0
+		State.NORMAL: pass
+		_: _shove = Vector2.ZERO
+	move_and_collide(_shove * delta)
+	_shove = _shove.move_toward(Vector2.ZERO, shove_most / shove_time * delta)
 
 
 ## Put down somewhere new (coming out of a gate), with the camera already there.
@@ -3131,7 +3217,7 @@ func _apply_gravity(delta: float) -> void:
 		g *= lerpf(fall_start_mult, fall_gravity_mult, ramp)
 	else:
 		_fall_t = 0.0
-		if absf(velocity.y) < apex_threshold and Input.is_action_pressed("jump"):
+		if absf(velocity.y) < apex_threshold and _pressed("jump"):
 			g *= apex_gravity_mult
 	velocity.y += g * delta
 	if velocity.y > 0.0:
@@ -3191,7 +3277,7 @@ func _after_move(delta: float) -> void:
 		_safe_check_t -= delta
 		if _safe_check_t <= 0.0:
 			_safe_check_t = 0.1
-			if not _hazard_nearby():
+			if _firm_ground() and not _hazard_nearby():
 				_safe_pos = global_position
 
 
@@ -3215,6 +3301,11 @@ func _setup_queries() -> void:
 	_spike_query.collision_mask = LAYER_HAZARDS
 	_spike_query.collide_with_areas = true
 	_spike_query.collide_with_bodies = false
+	_prick_shape.radius = 8.0
+	_prick_query.shape = _prick_shape
+	_prick_query.collision_mask = LAYER_HAZARDS
+	_prick_query.collide_with_areas = true
+	_prick_query.collide_with_bodies = false
 	_body_shape.size = body_size
 	_body_query.shape = _body_shape
 	_body_query.collision_mask = LAYER_WORLD | LAYER_SLICK
@@ -3239,6 +3330,17 @@ func _launch_speed_for_height(height: float, push_time := 0.0) -> float:
 		else:
 			hi = v
 	return (lo + hi) * 0.5
+
+
+## Solid on both sides, so we don't come back half over an edge.
+func _firm_ground() -> bool:
+	for side: float in [-1.0, 1.0]:
+		var at := global_position + Vector2(side * (body_size.x * 0.5 + EDGE_ROOM), 0.0)
+		_firm_query.from = at
+		_firm_query.to = at + Vector2(0.0, body_size.y * 0.5 + 8.0)
+		if get_world_2d().direct_space_state.intersect_ray(_firm_query).is_empty():
+			return false
+	return true
 
 
 func _hazard_nearby(at := global_position) -> bool:
@@ -3270,9 +3372,11 @@ func _surface_kind(motion: Vector2) -> int:
 
 
 ## Grippable wall/ceiling. Slick ones never are: you hang off those (_state_lean).
-## Planks are one-way, so they never count here.
+## Planks are one-way, so they never count here. Walls that break don't either: you'd
+## stick to them, facing away, when all you want is to hit them.
 func _touching_wall(dir: int) -> bool:
-	return _surface_kind(Vector2(dir * 2.0, 0.0)) == 1
+	var col := move_and_collide(Vector2(dir * 2.0, 0.0), true)
+	return col != null and not col.get_collider() is Breakable and _surface_kind(Vector2(dir * 2.0, 0.0)) == 1
 
 
 func _touching_ceiling() -> bool:
@@ -3288,8 +3392,22 @@ func _on_slick_floor() -> bool:
 	return false
 
 
+# Every key we look at goes through these, so a cutscene can take them away.
+
+func _pressed(action: StringName) -> bool:
+	return not in_scene and Input.is_action_pressed(action)
+
+
+func _tapped(action: StringName) -> bool:
+	return not in_scene and Input.is_action_just_pressed(action)
+
+
+func _axis(less: StringName, more: StringName) -> float:
+	return 0.0 if in_scene else Input.get_axis(less, more)
+
+
 func _key_x() -> int:
-	var x := Input.get_axis("move_left", "move_right")
+	var x := _axis("move_left", "move_right")
 	if absf(x) < 0.3:
 		return 0
 	return 1 if x > 0.0 else -1
@@ -3310,13 +3428,13 @@ func _input_y() -> int:
 ## Down as a deliberate press: on a stick it must be the main direction,
 ## so walking with a slightly tilted stick doesn't count.
 func _down_held() -> bool:
-	var y := Input.get_axis("move_up", "move_down")
-	var x := Input.get_axis("move_left", "move_right")
+	var y := _axis("move_up", "move_down")
+	var x := _axis("move_left", "move_right")
 	return y > 0.5 and y >= absf(x) * 0.9
 
 
 func _key_y() -> int:
-	var y := Input.get_axis("move_up", "move_down")
+	var y := _axis("move_up", "move_down")
 	if absf(y) < 0.3:
 		return 0
 	return 1 if y > 0.0 else -1
@@ -3458,7 +3576,7 @@ func _update_visuals(delta: float) -> void:
 	var look := Vector2(facing * 40.0 + clampf(velocity.x * 0.1, -30.0, 30.0),
 		clampf((velocity.y - 150.0) * 0.15, 0.0, 70.0))  # peek down on long falls
 	if watch != Vector2.INF:
-		look = (watch - global_position) * 0.5
+		look = (watch - global_position) * (1.0 if in_scene else 0.5)
 	camera.position = camera.position.lerp(look, minf(1.0, 2.5 * delta))
 	if _shake > 0.0:
 		camera.offset = Vector2(randf_range(-_shake, _shake), randf_range(-_shake, _shake))

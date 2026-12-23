@@ -72,7 +72,7 @@ func _jumping() -> void:
 	check("a tentacle picks up the scrap metal between the pebbles", Game.material(Materials.SCRAP) == 1 and _player().grabbed_by(0) == null)
 	await _walk_to(52.6)
 	await _jump_to(60.0, 60)
-	check("two jumps over the spikes, unhurt", _col() > 59.0 and _player().health == _player().max_health)
+	check("two jumps over the spikes, unhurt", _col() > 59.0 and _player().health == _player().max_health - 1)
 	check("one place to rest, near the end", _level().find_children("*", "SavePoint", true, false).size() == 1)
 
 
@@ -118,8 +118,9 @@ func _guppies() -> void:
 	check("guppies are small enough to eat right away (%d)" % guppies.size(), guppies.size() == 5 and guppies.all(func(g: Crawler) -> bool: return g.health <= Game.eat_threshold))
 	var guppy := guppies[0] as Crawler
 	_player().global_position = guppy.global_position
-	await until(func() -> bool: return _player().health < _player().max_health, 60)
-	check("touching one hurts", _player().health == _player().max_health - 1)
+	check("you start out a little hurt and without ink, so eating shows what it does", _player().health == _player().max_health - 1 and _player().ink == 0.0)
+	await until(func() -> bool: return _player().health < _player().max_health - 1, 60)
+	check("touching one hurts", _player().health == _player().max_health - 2)
 	await frames(90)
 	_player().global_position = Vector2(guppy._home.x - 60.0, _y(30) - 20.5)
 	await frames(5)
@@ -136,7 +137,7 @@ func _guppies() -> void:
 		await frames(6)
 		if _player()._arms[0].state == Player.Tentacle.HOLD:
 			await until(func() -> bool: return _player()._arms[0].state != Player.Tentacle.HOLD, 120)
-	check("eating one heals", not is_instance_valid(guppy) and _player().health == hurt + 1)
+	check("eating one heals", not is_instance_valid(guppy) and _player().health == hurt + 1 and _player().ink > 0.0)
 	_player()._invuln_t = 0.0
 
 	# up the planks
@@ -166,23 +167,53 @@ func _weak_walls() -> void:
 		await frames(15)
 	check("a bare tentacle doesn't break it", _level().has_node("WeakWall1"))
 	await _throw_at("WeakWall1", 91.6, 96.5)
-	check("a pebble does", not _level().has_node("WeakWall1"))
+	check("three pebbles do", not _level().has_node("WeakWall1"))
+	# Healing works with something in your arm
+	var pebble := _level().get_node("Pebble4") as Pebble
+	_player().global_position = pebble.global_position + Vector2(-50, -14)
+	await frames(20)
+	Input.action_press("move_right")
+	await tap("arm_1")
+	await frames(12)
+	Input.action_release("move_right")
+	await frames(20)
+	_player().health = 3
+	_player().add_ink(100.0)
+	Input.action_press("heal")
+	await until(func() -> bool: return _player().health > 3, 180)
+	Input.action_release("heal")
+	check("healing works while you carry a pebble", _player().health == 4 and _player().grabbed_by(0) is Pebble)
+	await tap("arm_1")
+	await frames(60)
 	await _walk_to(108.4)
 	check("...and there's another one", _col() < 109.0)
 	await _throw_at("WeakWall2", 101.5, 106.5)
 	check("that one too", not _level().has_node("WeakWall2"))
 
 
-## Picks up a pebble to the right of `from` and throws it at the wall from `at`.
+## Throws pebbles at the wall from `at` until it's gone, picking up whichever is nearest
+## of those from `from` on, up to the wall.
 func _throw_at(wall: String, from: float, at: float, way := "move_right") -> void:
-	for i in 6:
+	for i in 12:
 		if not _level().has_node(wall):
 			return
-		await _walk_to(from)
-		Input.action_press("move_right")
+		var end := _spot(wall).global_position.x / TILE if way == "move_right" else from + 6.0
+		var near: Pebble = null
+		for pebble: Pebble in get_tree().get_nodes_in_group("pebbles"):
+			var x := pebble.global_position.x / TILE
+			if x < from or x > end or absf(pebble.global_position.y - _player().global_position.y) > 40.0:
+				continue
+			if near == null or absf(x - _col()) < absf(near.global_position.x / TILE - _col()):
+				near = pebble
+		if near == null:
+			return
+		var side := 1.0 if near.global_position.x / TILE > from + 1.5 else -1.0
+		await _walk_to(near.global_position.x / TILE - side * 1.2)
+		var key := "move_right" if side > 0.0 else "move_left"
+		Input.action_press(key)
 		await tap("arm_1")
 		await frames(12)
-		Input.action_release("move_right")
+		Input.action_release(key)
 		if _player().grabbed_by(0) == null:
 			continue
 		await _walk_to(at)
@@ -190,14 +221,14 @@ func _throw_at(wall: String, from: float, at: float, way := "move_right") -> voi
 		await frames(2)
 		await tap("arm_1")
 		Input.action_release(way)
-		await until(func() -> bool: return not _level().has_node(wall), 90)
+		await frames(60)
 
 
 func _the_secret() -> void:
 	var cover := _level().get_node("SecretCover") as CanvasItem
 	check("a secret hides across the shaft", cover.visible and Game.pearls == 0)
 	await _throw_at("SecretWall", 164.9, 163.4, "move_left")
-	check("a pebble from across the shaft opens it", not _level().has_node("SecretWall"))
+	check("pebbles from across the shaft open it (%d left)" % get_tree().get_nodes_in_group("pebbles").filter(func(p: Pebble) -> bool: return p.global_position.x > 162.5 * TILE and p.global_position.x < 169.0 * TILE and p.global_position.y < _y(5)).size(), not _level().has_node("SecretWall"))
 	await frames(60)
 	check("...and shows what's inside", cover.modulate.a < 0.05)
 	await _walk_to(162.4)
@@ -218,11 +249,24 @@ func _rings() -> void:
 	var health := _player().health
 	await _walk_to(116.0)
 	await _jump_to(128.5, 60)
-	check("the pit is too wide to jump", _player().health == health - 1)
-	await frames(60)
-	check("...and you're back on this side", _col() < 118.0)
+	check("the pit is too wide to jump, but nothing in it hurts", _row() > 20.0 and _player().health == health)
+	await _walk_to(126.5)
+	await _jump_to(130.0, 60)
+	check("...you can't get up on the far side", _row() > 20.0 and _col() < 128.0)
+	await _walk_to(120.8)
+	await _jump_to(118.0, 60)
+	await _jump_to(115.0, 60)
+	check("...only back on this one", _row() < 18.0 and _col() < 117.0)
 	await _walk_to(114.0)
 	check("one ring: swing across", await _swing(116.4, 128.0))
+	# Right at the edge, and then into the spikes
+	_player().global_position = Vector2(133.9 * TILE, _y(18) - 20.5)
+	await frames(20)
+	Input.action_press("move_right")
+	await until(func() -> bool: return _player().health < health, 120)
+	Input.action_release("move_right")
+	await frames(90)
+	check("after spikes you come back well away from the edge (%.1f)" % _col(), _player().health == health - 1 and _col() < 133.4 and _player().is_on_floor())
 	await _walk_to(131.0)
 	check("a row of them: hand over hand", await _swing(133.4, 153.0))
 

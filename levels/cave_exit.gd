@@ -1,10 +1,12 @@
 class_name CaveExit
 extends Level
 ## The way out of Mother's Cave: a wide tunnel straight up. Your siblings hide at the bottom,
-## too scared to go in. Go in and the doors shut for three waves of enemies (WAVES). Once the
-## last one is dead they notice it's safe (RELIEF): eyes open in the dark, one of them looks
-## around the corner, it gets lighter, and then all of them swarm out. You can't: what you
-## need to climb (the Suckers) is behind a wall that only shows its cracks from then on.
+## too scared to go in. Go in and the doors shut for three waves of enemies (WAVES). The
+## last one dies in slow motion, and then there's a cutscene (RELIEF): eyes open in the dark,
+## one of them looks around the corner, it gets lighter, they all swarm out and the camera
+## goes up the wall with the first one. You can only watch, so they have a head start. And
+## you can't follow: what you need to climb (the Suckers) is behind a wall that only shows
+## its cracks from then on. If you know where, you can still beat most of them, just about.
 ##
 ## For the story: whether you got out before most of them did. That's decided the first
 ## time you reach the top, and stays that way in this saved game:
@@ -19,7 +21,7 @@ const CRAWLER := "res://enemies/crawler.tscn"
 const SNAPPER := "res://enemies/snapper.tscn"
 const BRUTE := "res://enemies/brute.tscn"
 const WAVES: Array[Array] = [
-	[CRAWLER, CRAWLER, SNAPPER],
+	[SNAPPER, CRAWLER],
 	[SNAPPER, CRAWLER, SNAPPER],
 	[CRAWLER, BRUTE, SNAPPER],
 ]
@@ -30,14 +32,20 @@ const CLEARED := &"cave_exit_cleared"
 const SIBLINGS_OUT := &"siblings_out"
 const PLACE := &"cave_exit_place"
 const OUT_EARLY := &"cave_exit_early"
+const SWARM_SINCE := &"cave_exit_swarm_since"  # when they set off (Game.played)
 
-# After the last enemy: what happens when, in seconds
-const RELIEF: Array[float] = [0.7, 1.0, 1.9, 3.3, 3.9, 10.0]
-enum Relief {EYES, SCOUT, ASK, SAFE, SWARM, DONE}
+# After the last enemy: what happens when, in seconds. FREE is when you can move again.
+const RELIEF: Array[float] = [0.4, 0.6, 1.2, 2.0, 2.4, 5.2, 6.4, 9.0]
+enum Relief {EYES, SCOUT, ASK, SAFE, SWARM, BACK, FREE, DONE}
+const LAST_HIT_SPEED := 0.2  # slow motion for the last enemy...
+const LAST_HIT_TIME := 0.5  # ...this long
 const DARK_FIGHT := 0.8
 const DARK_SAFE := 0.35
 const ZOOM_OUT := 0.95  # so you see where they come from
-const HIDING := 16  # eyes in the dark
+const AHEAD := 120.0  # that far above the first of them, so you see where they're going
+const HINT_AFTER := 20.0  # still down here this long after they set off: the hidden wall crumbles a little...
+const HINT_EVERY := 2.5  # ...again and again
+const HIDING := 44  # eyes in the dark
 
 const PLACEHOLDER_EARLY := "[Placeholder] You're out before most of your siblings. Nobody expected that. (%d of %d)"
 const PLACEHOLDER_LATE := "[Placeholder] You made it out after all, long after the others. (%d of %d)"
@@ -52,6 +60,7 @@ var _all := 0  # siblings
 var _relief_t := -1.0  # time since the last enemy died
 var _relief := 0  # what's next in RELIEF
 var _zoom := Vector2.ONE
+var _hint_t := 0.0
 
 @onready var burrows: Array[Node] = $Burrows.get_children()
 @onready var door: Barrier = $Door
@@ -78,9 +87,11 @@ func _ready() -> void:
 			sibling.free()
 		_open_up()
 		fade_darkness(DARK_SAFE, 0.01)
-		swarm.amount = maxi(0, _all - siblings_out())
-		swarm.open_eyes([], _home())
-		_swarm_out()
+		swarm.amount = _all
+		swarm.open_eyes(_hiding_places(), _home())
+		_swarm_out(true)
+		# (they didn't wait for you)
+		Game.remember(SIBLINGS_OUT, swarm.catch_up(Game.played() - _swarming_since(), siblings_out()))
 
 
 func is_cleared() -> bool:
@@ -99,6 +110,8 @@ func siblings_out() -> int:
 
 
 func _physics_process(delta: float) -> void:
+	if Game.is_travelling():
+		return  # you died: whatever happens at the same time doesn't count
 	if fighting:
 		_fight(delta)
 	elif not is_cleared():
@@ -107,6 +120,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		if _relief_t >= 0.0:
 			_be_relieved(delta)
+		_hint(delta)
 		if Game.recall(PLACE, 0) == 0 and player.global_position.y < _wall_top.y:
 			var place := siblings_out() + 1
 			var early := siblings_out() * 2 < _all
@@ -149,6 +163,8 @@ func _fight(delta: float) -> void:
 			Game.remember(CLEARED, true)
 			_open_up()
 			_relief_t = 0.0
+			play_scene()
+			Game.slow_motion(LAST_HIT_SPEED, LAST_HIT_TIME)
 			player.shake(4.0)
 
 
@@ -172,14 +188,33 @@ func _open_up() -> void:
 		hollow.sealed = false
 
 
+## They're nearly all gone and you're still looking: dust trickles from the hidden wall.
+func _hint(delta: float) -> void:
+	if not is_instance_valid(hollow) or hollow.broken or _relief <= Relief.FREE and _relief_t >= 0.0 \
+			or Game.played() - _swarming_since() < HINT_AFTER:
+		return
+	_hint_t -= delta
+	if _hint_t <= 0.0:
+		_hint_t = HINT_EVERY
+		hollow.crumble()
+
+
 # ---------------------------------------------------------------- the siblings
 
 ## It's over, and they dare to come out.
 func _be_relieved(delta: float) -> void:
 	_relief_t += delta
-	var wide := _relief <= Relief.DONE
-	player.camera.zoom = player.camera.zoom.lerp(Vector2.ONE * ZOOM_OUT if wide else _zoom, minf(1.0, 2.5 * delta))
-	player.watch = door.global_position if wide and player.global_position.y > fight_area.position.y else Vector2.INF
+	var scout: Sibling = null if siblings().is_empty() else siblings()[0]
+	var away := _relief > Relief.EYES and _relief <= Relief.BACK  # the camera, from you
+	player.camera.zoom = player.camera.zoom.lerp(Vector2.ONE * ZOOM_OUT if away else _zoom, minf(1.0, 2.5 * delta))
+	player.watch = Vector2.INF
+	if away:
+		# From the corner they come around up the wall with the first of them
+		player.watch = door.global_position
+		if _relief == Relief.BACK and scout != null:
+			player.watch.y = minf(player.watch.y, scout.global_position.y - AHEAD)
+		if player.state == Player.State.NORMAL and player.is_on_floor():
+			player.facing = -1 if door.global_position.x < player.global_position.x else 1
 	if _relief >= RELIEF.size():
 		if player.camera.zoom.distance_to(_zoom) < 0.005:
 			player.camera.zoom = _zoom
@@ -187,7 +222,6 @@ func _be_relieved(delta: float) -> void:
 		return
 	if _relief_t < RELIEF[_relief]:
 		return
-	var scout: Sibling = null if siblings().is_empty() else siblings()[0]
 	match _relief:
 		Relief.EYES:
 			swarm.open_eyes(_hiding_places(), _home())
@@ -202,14 +236,29 @@ func _be_relieved(delta: float) -> void:
 			fade_darkness(DARK_SAFE, 2.5)
 		Relief.SWARM:
 			_swarm_out()
+		Relief.FREE:
+			play_scene(false)
 	_relief += 1
 
 
-func _swarm_out() -> void:
+func _swarm_out(long_ago := false) -> void:
+	Game.remember(SWARM_SINCE, _swarming_since())
 	for sibling in siblings():
-		sibling.leave(_way_out())
+		sibling.leave(_way_out(), 2)
 	swarm.set_off(_wall_foot, _wall_top, ($GateToReef as Node2D).global_position)
+	# What they leave behind shows you which wall it was
+	var prints := WallPrints.new()
+	prints.name = "WallPrints"
+	prints.position = _wall_foot - Vector2(0, 3.5 * TILE)
+	prints.z_index = 1
+	add_child(prints)
+	prints.climb(prints.position.y - _wall_top.y, long_ago)
 	player.shake(3.0)
+
+
+## (Now, if they're only just setting off.)
+func _swarming_since() -> float:
+	return Game.recall(SWARM_SINCE, Game.played())
 
 
 ## In the dark at the back of where the siblings sit.
@@ -218,7 +267,8 @@ func _hiding_places() -> PackedVector2Array:
 	var places := PackedVector2Array()
 	for i in HIDING:
 		var share := (i + 0.5) / HIDING
-		places.append(Vector2(lerpf(home.x + 40.0, door.global_position.x - 30.0, share), home.y - [0.0, 62.0, 28.0, 90.0][i % 4]))
+		var up: float = [0.0, 78.0, 34.0, 112.0, 56.0][i % 5] + 9.0 * sin(i * 2.4)
+		places.append(Vector2(lerpf(home.x + 40.0, door.global_position.x - 30.0, share), home.y - maxf(0.0, up)))
 	return places
 
 

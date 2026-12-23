@@ -169,7 +169,8 @@ func take_hit(damage: int, dir: Vector2) -> void:
 	if is_queued_for_deletion():
 		return  # something else got it in the same moment
 	health -= damage
-	_flash_t = 0.08
+	_flash_t = 0.12
+	Puff.pop(get_parent(), global_position, visual.color, 6, _half * 0.6)  # so you see it did something
 	if health <= 0:
 		_die()
 		return

@@ -37,6 +37,11 @@ show_behind_parent = true
 color = Color(0.93, 0.36, 0.42, 1)
 polygon = PackedVector2Array(2, -6, -3, -11, -6, -9, -4, -4)
 
+[node name="Spines" type="Polygon2D" parent="Visual"]
+show_behind_parent = true
+color = Color(1, 0.9, 0.85, 1)
+polygon = PackedVector2Array(9, -4, 8, -11, 4, -5, 2, -13, -1, -5, -5, -11, -5, -3, -5, 3, -5, 10, -1, 5, 1, 12, 4, 5, 7, 10, 9, 3)
+
 [node name="Eye" type="Polygon2D" parent="Visual"]
 position = Vector2(6.5, -1.5)
 color = Color(0.1, 0.06, 0.08, 1)

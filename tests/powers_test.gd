@@ -92,6 +92,8 @@ func _debug_panel() -> void:
 	press_key(KEY_F1)
 	press_key(KEY_1)
 	check("closed, the number keys do nothing", not Debug.visible and Game.has(Unlocks.all()[0]))
+	press_key(KEY_R)
+	check("...and R doesn't restart the room", not Game.is_travelling())
 
 
 func _tunnels() -> void:

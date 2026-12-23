@@ -4,6 +4,7 @@ extends CanvasLayer
 ## and abilities you have and the controls. Two ways to equip:
 ##   - highlight a tool and press the button of the arm that should get it
 ##   - pick a slot, then pick a tool (mouse, or move + Enter)
+## The legs show the trinkets you've found (see Trinkets); they can't be moved around yet.
 ## Layout and textures are in tool_menu.tscn and ui/textures/.
 
 const NORMAL := Color(0.8, 0.85, 0.9)
@@ -34,6 +35,14 @@ func _ready() -> void:
 		slot.mouse_entered.connect(slot.grab_focus)
 		if i < Tools.ARM_SLOTS:
 			slot.pressed.connect(_pick_slot.bind(i))
+		else:
+			var picture := ThingIcon.new()
+			picture.name = "Trinket"
+			picture.position = Vector2(16, 16)
+			picture.size = Vector2(48, 48)
+			picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			picture.visible = false
+			slot.add_child(picture)
 	for tool: StringName in Tools.INFO:
 		var button := Button.new()
 		button.text = "  " + Tools.INFO[tool]["name"]
@@ -124,6 +133,7 @@ func _refresh() -> void:
 		var tool: StringName = button.get_meta("tool")
 		button.visible = tool == Tools.NONE or Game.has(tool)
 	var focused := get_viewport().gui_get_focus_owner()
+	var trinkets := Trinkets.found()
 	for i in _slots.size():
 		var slot := _slots[i]
 		var usable := i < Tools.ARM_SLOTS
@@ -132,15 +142,35 @@ func _refresh() -> void:
 		(slot.get_node("Key") as Label).text = Settings.keys_text(Player.ARM_ACTIONS[i]) if usable else "Leg"
 		if usable:
 			(slot.get_node("Icon") as TextureRect).texture = Tools.icon(Game.loadout[i])
+		else:
+			_show_trinket(slot, i - Tools.ARM_SLOTS < trinkets.size())
 	if focused != null and focused.has_meta("tool"):
 		_info.text = _tool_text(focused.get_meta("tool"))
 	elif focused is TextureButton and focused in _slots:
 		var i := _slots.find(focused)
-		_info.text = _tool_text(Game.loadout[i]) if i < Tools.ARM_SLOTS else "A leg. Trinkets will go here later."
+		_info.text = _tool_text(Game.loadout[i]) if i < Tools.ARM_SLOTS else _leg_text(i - Tools.ARM_SLOTS)
 	_hint.text = "Highlight a tool and press the arm that should get it, or pick a slot and then a tool.   %s: close" % Settings.keys_text("menu")
 	_controls.text = _controls_text()
 	_abilities.text = "\n[font_size=6] [/font_size]\n".join(Abilities.INFO.keys().filter(Game.has).map(func(a: StringName) -> String:
 		return "[color=%s]%s[/color]\n%s" % [ABILITY_COLOR, Unlocks.title(a), Unlocks.how_to(a)]))
+
+
+## (There's only one picture so far, so they all look like that.)
+func _show_trinket(slot: TextureButton, there: bool) -> void:
+	var picture := slot.get_node("Trinket") as ThingIcon
+	(slot.get_node("Icon") as TextureRect).visible = not there
+	if there and not picture.visible:
+		var trinket := (load("res://world/trinket.tscn") as PackedScene).instantiate() as Trinket
+		picture.show_thing(trinket)
+		trinket.free()
+	picture.visible = there
+
+
+func _leg_text(leg: int) -> String:
+	var trinkets := Trinkets.found()
+	if leg >= trinkets.size():
+		return "A leg. Trinkets will go here later."
+	return "%s\n%s" % [Trinkets.INFO[trinkets[leg]]["name"], Trinkets.INFO[trinkets[leg]]["text"]]
 
 
 func _tool_text(tool: StringName) -> String:

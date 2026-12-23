@@ -14,7 +14,7 @@ Three [[Slash|slashes]] kill it. After two it's weak enough to eat, which is wor
 
 # Where
 - [[Mother's Cave]]: two, near the end
-- [[The way out]]: four in the fight
+- [[The way out]]: three in the fight
 - [[The reef]]: one near the start, one on the upper path
 
 # See also

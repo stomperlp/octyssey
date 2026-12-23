@@ -5,7 +5,7 @@ tags: [object]
 
 **Rocks** are bigger. They come down when [[Kresnek the Devourer|Kresnek]] slaps the wall in [[Kresnek's den]].
 - Dust and a shadow show where one will land. Blocks and the [[Shell shield]] stop them.
-- Up to five stay lying around. Thrown, they do 12 damage and break. They get through any [[Breakable walls|breakable wall]].
+- Up to five stay lying around. Thrown, they do 12 damage and break. Three of them get through any [[Breakable walls|breakable wall]].
 - The eel kicks them around as it swims through. Then they hurt you: 1 mask.
 
 Both work for the [[Hoop game]] and any other [[Hoops]].

@@ -49,11 +49,11 @@ func _look_at_saves() -> void:
 
 
 func _open_slots(from: Button, slot: int) -> void:
-	for thing: CanvasItem in [_buttons, _octopus, $Name]:
+	for thing: CanvasItem in [_buttons, _octopus, $Name, $Subtitle]:
 		thing.visible = false
 	_slots.open(slot)
 	await _slots.closed
-	for thing: CanvasItem in [_buttons, _octopus, $Name]:
+	for thing: CanvasItem in [_buttons, _octopus, $Name, $Subtitle]:
 		thing.visible = true
 	_look_at_saves()
 	(from if from.visible else _new_game).grab_focus()

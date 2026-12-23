@@ -1,0 +1,31 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/trinket.gd" id="1_trinket"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_touch"]
+radius = 14.0
+
+[node name="Trinket" type="StaticBody2D"]
+script = ExtResource("1_trinket")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_touch")
+
+[node name="Visual" type="Node2D" parent="."]
+
+[node name="Shell" type="Polygon2D" parent="Visual"]
+color = Color(0.42, 0.62, 0.78, 1)
+polygon = PackedVector2Array(-13, 7, -11, -3, -4, -10, 4, -10, 11, -4, 13, 3, 9, 8, 1, 10)
+
+[node name="Turn" type="Polygon2D" parent="Visual"]
+color = Color(0.62, 0.84, 0.95, 1)
+polygon = PackedVector2Array(-8, 4, -6, -3, 0, -7, 6, -4, 7, 1, 3, 5, -2, 6)
+
+[node name="Middle" type="Polygon2D" parent="Visual"]
+color = Color(0.2, 0.32, 0.45, 1)
+polygon = PackedVector2Array(-2, 2, -1, -2, 3, -2, 4, 1, 1, 3)
+
+[node name="Glint" type="Polygon2D" parent="Visual"]
+position = Vector2(7, -8)
+color = Color(1, 1, 1, 1)
+polygon = PackedVector2Array(0, -9, 1.6, -1.6, 9, 0, 1.6, 1.6, 0, 9, -1.6, 1.6, -9, 0, -1.6, -1.6)

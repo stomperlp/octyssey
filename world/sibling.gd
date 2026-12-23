@@ -5,10 +5,11 @@ extends Npc
 ## ground and climbs where the path goes straight up. With `leave` it's gone at the end.
 ## (The big crowd is a Swarm.)
 
-signal got_out
+signal got_out  ## over the top (see leave)
 
 const WALK_SPEED := 180.0
-const CLIMB_SPEED := 100.0
+const CLIMB_SPEED := 140.0
+const SIZE := 1.2  # you're the smallest of them all
 
 @export var lines: Array[String] = ["[Placeholder] ..."]
 @export var goodbye := ""  ## said when it sets off
@@ -17,11 +18,14 @@ const CLIMB_SPEED := 100.0
 var leaving := false
 var scared := false
 var _path: PackedVector2Array = []
+var _last_bit := 0
+var _out := false
 
 
 func _ready() -> void:
 	super()
 	($Visual/Body/Skin as Polygon2D).color = tint
+	($Visual/Body as Node2D).scale = Vector2.ONE * SIZE
 	talked.connect(func() -> void: Dialog.say(owner, npc_name, lines))
 
 
@@ -30,8 +34,10 @@ func go(path: PackedVector2Array) -> void:
 	_path = path
 
 
-func leave(path: PackedVector2Array) -> void:
+## `last_bit`: how many points it still has to go when it counts as out.
+func leave(path: PackedVector2Array, last_bit := 0) -> void:
 	leaving = true
+	_last_bit = last_bit
 	go(path)
 	if goodbye != "":
 		bark(goodbye)
@@ -42,10 +48,12 @@ func _process(delta: float) -> void:
 	_visual.position.x = sin(_t * 55.0) * 1.2 if scared else 0.0
 	if scared and _path.is_empty():
 		_visual.scale.y *= 0.86  # ducks
+	if leaving and not _out and _path.size() <= _last_bit:
+		_out = true
+		got_out.emit()
 	if _path.is_empty():
 		if leaving:
 			leaving = false
-			got_out.emit()
 			queue_free()
 		return
 	var to := _path[0] - global_position
