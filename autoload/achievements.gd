@@ -35,7 +35,7 @@ static func earn(what: StringName, keep: bool) -> void:
 	var file := ConfigFile.new()
 	for one: StringName in _earned:
 		file.set_value("earned", one, true)
-	var err := SafeFile.store(file, path, false)
+	var err := SafeFile.store(file.encode_to_text(), path)
 	if err != OK:
 		push_warning("Couldn't save the achievements: %s" % error_string(err))
 

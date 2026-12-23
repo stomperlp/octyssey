@@ -9,6 +9,7 @@ const INFO := {
 	SHELL: {
 		"name": "[Placeholder] A strange shell",
 		"text": "[Placeholder] It hums a little when you hold it. It doesn't do anything yet.",
+		"picture": "res://world/trinket.tscn",
 	},
 }
 

@@ -10,12 +10,13 @@ const OPEN_TIME := 0.45
 const DOT_DIM := Color(0.5, 0.42, 0.55)
 const DOT_LIT := Color(1.0, 0.85, 0.45)
 
-@export var id := &""
-@export var starts_open := false
+@export var id := &""  ## hoops with this name in `opens` open it
+@export var starts_open := false  ## only shuts when told to
 
 var open := false
 var _lit := 0
 var _all := 0
+var _moving: Tween
 
 @onready var _visual: Node2D = $Visual
 @onready var _dots: Node2D = $Dots
@@ -25,12 +26,10 @@ func _ready() -> void:
 	add_to_group("barriers")
 	collision_layer = Player.LAYER_WORLD
 	collision_mask = 0
+	add_to_group("shuts")
 	_dots.draw.connect(_draw_dots)
 	if starts_open:
-		open = true
-		_visual.scale.y = 0.0
-		_dots.modulate.a = 0.0
-		($CollisionShape2D as CollisionShape2D).disabled = true
+		open_up(true)
 	look_at_hoops.call_deferred()  # once they're all there
 
 
@@ -48,15 +47,18 @@ func look_at_hoops() -> void:
 		open_up()
 
 
-func open_up() -> void:
+## `at_once` when it's been open since before you came in.
+func open_up(at_once := false) -> void:
 	if open:
 		return
 	open = true
 	($CollisionShape2D as CollisionShape2D).set_deferred("disabled", true)
+	if at_once:
+		_visual.scale.y = 0.0
+		_dots.modulate.a = 0.0
+		return
 	Puff.pop(get_parent(), global_position + Vector2(0, -8), Color(0.6, 0.55, 0.65), 20, Vector2(14, 6))
-	var tween := create_tween().set_parallel()
-	tween.tween_property(_visual, "scale:y", 0.0, OPEN_TIME).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
-	tween.tween_property(_dots, "modulate:a", 0.0, OPEN_TIME)
+	_move(0.0, OPEN_TIME, Tween.EASE_IN)
 
 
 ## Comes up out of the floor again.
@@ -65,7 +67,16 @@ func close() -> void:
 		return
 	open = false
 	($CollisionShape2D as CollisionShape2D).set_deferred("disabled", false)
-	create_tween().tween_property(_visual, "scale:y", 1.0, OPEN_TIME * 0.5).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	_move(1.0, OPEN_TIME * 0.5, Tween.EASE_OUT)
+
+
+## Up (1) or down (0), dots and all.
+func _move(to: float, time: float, how: Tween.EaseType) -> void:
+	if _moving != null:
+		_moving.kill()
+	_moving = create_tween().set_parallel()
+	_moving.tween_property(_visual, "scale:y", to, time).set_ease(how).set_trans(Tween.TRANS_QUAD)
+	_moving.tween_property(_dots, "modulate:a", to, time)
 
 
 func _draw_dots() -> void:

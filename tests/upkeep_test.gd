@@ -3,7 +3,7 @@ extends TestCase
 ## things happening twice in one frame, and restarting at an awkward moment. Run with:
 ##   godot --headless --fixed-fps 60 --path . res://tests/upkeep_test.tscn
 
-const REEF := "res://levels/reef.tscn"
+const TEST_ROOM := "res://tests/test_room.tscn"
 const ARENA := "res://levels/combat_room.tscn"
 
 
@@ -18,7 +18,7 @@ func _ready() -> void:
 
 
 func _pausing() -> void:
-	await _go(REEF)
+	await _go(TEST_ROOM)
 	var snack := (load("res://world/snack.tscn") as PackedScene).instantiate() as Snack
 	snack.respawn_time = 0.5
 	_level().add_child(snack)
@@ -33,7 +33,7 @@ func _pausing() -> void:
 
 
 func _twice_in_one_frame() -> void:
-	await _go(REEF)
+	await _go(TEST_ROOM)
 	var crawler := (load("res://enemies/crawler.tscn") as PackedScene).instantiate() as Crawler
 	crawler.position = Vector2(300, 600)
 	_level().add_child(crawler)
@@ -61,12 +61,12 @@ func _twice_in_one_frame() -> void:
 
 
 func _restarting() -> void:
-	await _go(REEF)
+	await _go(TEST_ROOM)
 	Game.restart()
 	Game.restart()
 	Game.travel(ARENA, "GateToReef", _player())
 	await frames(60)
-	check("restarting twice, or while going through a door, is just one restart", _path() == REEF and not get_tree().paused)
+	check("restarting twice, or while going through a door, is just one restart", _path() == TEST_ROOM and not get_tree().paused)
 
 	Game.set_unlocked(Abilities.PEARL, true)
 	_player().health = _player().max_health

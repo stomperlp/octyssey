@@ -99,9 +99,9 @@ func _ready() -> void:
 			wins += 1
 			hearts += _me.health
 		else:
-			left.append(int(100.0 * _her.health / _her.most))
+			left.append(int(100.0 * _her.health / _her.max_health))
 		time += _t
-		print("round %s %s %s %d %d %d %s" % ["fury" if fury else "test", who, "win" if _me.health > 0 and not _her.is_fighting() else "loss", _me.health, int(_t), int(100.0 * _her.health / _her.most), JSON.stringify(hurt_by)])
+		print("round %s %s %s %d %d %d %s" % ["fury" if fury else "test", who, "win" if _me.health > 0 and not _her.is_fighting() else "loss", _me.health, int(_t), int(100.0 * _her.health / _her.max_health), JSON.stringify(hurt_by)])
 		hurt_by = {}
 		await frames(10)
 	print("%s %s: won %d of %d, %.1f hearts left, %.0f s each. Lost with this much of her left: %s %%" % ["fury" if fury else "test", who, wins, ROUNDS, float(hearts) / maxi(wins, 1), time / ROUNDS, left])

@@ -1,35 +1,39 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://giampm0k34ht"]
 
-[ext_resource type="Script" path="res://world/rock.gd" id="1_rock"]
+[ext_resource type="Script" uid="uid://baiycx8mqkcbq" path="res://world/rock.gd" id="1_rock"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_body"]
 radius = 15.0
 
-[node name="Rock" type="RigidBody2D"]
+[node name="Rock" type="RigidBody2D" unique_id=975835254]
 script = ExtResource("1_rock")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1409687243]
 shape = SubResource("CircleShape2D_body")
+debug_color = Color(0, 0.6, 0.7, 0.12)
 
-[node name="Visual" type="Polygon2D" parent="."]
+[node name="Visual" type="Polygon2D" parent="." unique_id=1986737344]
 color = Color(0.5, 0.49, 0.5, 1)
 polygon = PackedVector2Array(16, -2.5, 11.1, 11.1, -1.2, 16, -13.5, 9.8, -17.2, -3.7, -8.6, -14.8, 6.2, -16)
 
-[node name="Facet" type="Polygon2D" parent="Visual"]
+[node name="Facet" type="Polygon2D" parent="Visual" unique_id=519399376]
 color = Color(0.63, 0.62, 0.62, 1)
 polygon = PackedVector2Array(6.2, -16, -8.6, -14.8, -17.2, -3.7, -4.9, -4.9, 4.9, -8.6)
 
-[node name="Bits" type="CPUParticles2D" parent="."]
+[node name="Bits" type="CPUParticles2D" parent="." unique_id=857685719]
+z_index = -1
 emitting = false
 amount = 12
-lifetime = 0.7
+lifetime = 1.3
 one_shot = true
 explosiveness = 1.0
 direction = Vector2(0, -1)
-spread = 75.0
-gravity = Vector2(0, 500)
+spread = 120.0
+gravity = Vector2(0, 150)
 initial_velocity_min = 60.0
 initial_velocity_max = 190.0
+damping_min = 110.0
+damping_max = 135.0
 scale_amount_min = 2.0
 scale_amount_max = 5.0
 color = Color(0.55, 0.54, 0.54, 1)

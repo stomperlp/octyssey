@@ -28,6 +28,7 @@ var loadout: Array[StringName] = []
 ## The save hole you last rested at. Dying puts you back there.
 var rest_level := ""
 var rest_gate := ""
+var _rest_room := ""  # what that room is called
 
 ## The gate (or save hole) you last came out of, and the level it's in. Restarting that
 ## level puts you there instead of at the Player node's spot.
@@ -35,11 +36,11 @@ var arrival_level := ""
 var arrival_gate := ""
 
 var pearls := 0  ## what you pay with (see earn_pearls)
+var materials := {}  ## what to make things from (see Materials): how much of each
 
 var _owned: Array[StringName] = []
-var _fates := {}
-var _facts := {}
-var materials := {}  # what to make things from (see Materials): how much of each
+var _fates := {}  # boss -> what became of it (see fate)
+var _facts := {}  # everything else to know next time (see remember)
 var _carry := {}  # health and ink taken along through a gate
 var _travelling := false
 var _restarting := false
@@ -63,9 +64,8 @@ func _ready() -> void:
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(_fade)
 	layer.add_child(FpsCounter.new())
-	add_child((load("res://ui/tool_menu.tscn") as PackedScene).instantiate())
-	for menu: CanvasLayer in [PauseMenu.new(), SettingsMenu.new(), BagMenu.new()]:
-		menu.name = "PauseMenu" if menu is PauseMenu else "BagMenu" if menu is BagMenu else "SettingsMenu"
+	for menu: CanvasLayer in [GameMenu.new(), PauseMenu.new(), SettingsMenu.new()]:
+		menu.name = (menu.get_script() as Script).get_global_name()
 		add_child.call_deferred(menu)  # (they need Debug, which comes after us)
 
 
@@ -137,33 +137,48 @@ func fate(boss: StringName) -> int:
 	return _fates.get(boss, 0)
 
 
+## Saved right away, with everything else: there's no taking it back by quitting. So
+## whatever you get out of it has to be yours before this.
 func set_fate(boss: StringName, what: int) -> void:
 	_fates[boss] = what
+	save_progress()
 
 
 func forget_fates() -> void:
 	_fates.clear()
 
 
-# ---------------------------------------------------------------- pearls, and what else to remember
+# ---------------------------------------------------------------- pearls and materials
 
-## Also takes them, if it's a negative amount. PearlShower.pay does this with some glitter.
+## PearlShower.pay does this with some glitter.
 func earn_pearls(amount: int) -> void:
 	pearls = maxi(pearls + amount, 0)
 	pearls_changed.emit()
 
 
-## Small things a room or a character needs to know next time: a high score, whether
-## you've met. Saved like everything else.
+## Pays with them. False, and nothing's gone, if you don't have enough.
+func spend_pearls(amount: int) -> bool:
+	if pearls < amount:
+		return false
+	earn_pearls(-amount)
+	return true
+
+
+## How much of this you have (see Materials).
 func material(what: StringName) -> int:
 	return materials.get(what, 0)
 
 
+## Also uses it up, if it's a negative amount.
 func gain_material(what: StringName, amount: int) -> void:
 	materials[what] = maxi(material(what) + amount, 0)
 	materials_changed.emit()
 
 
+# ---------------------------------------------------------------- what else to remember
+
+## Small things a room or a character needs to know next time: a high score, whether
+## you've met. Saved like everything else.
 func remember(what: StringName, value: Variant) -> void:
 	_facts[what] = value
 
@@ -247,6 +262,12 @@ func is_playing() -> bool:
 	return get_tree().get_first_node_in_group("player") != null
 
 
+## May a menu open now? Only while you're playing, and one thing at a time: no second menu,
+## dialog or bench on top, and not on the way to another room.
+func can_pause() -> bool:
+	return is_playing() and not get_tree().paused and not is_travelling()
+
+
 func is_travelling() -> bool:
 	return _travelling or _restarting
 
@@ -309,6 +330,10 @@ func _go(scene: String, gate := "") -> void:
 ## Called by a level once it's ready: moves the player to the gate they came
 ## through. False if they didn't come through one.
 func arrive(level: Node, player: Player) -> bool:
+	if not _carry.is_empty():
+		player.health = mini(_carry["health"], player.max_health)
+		player.ink = _carry["ink"]
+		_carry.clear()
 	if arrival_gate == "" or level.scene_file_path != arrival_level:
 		return false
 	var gate := level.find_child(arrival_gate) as Spot
@@ -318,10 +343,6 @@ func arrive(level: Node, player: Player) -> bool:
 		player.arrive_at(gate.arrival_position(player.body_size.y))
 		if gate is SavePoint:
 			(gate as SavePoint).take_in.call_deferred(player)  # you wake up inside
-	if not _carry.is_empty():
-		player.health = mini(_carry["health"], player.max_health)
-		player.ink = _carry["ink"]
-		_carry.clear()
 	return gate != null
 
 
@@ -342,20 +363,11 @@ func new_game(save := 0) -> void:
 		save = SaveFile.first_free()
 	if save > 0:
 		SaveFile.use(save)
-	_real_game = true
-	_played = 0.0
 	_unsaved_for = -1.0
-	_forget_rest()
-	forget_fates()
-	_facts = {}
-	materials = {}
-	materials_changed.emit()
-	pearls = 0
-	pearls_changed.emit()
+	_take_over({})
 	reset_unlocks()
 	_reset_loadout()
 	loadout_changed.emit()
-	_carry.clear()
 	_go(FIRST_LEVEL)
 
 
@@ -370,9 +382,8 @@ func continue_game(save := 0) -> bool:
 	var data := SaveFile.read()
 	if data.is_empty():
 		return false
-	_real_game = true
-	_played = data.get("played", 0)
 	_unsaved_for = 0.0
+	_take_over(data)
 	var owned: Array = data.get("owned", [])
 	if data.get("format", 1) < 2:
 		owned = owned + [Abilities.THIRD_ARM, Abilities.FOURTH_ARM]
@@ -383,6 +394,22 @@ func continue_game(save := 0) -> bool:
 	for slot in mini(arms.size(), Tools.ARM_SLOTS):
 		equip(slot, StringName(str(arms[slot])))
 	loadout_changed.emit()
+	var level: String = data.get("level", "")
+	if ResourceLoader.exists(level):
+		rest_level = level
+		rest_gate = data.get("gate", "")
+		_rest_room = data.get("room", "")
+		_go(rest_level, rest_gate)
+	else:
+		_go(FIRST_LEVEL)
+	return true
+
+
+## What has happened so far in the game that starts now, as it's in the save. Nothing
+## stays behind from the one before. (What you own comes after this.)
+func _take_over(data: Dictionary) -> void:
+	_real_game = true
+	_played = data.get("played", 0)
 	_fates = data.get("fates", {})
 	_facts = data.get("facts", {})
 	materials = data.get("materials", {})
@@ -390,15 +417,7 @@ func continue_game(save := 0) -> bool:
 	pearls = data.get("pearls", 0)
 	pearls_changed.emit()
 	_carry.clear()
-	var level: String = data.get("level", "")
 	_forget_rest()
-	if ResourceLoader.exists(level):
-		rest_level = level
-		rest_gate = data.get("gate", "")
-		_go(rest_level, rest_gate)
-	else:
-		_go(FIRST_LEVEL)
-	return true
 
 
 ## Everything since the last save is gone.
@@ -413,32 +432,46 @@ func to_title() -> void:
 func _forget_rest() -> void:
 	rest_level = ""
 	rest_gate = ""
+	_rest_room = ""
 
 
-## You rest here: this is where you come back to, and everything is saved. Only a game
-## started from the title screen is: a test, or one room run from the editor, leaves
-## your save alone.
+## You rest here: this is where you come back to, and everything is saved. A boss's room
+## does this by itself right before the fight.
 func save_at(spot: Spot) -> Error:
 	var level := spot.owner as Level
 	rest_level = level.scene_file_path
 	rest_gate = spot.name
+	_rest_room = level.title
 	arrival_level = rest_level
 	arrival_gate = rest_gate
-	if not _real_game:
+	return save_progress()
+
+
+## Writes down what you have and what has happened. You still come back to the hole you
+## last rested at. Only a game started from the title screen is saved: a test, or one room
+## run from the editor, leaves your saves alone.
+func save_progress() -> Error:
+	if not _real_game or rest_level == "":
 		return ERR_UNAVAILABLE
-	var err := SaveFile.write({"format": SAVE_FORMAT, "owned": _owned, "arms": loadout.slice(0, Tools.ARM_SLOTS), "fates": _fates,
-		"facts": _facts, "materials": materials, "pearls": pearls, "level": rest_level, "gate": rest_gate, "room": level.title, "played": int(_played),
-		"saved_at": Time.get_unix_time_from_system()})
+	var err := SaveFile.write({
+		"format": SAVE_FORMAT,
+		"owned": _owned,
+		"arms": loadout.slice(0, Tools.ARM_SLOTS),
+		"fates": _fates,
+		"facts": _facts,
+		"materials": materials,
+		"pearls": pearls,
+		"level": rest_level,
+		"gate": rest_gate,
+		"room": _rest_room,
+		"played": int(_played),
+		"saved_at": Time.get_unix_time_from_system(),
+	})
 	if err == OK:
 		_unsaved_for = 0.0
+	else:
+		said.emit("Couldn't save! (%s)" % error_string(err))
 	return err
-
-
-## Dying brings you back to this one from now on, but nothing is saved. For right before
-## a boss.
-func wake_up_at(spot: Spot) -> void:
-	rest_level = (spot.owner as Level).scene_file_path
-	rest_gate = spot.name
 
 
 ## For the pause menu.

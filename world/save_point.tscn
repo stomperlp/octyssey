@@ -1,59 +1,63 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://60vxdi7fljgm"]
 
-[ext_resource type="Script" path="res://world/save_point.gd" id="1_spot"]
-[ext_resource type="PackedScene" path="res://world/hole.tscn" id="2_hole"]
+[ext_resource type="Script" uid="uid://hpl5x8kdvwu2" path="res://world/save_point.gd" id="1_spot"]
+[ext_resource type="PackedScene" uid="uid://bovrvjv72twya" path="res://world/hole.tscn" id="2_hole"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_spot"]
 size = Vector2(44, 56)
 
-[node name="SavePoint" type="Area2D"]
+[node name="SavePoint" type="Area2D" unique_id=1704163562]
 z_index = -1
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("1_spot")
 label = "Rest and save"
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=614187220]
 position = Vector2(0, -28)
 shape = SubResource("RectangleShape2D_spot")
+debug_color = Color(0, 0.6, 0.7, 0.12)
 
-[node name="Visual" type="Node2D" parent="."]
+[node name="Visual" type="Node2D" parent="." unique_id=293654917]
 position = Vector2(0, -32)
 
-[node name="Dot" type="Polygon2D" parent="Visual"]
+[node name="Dot" type="Polygon2D" parent="Visual" unique_id=274670165]
 color = Color(0.02, 0.03, 0.05, 1)
-polygon = PackedVector2Array(26.0, 0.0, 25.3, 5.8, 23.4, 11.3, 20.3, 16.2, 16.2, 20.3, 11.3, 23.4, 5.8, 25.3, 0.0, 26.0, -5.8, 25.3, -11.3, 23.4, -16.2, 20.3, -20.3, 16.2, -23.4, 11.3, -25.3, 5.8, -26.0, 0.0, -25.3, -5.8, -23.4, -11.3, -20.3, -16.2, -16.2, -20.3, -11.3, -23.4, -5.8, -25.3, -0.0, -26.0, 5.8, -25.3, 11.3, -23.4, 16.2, -20.3, 20.3, -16.2, 23.4, -11.3, 25.3, -5.8)
+polygon = PackedVector2Array(26, 0, 25.3, 5.8, 23.4, 11.3, 20.3, 16.2, 16.2, 20.3, 11.3, 23.4, 5.8, 25.3, 0, 26, -5.8, 25.3, -11.3, 23.4, -16.2, 20.3, -20.3, 16.2, -23.4, 11.3, -25.3, 5.8, -26, 0, -25.3, -5.8, -23.4, -11.3, -20.3, -16.2, -16.2, -20.3, -11.3, -23.4, -5.8, -25.3, 0, -26, 5.8, -25.3, 11.3, -23.4, 16.2, -20.3, 20.3, -16.2, 23.4, -11.3, 25.3, -5.8)
 
-[node name="Art" type="Sprite2D" parent="Visual"]
+[node name="Art" type="Sprite2D" parent="Visual" unique_id=1145787596]
 
-[node name="Glow" type="Node2D" parent="Visual"]
+[node name="Glow" type="Node2D" parent="Visual" unique_id=1663782492]
 
-[node name="Rim" type="Line2D" parent="Visual/Glow"]
-points = PackedVector2Array(27.0, 0.0, 26.5, 5.3, 24.9, 10.3, 22.4, 15.0, 19.1, 19.1, 15.0, 22.4, 10.3, 24.9, 5.3, 26.5, 0.0, 27.0, -5.3, 26.5, -10.3, 24.9, -15.0, 22.4, -19.1, 19.1, -22.4, 15.0, -24.9, 10.3, -26.5, 5.3, -27.0, 0.0, -26.5, -5.3, -24.9, -10.3, -22.4, -15.0, -19.1, -19.1, -15.0, -22.4, -10.3, -24.9, -5.3, -26.5, -0.0, -27.0, 5.3, -26.5, 10.3, -24.9, 15.0, -22.4, 19.1, -19.1, 22.4, -15.0, 24.9, -10.3, 26.5, -5.3)
+[node name="Rim" type="Line2D" parent="Visual/Glow" unique_id=80660752]
+points = PackedVector2Array(27, 0, 26.5, 5.3, 24.9, 10.3, 22.4, 15, 19.1, 19.1, 15, 22.4, 10.3, 24.9, 5.3, 26.5, 0, 27, -5.3, 26.5, -10.3, 24.9, -15, 22.4, -19.1, 19.1, -22.4, 15, -24.9, 10.3, -26.5, 5.3, -27, 0, -26.5, -5.3, -24.9, -10.3, -22.4, -15, -19.1, -19.1, -15, -22.4, -10.3, -24.9, -5.3, -26.5, 0, -27, 5.3, -26.5, 10.3, -24.9, 15, -22.4, 19.1, -19.1, 22.4, -15, 24.9, -10.3, 26.5, -5.3)
 closed = true
 width = 4.0
 default_color = Color(1, 0.8, 0.4, 1)
 
-[node name="Pearl" type="Node2D" parent="Visual/Glow"]
+[node name="Pearl" type="Node2D" parent="Visual/Glow" unique_id=1416256983]
 
-[node name="Shine" type="Polygon2D" parent="Visual/Glow/Pearl"]
+[node name="Shine" type="Polygon2D" parent="Visual/Glow/Pearl" unique_id=895890430]
 color = Color(1, 0.8, 0.4, 0.22)
-polygon = PackedVector2Array(17.0, 0.0, 16.4, 4.4, 14.7, 8.5, 12.0, 12.0, 8.5, 14.7, 4.4, 16.4, 0.0, 17.0, -4.4, 16.4, -8.5, 14.7, -12.0, 12.0, -14.7, 8.5, -16.4, 4.4, -17.0, 0.0, -16.4, -4.4, -14.7, -8.5, -12.0, -12.0, -8.5, -14.7, -4.4, -16.4, -0.0, -17.0, 4.4, -16.4, 8.5, -14.7, 12.0, -12.0, 14.7, -8.5, 16.4, -4.4)
+polygon = PackedVector2Array(17, 0, 16.4, 4.4, 14.7, 8.5, 12, 12, 8.5, 14.7, 4.4, 16.4, 0, 17, -4.4, 16.4, -8.5, 14.7, -12, 12, -14.7, 8.5, -16.4, 4.4, -17, 0, -16.4, -4.4, -14.7, -8.5, -12, -12, -8.5, -14.7, -4.4, -16.4, 0, -17, 4.4, -16.4, 8.5, -14.7, 12, -12, 14.7, -8.5, 16.4, -4.4)
 
-[node name="Ball" type="Polygon2D" parent="Visual/Glow/Pearl"]
+[node name="Ball" type="Polygon2D" parent="Visual/Glow/Pearl" unique_id=284216142]
 color = Color(1, 0.9, 0.65, 1)
-polygon = PackedVector2Array(8.0, 0.0, 7.5, 2.7, 6.1, 5.1, 4.0, 6.9, 1.4, 7.9, -1.4, 7.9, -4.0, 6.9, -6.1, 5.1, -7.5, 2.7, -8.0, 0.0, -7.5, -2.7, -6.1, -5.1, -4.0, -6.9, -1.4, -7.9, 1.4, -7.9, 4.0, -6.9, 6.1, -5.1, 7.5, -2.7)
+polygon = PackedVector2Array(8, 0, 7.5, 2.7, 6.1, 5.1, 4, 6.9, 1.4, 7.9, -1.4, 7.9, -4, 6.9, -6.1, 5.1, -7.5, 2.7, -8, 0, -7.5, -2.7, -6.1, -5.1, -4, -6.9, -1.4, -7.9, 1.4, -7.9, 4, -6.9, 6.1, -5.1, 7.5, -2.7)
 
-[node name="Glint" type="Polygon2D" parent="Visual/Glow/Pearl"]
-color = Color(1, 1, 1, 1)
-polygon = PackedVector2Array(-0.3, -3.0, -0.9, -1.4, -2.5, -0.8, -4.1, -1.4, -4.7, -3.0, -4.1, -4.6, -2.5, -5.2, -0.9, -4.6)
+[node name="Glint" type="Polygon2D" parent="Visual/Glow/Pearl" unique_id=1762465015]
+polygon = PackedVector2Array(-0.3, -3, -0.9, -1.4, -2.5, -0.8, -4.1, -1.4, -4.7, -3, -4.1, -4.6, -2.5, -5.2, -0.9, -4.6)
 
-[node name="Hole" parent="." instance=ExtResource("2_hole")]
+[node name="Hole" parent="." unique_id=1681455480 instance=ExtResource("2_hole")]
 z_index = 1
 position = Vector2(0, -32)
 step_out = true
 
-[node name="Prompt" type="Label" parent="."]
+[node name="Dot" parent="Hole/Visual" parent_id_path=PackedInt32Array(1681455480, 462774645) index="0" unique_id=285270562]
+visible = false
+
+[node name="Prompt" type="Label" parent="." unique_id=1312218700]
+visible = false
 z_index = 20
 offset_left = -160.0
 offset_top = -92.0
@@ -63,3 +67,5 @@ theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 14
 horizontal_alignment = 1
+
+[editable path="Hole"]

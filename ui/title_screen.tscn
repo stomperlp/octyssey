@@ -1,25 +1,28 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://cf34nufhydfc5"]
 
-[ext_resource type="Script" path="res://ui/title_screen.gd" id="1_title"]
-[ext_resource type="Texture2D" path="res://ui/textures/octopus_head.png" id="2_head"]
-[ext_resource type="Texture2D" path="res://ui/textures/tentacle.png" id="3_arm"]
-[ext_resource type="Theme" path="res://ui/menu_theme.tres" id="4_theme"]
-[ext_resource type="Script" path="res://ui/save_slots.gd" id="5_slots"]
+[ext_resource type="Script" uid="uid://dxfnri5w7s0g2" path="res://ui/title_screen.gd" id="1_title"]
+[ext_resource type="Texture2D" uid="uid://b4n8giqhgxgq5" path="res://ui/textures/octopus_head.png" id="2_head"]
+[ext_resource type="Texture2D" uid="uid://bo4i8m00ikjue" path="res://ui/textures/tentacle.png" id="3_arm"]
+[ext_resource type="Theme" uid="uid://cjayy0bvkl4tq" path="res://ui/menu_theme.tres" id="4_theme"]
+[ext_resource type="Script" uid="uid://dqyx5bamfblnw" path="res://ui/save_slots.gd" id="5_slots"]
 
-[node name="TitleScreen" type="Control"]
+[node name="TitleScreen" type="Control" unique_id=1427154386]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 theme = ExtResource("4_theme")
 script = ExtResource("1_title")
 
-[node name="Back" type="ColorRect" parent="."]
+[node name="Back" type="ColorRect" parent="." unique_id=105956990]
+layout_mode = 0
 offset_right = 1280.0
 offset_bottom = 720.0
 color = Color(0.05, 0.11, 0.17, 1)
 
-[node name="Bubbles" type="CPUParticles2D" parent="."]
+[node name="Bubbles" type="CPUParticles2D" parent="." unique_id=330842295]
 position = Vector2(640, 740)
 amount = 40
 lifetime = 9.0
@@ -35,61 +38,62 @@ scale_amount_min = 2.0
 scale_amount_max = 6.0
 color = Color(0.6, 0.85, 1, 0.14)
 
-[node name="Octopus" type="Node2D" parent="."]
+[node name="Octopus" type="Node2D" parent="." unique_id=670271815]
 position = Vector2(900, 330)
 
-[node name="Arm1" type="Sprite2D" parent="Octopus"]
+[node name="Arm1" type="Sprite2D" parent="Octopus" unique_id=409272542]
 position = Vector2(-103.4, 92.5)
 rotation = 4.363
 scale = Vector2(1.1, 1.1)
 texture = ExtResource("3_arm")
 
-[node name="Arm2" type="Sprite2D" parent="Octopus"]
+[node name="Arm2" type="Sprite2D" parent="Octopus" unique_id=1093481091]
 position = Vector2(-84.3, 121.1)
 rotation = 4.014
 scale = Vector2(1.1, 1.1)
 texture = ExtResource("3_arm")
 
-[node name="Arm3" type="Sprite2D" parent="Octopus"]
-position = Vector2(-55.0, 142.3)
+[node name="Arm3" type="Sprite2D" parent="Octopus" unique_id=886504462]
+position = Vector2(-55, 142.3)
 rotation = 3.665
 scale = Vector2(1.1, 1.1)
 texture = ExtResource("3_arm")
 
-[node name="Arm4" type="Sprite2D" parent="Octopus"]
+[node name="Arm4" type="Sprite2D" parent="Octopus" unique_id=59434716]
 position = Vector2(-19.1, 153.6)
 rotation = 3.316
 scale = Vector2(1.1, 1.1)
 texture = ExtResource("3_arm")
 
-[node name="Arm5" type="Sprite2D" parent="Octopus"]
+[node name="Arm5" type="Sprite2D" parent="Octopus" unique_id=1901420869]
 position = Vector2(19.1, 153.6)
 rotation = 2.967
 scale = Vector2(1.1, 1.1)
 texture = ExtResource("3_arm")
 
-[node name="Arm6" type="Sprite2D" parent="Octopus"]
-position = Vector2(55.0, 142.3)
+[node name="Arm6" type="Sprite2D" parent="Octopus" unique_id=568832887]
+position = Vector2(55, 142.3)
 rotation = 2.618
 scale = Vector2(1.1, 1.1)
 texture = ExtResource("3_arm")
 
-[node name="Arm7" type="Sprite2D" parent="Octopus"]
+[node name="Arm7" type="Sprite2D" parent="Octopus" unique_id=1116444163]
 position = Vector2(84.3, 121.1)
 rotation = 2.269
 scale = Vector2(1.1, 1.1)
 texture = ExtResource("3_arm")
 
-[node name="Arm8" type="Sprite2D" parent="Octopus"]
+[node name="Arm8" type="Sprite2D" parent="Octopus" unique_id=1255956935]
 position = Vector2(103.4, 92.5)
-rotation = 1.920
+rotation = 1.92
 scale = Vector2(1.1, 1.1)
 texture = ExtResource("3_arm")
 
-[node name="Head" type="Sprite2D" parent="Octopus"]
+[node name="Head" type="Sprite2D" parent="Octopus" unique_id=1703623033]
 texture = ExtResource("2_head")
 
-[node name="Name" type="Label" parent="."]
+[node name="Name" type="Label" parent="." unique_id=1833913967]
+layout_mode = 0
 offset_left = 120.0
 offset_top = 110.0
 offset_right = 720.0
@@ -97,7 +101,8 @@ offset_bottom = 174.4
 theme_override_font_sizes/font_size = 46
 text = "Octyssey"
 
-[node name="Subtitle" type="Label" parent="."]
+[node name="Subtitle" type="Label" parent="." unique_id=311269251]
+layout_mode = 0
 offset_left = 120.0
 offset_top = 176.7
 offset_right = 720.0
@@ -105,43 +110,43 @@ offset_bottom = 260.0
 theme_override_font_sizes/font_size = 23
 text = "little bit squid"
 
-[node name="Buttons" type="VBoxContainer" parent="."]
+[node name="Buttons" type="VBoxContainer" parent="." unique_id=2085391612]
+layout_mode = 0
 offset_left = 120.0
 offset_top = 290.0
 offset_right = 420.0
 offset_bottom = 560.0
 theme_override_constants/separation = 12
 
-[node name="Continue" type="Button" parent="Buttons"]
+[node name="Continue" type="Button" parent="Buttons" unique_id=219646265]
 layout_mode = 2
 text = "Continue"
 
-[node name="NewGame" type="Button" parent="Buttons"]
+[node name="NewGame" type="Button" parent="Buttons" unique_id=1343557492]
 layout_mode = 2
 text = "New game"
 
-[node name="Load" type="Button" parent="Buttons"]
+[node name="Load" type="Button" parent="Buttons" unique_id=191332926]
 layout_mode = 2
 text = "Saved games"
 
-[node name="Settings" type="Button" parent="Buttons"]
+[node name="Settings" type="Button" parent="Buttons" unique_id=1927272022]
 layout_mode = 2
 text = "Settings"
 
-[node name="Quit" type="Button" parent="Buttons"]
+[node name="Quit" type="Button" parent="Buttons" unique_id=1845056165]
 layout_mode = 2
 text = "Quit"
 
-[node name="Note" type="Label" parent="Buttons"]
+[node name="Note" type="Label" parent="Buttons" unique_id=157302622]
 modulate = Color(0.62, 0.7, 0.78, 1)
 custom_minimum_size = Vector2(300, 60)
 layout_mode = 2
 theme_override_font_sizes/font_size = 15
 autowrap_mode = 3
 
-[node name="Slots" type="Control" parent="."]
+[node name="Slots" type="Control" parent="." unique_id=996625458]
 visible = false
-layout_mode = 3
 anchors_preset = 0
 offset_right = 1280.0
 offset_bottom = 720.0

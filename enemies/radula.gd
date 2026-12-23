@@ -113,7 +113,7 @@ var mood := Mood.AWAY
 var state := State.ROAM
 var attack := Attack.NONE
 var health := 100
-var most := 100
+var max_health := 100
 var angry := false  ## below half health
 var area := Rect2()  ## the room she moves around in: right up to its walls
 var player: Player
@@ -150,7 +150,6 @@ var _throws: Array[Dictionary] = []  # GRAB: arm, dir, length, back
 var _trail := PackedVector2Array()  # where you've been lately
 var _rock: Pebble
 var _rock_t := 0.0
-var _tossed: Pebble
 var _web_turn := 0.0
 var _recover_share := 1.0  # of the usual time
 var _arms: Array[OctoArm] = []
@@ -237,10 +236,10 @@ func _where_you_were(ago: float) -> Vector2:
 
 func _fight(which: Mood, how_healthy: int) -> void:
 	_set_mood(which)
-	most = how_healthy
+	max_health = how_healthy
 	health = how_healthy
 	angry = false
-	health_changed.emit(health, most)
+	health_changed.emit(health, max_health)
 	_last = Attack.NONE
 	_enter(State.ROAM)
 
@@ -298,12 +297,12 @@ func take_hit(damage: int, dir: Vector2) -> void:
 
 func _lose_health(damage: int) -> void:
 	health = maxi(health - damage, 0)
-	health_changed.emit(health, most)
+	health_changed.emit(health, max_health)
 	if health == 0:
 		_drop_everything()
 		beaten.emit()
 		return
-	if not angry and health <= most * enrage_at:
+	if not angry and health <= max_health * enrage_at:
 		angry = true
 		enraged.emit()
 		_drop_everything()
@@ -371,7 +370,7 @@ func _physics_process(delta: float) -> void:
 	velocity = (global_position - before) / delta
 	_up = _up.slerp(_normal, minf(1.0, 9.0 * delta)) if _up.dot(_normal) > -0.99 else _up.rotated(0.1)
 	_watch_rocks(delta)
-	if _touch_hurts() and _body_box().touches(player.hurtbox):
+	if _touch_hurts() and _body_box().hits(player):
 		player.take_damage(1, global_position, self)
 	_animate(delta)
 
@@ -433,8 +432,6 @@ func hitboxes() -> Array[Hitbox]:
 			Attack.WEB:
 				for i in WEB_ARMS:
 					live.append(_arm_box(_web_dir(i), _web_length(i)))
-	if is_instance_valid(_tossed) and _tossed.is_flying():
-		live.append(Hitbox.of(_tossed.get_node("CollisionShape2D") as CollisionShape2D))
 	return live
 
 
@@ -766,10 +763,10 @@ func _launch() -> void:
 			for k in _grabbers().size():
 				_throws.append({"arm": GRABBERS[k], "dir": _aim if k == 0 else Vector2.ZERO, "length": 0.0, "back": false, "wait": k * grab_gap / _tempo()})
 		Attack.TOSS:
-			if is_instance_valid(_rock):
-				_tossed = _rock
+			if _has_rock():
+				var rock := _rock
 				_rock = null
-				_tossed.throw(_aim * toss_speed + Vector2(0, -50))
+				rock.throw(_aim * toss_speed + Vector2(0, -50), self)
 			_recover(0.6)
 
 
@@ -781,7 +778,7 @@ func _strike(delta: float) -> void:
 			var part := clampf(_t / slap_time, 0.0, 1.0)
 			for k in SLAPPERS.size():
 				_arms[SLAPPERS[k]].tip = global_position + _slap_dir(_slap_angle(k, part)) * slap_reach * (1.0 - 0.07 * k)
-			if _slap_box().touches(player.hurtbox):
+			if _slap_box().hits(player):
 				player.take_damage(1, global_position, self)
 			if state != State.STRIKE:
 				return  # (the shield stopped her)
@@ -796,7 +793,7 @@ func _strike(delta: float) -> void:
 		Attack.WEB:
 			for i in WEB_ARMS:
 				_arms[i].tip = global_position + _web_dir(i) * _web_length(i)
-				if _arm_box(_web_dir(i), _web_length(i)).touches(player.hurtbox):
+				if _arm_box(_web_dir(i), _web_length(i)).hits(player):
 					player.take_damage(1, global_position, self)
 			if _t >= web_time:
 				if _again > 0:
@@ -843,7 +840,7 @@ func _throw_arms(delta: float) -> void:
 		if length <= 0.0 and throw["back"]:
 			continue
 		busy = true
-		if not throw["back"] and _arm_box(dir, throw["length"]).touches(player.hurtbox) and player.catch_by(self, 1):
+		if not throw["back"] and _arm_box(dir, throw["length"]).hits(player) and player.catch_by(self, 1):
 			_holding_arm = throw["arm"]
 			for other in GRABBERS:
 				_arms[other].busy = other == _holding_arm
@@ -861,7 +858,7 @@ func _hold() -> void:
 			_recover(0.7)
 		return
 	_arms[_holding_arm].tip = player.global_position
-	if _t >= hold_time and _t - get_physics_process_delta_time() < hold_time:
+	if _t >= hold_time:
 		# Too slow. The wall on the other side of you, at your height
 		var way := 1.0 if player.global_position.x > global_position.x else -1.0
 		var x := area.end.x - 12.0 if way > 0.0 else area.position.x + 12.0
@@ -918,13 +915,7 @@ func _to_edge(dir: Vector2) -> float:
 # ---------------------------------------------------------------- rocks
 
 func _watch_rocks(delta: float) -> void:
-	if is_instance_valid(_tossed) and _tossed.is_flying():
-		if Hitbox.of(_tossed.get_node("CollisionShape2D") as CollisionShape2D).touches(player.hurtbox) and not player.is_untouchable():
-			player.take_damage(1, _tossed.global_position, self)
-			_tossed = null
-	else:
-		_tossed = null
-	if is_instance_valid(_rock):
+	if _has_rock():
 		_rock_t += delta
 		_rock.hold_point = _arms[CATCHER].tip
 		if state in [State.ROAM, State.LEAP] or mood == Mood.CALM:
@@ -935,12 +926,14 @@ func _watch_rocks(delta: float) -> void:
 			elif _rock_t > 0.7:
 				_drop_rock()
 		return
-	_rock = null
+	_rock = null  # (or somebody slashed it out of her grip)
+	if attack == Attack.NONE:
+		_arms[CATCHER].busy = false
 	if state not in [State.ROAM, State.LEAP] or mood not in [Mood.TEST, Mood.CALM, Mood.FURY] or _arms[CATCHER].gone:
 		return
 	for pebble: Pebble in get_tree().get_nodes_in_group("pebbles"):
 		var to := global_position - pebble.global_position
-		if pebble != _tossed and pebble.is_flying() and to.length() < CATCH_RANGE and pebble.linear_velocity.dot(to) > 0.0:
+		if pebble.thrower != self and pebble.is_flying() and to.length() < CATCH_RANGE and pebble.linear_velocity.dot(to) > 0.0:
 			_rock = pebble
 			_rock_t = 0.0
 			_arms[CATCHER].busy = true
@@ -950,8 +943,12 @@ func _watch_rocks(delta: float) -> void:
 			return
 
 
+func _has_rock() -> bool:
+	return is_instance_valid(_rock) and _rock.is_held()
+
+
 func _drop_rock() -> void:
-	if is_instance_valid(_rock):
+	if _has_rock():
 		_rock.release_hold()
 	_rock = null
 	if not _arms.is_empty():
@@ -993,13 +990,13 @@ func _animate(delta: float) -> void:
 		arm.update(delta, global_position, -_up, velocity, _ray, space, stepping < 4)
 		stepping += int(arm.is_stepping())
 		arm.line.modulate = _visual.modulate
-	_signs.queue_redraw()
+	_signs.visible = state == State.WINDUP and is_fighting()
+	if _signs.visible:
+		_signs.queue_redraw()
 
 
 ## What she's about to do, for whoever looks closely.
 func _draw_signs() -> void:
-	if state != State.WINDUP or not is_fighting():
-		return
 	var part := clampf(_t / _windup_time(), 0.0, 1.0)
 	match attack:
 		Attack.GRAB, Attack.TOSS:

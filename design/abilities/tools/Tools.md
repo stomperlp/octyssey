@@ -7,4 +7,4 @@ What goes into an arm. You start with two arms, and [[More arms|two more]] can b
 - [[Shell shield]], from the nook in [[The reef]]
 - nothing: a bare arm, see [[Tentacles]]
 
-An arm with a tool can't grab. So every tool costs you strength: see [[Weight classes]] and [[Slick walls]]. You choose what goes where in the tool menu.
+An arm with a tool can't grab. So every tool costs you strength: see [[Weight classes]] and [[Slick walls]]. You choose what goes where on the Tools tab of [[The menu]] (Tab, Start on a gamepad): highlight a tool and press the button of an arm.

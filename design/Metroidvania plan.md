@@ -129,3 +129,16 @@ I read 1, 3, 4 and 5 in full. Of 2 I read the first half and a summary of the re
 4. [Boss phases: readable, learnable, beatable](https://molbv.github.io/blog/2025-07-08-boss-phases.html), the Aviar developers
 5. [Hollow Knight: patterns](https://saschb2b.github.io/game-mechanics/games/hollow-knight/patterns), a fan analysis
 6. [Hollow Knight wiki: combat](https://hollowknight.wiki/w/Combat_(Hollow_Knight))
+
+---
+
+# In the game so far
+*Where the game stands on the plan above.*
+
+- **The order:** as drawn, with [[Radula]] between [[The way out]] and [[The reef]]. She's the first boss, and leaves nothing that opens anything.
+- **Rooms:** eight, see [[Rooms]].
+- **[[Save holes]]:** six. In [[Mother's Cave]], before [[Radula]], at both ends of the reef, next to [[Shelby]], and right before the eel.
+- **The map:** drawn as you explore, not found. See [[The map]].
+- **More uses for the locks:** [[The way out]] has a den for [[Squeeze]], a wide cave for [[Float]] or the [[Ink dash]], and a low passage for the Ink dash. Nothing needs the [[Shell shield]].
+- **Growing:** not built. The third and fourth arm are in no room yet, see [[More arms]].
+- **Characters giving tools:** none does yet. The [[Slash]] is made at the [[Rock bench]].

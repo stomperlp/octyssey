@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tests/fuzz_sim.gd" id="1"]
+
+[node name="FuzzSim" type="Node"]
+script = ExtResource("1")

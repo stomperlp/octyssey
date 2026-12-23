@@ -8,7 +8,7 @@ var player: Player
 
 
 func _ready() -> void:
-	level = (load("res://levels/reef.tscn") as PackedScene).instantiate()
+	level = (load("res://tests/test_room.tscn") as PackedScene).instantiate()
 	add_child(level)
 	player = level.player
 	for thing in level.get_children():
@@ -53,11 +53,12 @@ func _gaining() -> void:
 	check("four arms again", Game.arm_count() == 4 and player._arms[3].tool == Tools.NONE and level.hud._arm_slots[3].visible)
 	Game.equip(2, Tools.SHIELD)
 	check("...and can't be equipped", Tools.SHIELD not in Game.loadout)
-	var menu := Game.get_node("ToolMenu") as ToolMenu
-	menu.open()
+	var game_menu := Game.get_node("GameMenu") as GameMenu
+	var menu := game_menu.tools
+	game_menu.open(menu)
 	check("the menu only shows what you have", not menu._tools[1].visible and menu._tools[0].visible
 		and "Squeeze" in menu._abilities.text and not "Float" in menu._abilities.text)
-	menu.close()
+	game_menu.close()
 	player.global_position = Vector2(300, 170)
 	await frames(1)
 	Input.action_press("dash")
@@ -141,7 +142,7 @@ func _tunnels() -> void:
 	await frames(1)
 	await tap("move_up")
 	await until(func() -> bool: return not player.is_hidden(), 240)
-	check("you can't stay in there forever", not player.is_hidden() and player._hole_t >= player.hole_max_time)
+	check("you can't stay in there forever", not player.is_hidden() and player.squeezing.inside_t >= player.hole_max_time)
 	await frames(60)
 
 	# --- it takes the ability
@@ -172,7 +173,7 @@ func _in_the_way() -> void:
 	await frames(60)
 	# Dropping through a plank just before
 	player._drop_t = 0.2
-	player._hole_cd = 0.0
+	player.squeezing.cooldown = 0.0
 	player.global_position = Vector2(368, 700)
 	await tap("move_up")
 	await frames(30)
@@ -188,7 +189,7 @@ func _in_the_way() -> void:
 	check("not in the middle of a dash", not player.is_hidden())
 	await frames(60)
 	# Every hole has room outside
-	for level_path: String in ["res://levels/reef.tscn", "res://levels/eel_den.tscn"]:
+	for level_path: String in ["res://tests/test_room.tscn", "res://levels/eel_den.tscn"]:
 		if level_path != level.scene_file_path:
 			level.queue_free()
 			await get_tree().process_frame
@@ -198,10 +199,10 @@ func _in_the_way() -> void:
 			await frames(5)
 		var stuck: Array[String] = []
 		for h: Hole in get_tree().get_nodes_in_group("holes"):
-			player._enter_hole(h)
-			player._hole_to = null
-			player._hole = h
-			player._leave_hole()
+			player.squeezing.enter(h)
+			player.squeezing.heading_for = null
+			player.squeezing.inside = h
+			player.squeezing.leave()
 			if not player._free_at(player.global_position):
 				stuck.append(h.name)
 			await frames(2)

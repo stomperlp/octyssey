@@ -11,6 +11,7 @@ const STEP := 1.0 / 60.0
 const TRIES := 200
 const RUN_SPEED := 190.0  # (see Player)
 const CLIMB_SPEED := 160.0  # from platform to platform
+const NEAR := 60.0  # more than a pebble and a hoop move in one frame
 const TIME_TO_AIM := 2.4  # pick up a pebble, wait for the moment, throw
 
 var stands: Array[Vector2] = []  # everywhere you can stand
@@ -77,17 +78,21 @@ func make(n: float, last := Vector2.INF) -> Hoop:
 ## How many of the moments it's there are good ones for this throw, from 0 to 1. (Before
 ## it starts moving: where it is now is taken as its home.)
 static func share_of_hits(hoop: Hoop, flight: PackedVector2Array) -> float:
+	# Only the part of the flight that comes near anywhere the hoop goes
+	var reach := Hoop.OPENING * hoop.size + hoop.move_by.length() + hoop.circle * 2.0 + NEAR
+	var near := range(flight.size()).filter(func(i: int) -> bool: return flight[i].distance_to(hoop.position) < reach)
+	if near.is_empty():
+		return 0.0
 	var good := 0
 	var all := 0
 	for start in range(0, int(hoop.time_limit * 60.0) - flight.size(), 6):
 		all += 1
 		var before := Vector2.INF
-		for i in flight.size():
-			var phase := PI * (start + i) / 60.0 / hoop.move_time
-			var at := hoop.position + hoop.move_by * (0.5 - 0.5 * cos(phase)) + Vector2(cos(phase) - 1.0, sin(phase)) * hoop.circle
-			var turned := hoop.rotation + deg_to_rad(hoop.turn_speed) * (start + i) / 60.0
-			var now := (flight[i] - at).rotated(-turned) / hoop.size
-			if before != Vector2.INF and (before.x < 0.0) != (now.x < 0.0) and absf(before.lerp(now, before.x / (before.x - now.x)).y) < Hoop.OPENING:
+		for i in range(near[0], near[-1] + 1):
+			var time := (start + i) / 60.0
+			var turned := hoop.rotation + deg_to_rad(hoop.turn_speed) * time
+			var now := (flight[i] - hoop.position - hoop.drift(time)).rotated(-turned) / hoop.size
+			if before != Vector2.INF and Hoop.goes_through(before, now):
 				good += 1
 				break
 			before = now
@@ -107,12 +112,13 @@ func path(from: Vector2, aim: Vector2) -> PackedVector2Array:
 	var speed := aim.normalized() * 720.0 * Pebble.THROW_BOOST + Vector2(0, -60)
 	var out := PackedVector2Array()
 	var gravity: float = ProjectSettings.get_setting("physics/2d/default_gravity") * Pebble.SINK
+	var drag: float = ProjectSettings.get_setting("physics/2d/default_linear_damp") + Pebble.DRAG
 	for i in 80:
 		var kind := _terrain.kind_at(at)
 		if kind in ["solid", "slick", "spikes"] or (kind == "plank" and speed.y > 0.0):
 			break
 		out.append(at)
-		speed = speed * (1.0 - Pebble.DRAG * STEP) + Vector2(0, gravity * STEP)
+		speed = speed * (1.0 - drag * STEP) + Vector2(0, gravity * STEP)
 		at += speed * STEP
 	return out
 
@@ -134,8 +140,7 @@ func _set_moving(hoop: Hoop, n: float, hard: float) -> void:
 func _fits(hoop: Hoop, at: Vector2) -> bool:
 	var radius := (Hoop.OPENING + 12.0) * hoop.size
 	for i in 12:
-		var phase := PI * i / 6.0
-		var there := at + hoop.move_by * (0.5 - 0.5 * cos(phase)) + Vector2(cos(phase) - 1.0, sin(phase)) * hoop.circle
+		var there := at + hoop.drift(hoop.move_time * i / 6.0)
 		if _off_limits.grow(radius).has_point(there) or not _area.has_point(there):
 			return false
 		for corner: Vector2 in [Vector2.ZERO, Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1), Vector2(0.7, 0.7), Vector2(-0.7, 0.7), Vector2(0.7, -0.7), Vector2(-0.7, -0.7)]:

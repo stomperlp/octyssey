@@ -1,10 +1,11 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://hbvg01vitcht"]
 
-[ext_resource type="Script" path="res://world/breakable.gd" id="1_breakable"]
+[ext_resource type="Script" uid="uid://1vs2ly3yduvq" path="res://world/breakable.gd" id="1_breakable"]
 
-[node name="Breakable" type="StaticBody2D"]
+[node name="Breakable" type="StaticBody2D" unique_id=605267779]
 script = ExtResource("1_breakable")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1338472256]
+debug_color = Color(0, 0.6, 0.7, 0.12)
 
-[node name="Visual" type="Node2D" parent="."]
+[node name="Visual" type="Node2D" parent="." unique_id=52795891]

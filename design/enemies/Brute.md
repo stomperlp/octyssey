@@ -12,7 +12,7 @@ Too heavy for one [[Tentacles|tentacle]]. Carrying it slows you to about half sp
 
 # Where
 - [[The way out]]: one, in the last wave
-- [[The reef]]: one, in the arena
+- [[The reef]]: one, on the far side
 
 # See also
 [[Lancer]] is just as heavy, but has a real attack.

@@ -1,7 +1,7 @@
 ---
 tags: [room]
 ---
-Where the game starts. A dark cave, lit by glowing plants. It teaches how to move without a word: every obstacle needs just one new thing. You begin inside a hole, with two bare [[Tentacles]] and nothing else.
+Where the game starts. A dark cave, lit by glowing [[Mushrooms]]. It teaches how to move without a word: every obstacle needs just one new thing. You begin inside a hole, with two bare [[Tentacles]] and nothing else.
 
 **Leads to:** [[The way out]]
 **Rest:** a big [[Save holes|save hole]] behind the brick wall. Until then, dying puts you back in the hole you started in, but broken walls stay broken.

@@ -133,7 +133,7 @@ func _den() -> void:
 	await frames(8)
 	Input.action_release("move_left")
 	await tap("move_up")
-	check("too big for the hole: it only bubbles", _tile().x > 20.0 and _player()._hole_cd > 0.0 and _player().state != Player.State.IN_HOLE)
+	check("too big for the hole: it only bubbles", _tile().x > 20.0 and _player().squeezing.cooldown > 0.0 and _player().state != Player.State.IN_HOLE)
 	await frames(40)
 	Game.unlock(Abilities.SQUEEZE)
 	await _into_den()
@@ -286,9 +286,9 @@ func _afterwards() -> void:
 	check("...apart from the note", _is_there("LoreNote"))
 	await tap("menu")
 	await frames(5)
-	var menu := Game.find_children("*", "ToolMenu", true, false)[0] as ToolMenu
+	var menu := (Game.get_node("GameMenu") as GameMenu).tools
 	var leg := menu.get_node("Octopus/Slot5") as TextureButton
-	check("the trinket shows up on a leg in the menu", menu.visible and (leg.get_node("Trinket") as ThingIcon).visible and not (menu.get_node("Octopus/Slot6/Trinket") as ThingIcon).visible)
+	check("the trinket shows up on a leg in the menu", menu.is_visible_in_tree() and (leg.get_node("Trinket") as ThingIcon).visible and not (menu.get_node("Octopus/Slot6/Trinket") as ThingIcon).visible)
 	leg.grab_focus()
 	await frames(3)
 	check("...with what it is", (menu.get_node("Info") as Label).text.begins_with("[Placeholder]"))
@@ -314,7 +314,7 @@ func _enter() -> void:
 ## Feet on the floor of that row.
 func _stand(x: float, floor_row: float, wait := 12) -> void:
 	_let_go()
-	_player()._cancel_tentacles()
+	_player().tentacles.cancel()
 	_player().state = Player.State.NORMAL
 	_player().velocity = Vector2.ZERO
 	_player().arrive_at(Vector2(x * TILE, floor_row * TILE - 20.5))

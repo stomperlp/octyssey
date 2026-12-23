@@ -28,9 +28,7 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 		return
 	var player := get_tree().get_first_node_in_group("player") as Player
-	if player == null:
-		return
-	if hitboxes()[0].touches(player.hurtbox):
+	if hitboxes()[0].hits(player):
 		player.take_damage(1, global_position - Vector2(signf(speed) * 20.0, 0.0), self)
 
 

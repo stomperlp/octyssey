@@ -44,11 +44,11 @@ func _talk() -> void:
 			Game.travel("res://levels/eel_den.tscn", "GateToArena", player)
 		ROB:
 			await Dialog.say(self, Eel.NAME, ["My pearl... Take it, then. Thief."])
-			Game.set_fate(Eel.KRESNEK, Eel.Fate.ROBBED)
+			Game.unlock(Abilities.PEARL)
+			Game.set_fate(Eel.KRESNEK, Eel.Fate.ROBBED)  # (this saves, so the pearl comes first)
 			spot.on = false
 			Puff.pop(self, pearl.global_position, Color(0.95, 0.92, 1.0), 20)
 			pearl.visible = false
-			Game.unlock(Abilities.PEARL)
 			eel.slip_away()
 		LEAVE:
 			await Dialog.say(self, Eel.NAME, ["...", "Go on, then. I won't forget it."])

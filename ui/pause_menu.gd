@@ -42,7 +42,7 @@ func _ready() -> void:
 
 
 func open() -> void:
-	if visible or get_tree().paused or not Game.is_playing() or Game.is_travelling():
+	if not Game.can_pause():
 		return
 	visible = true
 	get_tree().paused = true

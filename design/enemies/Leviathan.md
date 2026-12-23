@@ -11,7 +11,7 @@ tags: [enemy]
 Slow and enormous. The first [[Tentacles|tentacle]] pulls you onto it, and nothing can hurt you for a moment as you land. Four stun it completely, but then no arm is left for a [[Tools|tool]].
 
 # Where
-- [[The reef]]: one, at the far right end
+- Nowhere right now, only in the test room: see [[Testing]]
 
 # See also
-[[Kresnek the Devourer|Kresnek the Devourer]] is the only thing with more health.
+Only the bosses have more health: [[Radula]] and [[Kresnek the Devourer]].

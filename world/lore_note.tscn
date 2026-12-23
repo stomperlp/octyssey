@@ -1,54 +1,56 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://dru56berldatx"]
 
-[ext_resource type="Script" path="res://world/lore_note.gd" id="1_note"]
+[ext_resource type="Script" uid="uid://bilfuu4f7v4xm" path="res://world/lore_note.gd" id="1_note"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_spot"]
 size = Vector2(60, 60)
 
-[node name="LoreNote" type="Area2D"]
+[node name="LoreNote" type="Area2D" unique_id=43388543]
 z_index = -1
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("1_note")
 label = "Read"
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=552224916]
 position = Vector2(0, -30)
 shape = SubResource("RectangleShape2D_spot")
+debug_color = Color(0, 0.6, 0.7, 0.12)
 
-[node name="Visual" type="Node2D" parent="."]
+[node name="Visual" type="Node2D" parent="." unique_id=1249736499]
 
-[node name="Stone" type="Polygon2D" parent="Visual"]
+[node name="Stone" type="Polygon2D" parent="Visual" unique_id=2122646518]
 color = Color(0.4, 0.42, 0.5, 1)
 polygon = PackedVector2Array(-20, 0, -18, -30, -11, -41, 6, -43, 17, -34, 21, 0)
 
-[node name="Face" type="Polygon2D" parent="Visual"]
+[node name="Face" type="Polygon2D" parent="Visual" unique_id=516154791]
 color = Color(0.5, 0.52, 0.6, 1)
 polygon = PackedVector2Array(-15, -5, -14, -28, -8, -36, 5, -38, 13, -30, 16, -5)
 
-[node name="Writing" type="Node2D" parent="Visual"]
+[node name="Writing" type="Node2D" parent="Visual" unique_id=1543547531]
 
-[node name="Line1" type="Polygon2D" parent="Visual/Writing"]
+[node name="Line1" type="Polygon2D" parent="Visual/Writing" unique_id=339367578]
 color = Color(1, 0.9, 0.65, 1)
 polygon = PackedVector2Array(-8, -31, 4, -32, 4, -30, -8, -29)
 
-[node name="Line2" type="Polygon2D" parent="Visual/Writing"]
+[node name="Line2" type="Polygon2D" parent="Visual/Writing" unique_id=143998877]
 color = Color(1, 0.9, 0.65, 1)
 polygon = PackedVector2Array(-10, -24, -2, -25, -2, -23, -10, -22)
 
-[node name="Line3" type="Polygon2D" parent="Visual/Writing"]
+[node name="Line3" type="Polygon2D" parent="Visual/Writing" unique_id=756281112]
 color = Color(1, 0.9, 0.65, 1)
 polygon = PackedVector2Array(2, -25, 9, -24, 9, -22, 2, -23)
 
-[node name="Line4" type="Polygon2D" parent="Visual/Writing"]
+[node name="Line4" type="Polygon2D" parent="Visual/Writing" unique_id=1540377280]
 color = Color(1, 0.9, 0.65, 1)
 polygon = PackedVector2Array(-10, -17, 8, -18, 8, -16, -10, -15)
 
-[node name="Line5" type="Polygon2D" parent="Visual/Writing"]
+[node name="Line5" type="Polygon2D" parent="Visual/Writing" unique_id=1838896552]
 color = Color(1, 0.9, 0.65, 1)
 polygon = PackedVector2Array(-11, -10, 1, -11, 1, -9, -11, -8)
 
-[node name="Prompt" type="Label" parent="."]
+[node name="Prompt" type="Label" parent="." unique_id=1728493279]
+visible = false
 z_index = 20
 offset_left = -120.0
 offset_top = -90.0

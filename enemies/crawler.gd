@@ -15,13 +15,14 @@ extends CharacterBody2D
 ## moment after getting loose tentacles slip off it. Weaken it first.
 ## Ones that float (see `floats`) swim through the air instead of walking: hits
 ## push them any which way, throws carry straight on, and nothing makes them fall.
-## Killed instead of eaten, it leaves a few snacks behind.
+## Killed instead of eaten, it leaves a few snacks behind. The ones that put up a fight have
+## pearls on them, eaten or not (see `pearls`).
 ## Edible ones can be eaten once their health drops to the eat threshold
 ## (the notch on the little health bar).
 
 enum Weight { TINY, SMALL, NORMAL, LARGE, HUGE }
 
-const KNOCK_DECEL := 1500.0
+const GET_GOING := 14.0  # how readily it walks on after a knock
 # Per weight class, TINY to HUGE
 const ARMS_NEEDED: Array[int] = [1, 1, 2, 3, 4]
 const THROW_SPEED: Array[float] = [1.0, 0.85, 0.65, 0.5, 0.0]  # share of the player's throw speed
@@ -37,15 +38,15 @@ const BAR_EDIBLE_COLOR := Color(1.0, 0.45, 0.75)
 const BAR_BACK_COLOR := Color(0.05, 0.05, 0.08, 0.8)
 
 @export var icon: Texture2D  ## shown in the hotbar when grabbed; empty = drawn from its shapes
-@export var weight := Weight.SMALL
-@export var speed := 70.0
-@export var max_health := 12
-@export var gravity := 700.0
-@export var max_sink_speed := 320.0  ## the fastest it falls through the water
-@export var contact_damage := 1
+@export var weight := Weight.SMALL  ## how many tentacles it takes to hold it
+@export var speed := 70.0  ## how fast it walks
+@export var max_health := 12  ## your slash takes 4
+@export var gravity := 700.0  ## how quickly it gets to its sinking speed (see Water)
+@export var contact_damage := 1  ## hearts you lose when you touch it
 @export var edible := true  ## can be eaten once weak enough
 @export var heal_value := 1  ## masks restored when eaten
-@export var ink_value := 40.0  ## ink restored when eaten (a slash hit gives 8)
+@export var ink_value := 40.0  ## ink restored when eaten (a slash that hits gives 4)
+@export var pearls := Vector2i.ZERO  ## it drops this many, from x to y. For those that are a challenge
 @export var air_knock_up := 280.0  ## hit from the side while airborne (slash or pebble): popped up this hard
 
 @export_group("Floating")
@@ -85,15 +86,17 @@ var _bar_width := 28.0
 var _bar_fill: ColorRect
 var _bar_notch: ColorRect
 var _bar_root: Node2D
+var _player: Player
 var _arm_pips: Array[ColorRect] = []
 var _bar_health := -1  # last drawn health, so the bar only redraws on change
 var _bar_threshold := -1.0
 var _floor_query := PhysicsRayQueryParameters2D.new()
 var _hazard_query := PhysicsPointQueryParameters2D.new()
 var _hit_query := PhysicsShapeQueryParameters2D.new()
+var _sight_query := PhysicsRayQueryParameters2D.new()
 
 @onready var visual: Polygon2D = $Visual
-@onready var contact: Area2D = $ContactDamage
+@onready var _contact_shape: CollisionShape2D = $ContactDamage/CollisionShape2D
 @onready var _body_shape: RectangleShape2D = ($CollisionShape2D as CollisionShape2D).shape as RectangleShape2D
 @onready var _half: Vector2 = _body_shape.size * 0.5
 
@@ -111,13 +114,17 @@ func _ready() -> void:
 	_hit_query.shape = _body_shape
 	_hit_query.collision_mask = Player.LAYER_ENEMIES
 	_hit_query.exclude = [get_rid()]
+	_sight_query.collision_mask = Player.SOLID
 	_bar_width = clampf(_half.x * 2.0, 20.0, 64.0)
 	_build_health_bar()
+	($ContactDamage as Area2D).monitoring = false  # only its shape is used, see _touch
 	if floats:
 		motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
 
 
 func _physics_process(delta: float) -> void:
+	if not is_instance_valid(_player):
+		_player = get_tree().get_first_node_in_group("player") as Player
 	_think(delta)
 	_wary_t -= delta
 	_shrug_t -= delta
@@ -132,25 +139,8 @@ func _physics_process(delta: float) -> void:
 	elif floats:
 		_float(delta)
 	else:
-		_flight_t -= delta
-		if _flight_t <= 0.0:
-			velocity.y = minf(velocity.y + gravity * delta, max_sink_speed)
-		if _thrown:
-			_update_thrown()
-		elif _stagger_t > 0.0:
-			_stagger_t -= delta
-			velocity.x = move_toward(velocity.x, 0.0, KNOCK_DECEL * delta)
-		elif _knock_t > 0.0:
-			_knock_t -= delta
-			velocity.x = move_toward(velocity.x, 0.0, KNOCK_DECEL * delta)
-		else:
-			velocity.x = _dir * _walk_speed() * grip_mult()
-		move_and_slide()
-	if not _held and _contact_hurts():
-		for body in contact.get_overlapping_bodies():
-			if body is Player:
-				(body as Player).take_damage(contact_damage, global_position, self)
-
+		_on_foot(delta)
+	_touch()
 	_animate(delta)
 	_animate_squirm(delta)
 	if _flash_t > 0.0:
@@ -164,6 +154,40 @@ func _physics_process(delta: float) -> void:
 	else:
 		visual.modulate = Color(3, 3, 3) if _flash_t > 0.0 else Color.WHITE
 	_update_health_bar(delta)
+
+
+## Everything it does on the ground, or on its way down to it.
+func _on_foot(delta: float) -> void:
+	_flight_t -= delta
+	if _flight_t <= 0.0:
+		velocity.y = Water.sink(velocity.y, Water.ENEMY_SINK[weight], gravity, delta)
+	if _thrown:
+		_update_thrown()
+	elif _stagger_t > 0.0:
+		_stagger_t -= delta
+		velocity.x = Water.ease_to(velocity.x, 0.0, _shoved_drag(), delta)
+	elif _knock_t > 0.0:
+		_knock_t -= delta
+		velocity.x = Water.ease_to(velocity.x, 0.0, _shoved_drag(), delta)
+	else:
+		_knock_t -= delta
+		_walk(_dir * _walk_speed() * grip_mult(), delta)
+	move_and_slide()
+
+
+## Walks at this speed. Just knocked about, it takes a moment to get going again, and in
+## mid-water it mostly keeps drifting.
+func _walk(speed_now: float, delta: float) -> void:
+	if not is_on_floor():
+		velocity.x = Water.ease_to(velocity.x, speed_now, Water.KNOCKED_DRAG, delta)
+	elif _knock_t > -0.3:
+		velocity.x = Water.ease_to(velocity.x, speed_now, GET_GOING, delta)
+	else:
+		velocity.x = speed_now
+
+
+func _shoved_drag() -> float:
+	return Water.SHOVED_DRAG if is_on_floor() else Water.KNOCKED_DRAG
 
 
 func take_hit(damage: int, dir: Vector2) -> void:
@@ -200,10 +224,10 @@ func _float(delta: float) -> void:
 		_update_thrown()
 	elif _stagger_t > 0.0:
 		_stagger_t -= delta
-		velocity = velocity.move_toward(Vector2.ZERO, KNOCK_DECEL * delta)
+		velocity = Water.drag(velocity, Water.SHOVED_DRAG, delta)
 	elif _knock_t > 0.0:
 		_knock_t -= delta
-		velocity = velocity.move_toward(Vector2.ZERO, KNOCK_DECEL * 0.5 * delta)
+		velocity = Water.drag(velocity, Water.DRIFT_DRAG * 1.5, delta)
 	else:
 		velocity = velocity.lerp(_swim_velocity() * grip_mult(), 1.0 - exp(-_swim_response() * delta))
 	move_and_slide()
@@ -328,9 +352,11 @@ func grab() -> void:
 
 
 func release_hold() -> void:
+	if not _held:
+		return  # it broke free by itself, and is on its way already
 	_held = false
 	collision_mask |= Player.LAYER_ONEWAY
-	velocity = Vector2.ZERO
+	velocity = velocity.limit_length(200.0) * 0.6  # drifts on a little
 	_knock_t = 0.4  # dazed for a moment after being let go
 	get_wary()
 
@@ -373,7 +399,7 @@ func _update_thrown() -> void:
 	_hit_query.transform = Transform2D(0.0, global_position)
 	for hit in get_world_2d().direct_space_state.intersect_shape(_hit_query, 4):
 		var other: Object = hit["collider"]
-		if other != self and other != null and other.has_method("take_hit") and not (other is Crawler and other.is_held()):
+		if other.has_method("take_hit") and not other.is_queued_for_deletion() and not (other is Crawler and other.is_held()):
 			var dir := velocity.normalized()
 			var fought := _fought(1.0)
 			other.call("take_hit", maxi(1, roundi((throw_damage + 2 * weight) * fought)), dir)
@@ -384,8 +410,8 @@ func _update_thrown() -> void:
 			return
 	if floats:
 		# Coasts to a stop, or bumps into something
-		velocity = velocity.move_toward(Vector2.ZERO, 650.0 * get_physics_process_delta_time())
-		if velocity.length() < 70.0 or get_slide_collision_count() > 0:
+		velocity = Water.drag(velocity, Water.DRIFT_DRAG, get_physics_process_delta_time())
+		if velocity.length() < 130.0 or get_slide_collision_count() > 0:
 			_thrown = false
 			_knock_t = LANDING_DAZE * _fought(0.4)
 	elif is_on_floor() and velocity.y >= 0.0:
@@ -393,9 +419,9 @@ func _update_thrown() -> void:
 		_thrown = false
 		_flight_t = 0.0
 		_knock_t = LANDING_DAZE * _fought(0.4)  # (or lands on its feet)
-		velocity.x *= 0.15
+		velocity.x *= 0.25
 	else:
-		velocity.x = move_toward(velocity.x, 0.0, 200.0 * get_physics_process_delta_time())
+		velocity.x = Water.ease_to(velocity.x, 0.0, Water.GLIDE_DRAG, get_physics_process_delta_time())
 
 
 ## How hard it fights being held: `resist` at full health, down to 0 once it's
@@ -459,23 +485,35 @@ func can_be_eaten() -> bool:
 func _die() -> void:
 	Puff.pop(get_parent(), global_position, visual.color, int(clampf(_half.x, 8.0, 30.0)), _half)
 	_drop_snacks()
+	_drop_pearls()
 	queue_free()
 
 
 ## What's left for whoever didn't eat us: less than a meal, but free to pick up.
 func _drop_snacks() -> void:
-	var count := SNACKS_DROPPED[weight]
+	scatter_snacks(get_parent(), position, SNACKS_DROPPED[weight])
+
+
+func _drop_pearls() -> void:
+	var count := randi_range(pearls.x, pearls.y)
+	if count > 0:
+		Pearls.drop(get_parent(), position, count)
+
+
+## (The eel drops some like this too.)
+static func scatter_snacks(room: Node, at: Vector2, count: int) -> void:
 	for i in count:
 		var snack := (load(SNACK_PATH) as PackedScene).instantiate() as Snack
 		snack.ink_value = DROPPED_SNACK_INK
-		snack.position = position
+		snack.position = at
 		var side := (i + 0.5) / count * 2.0 - 1.0
 		snack.pop_out(Vector2(side * 110.0 + randf_range(-15.0, 15.0), randf_range(-150.0, -90.0)))
-		get_parent().add_child.call_deferred(snack)
+		room.add_child.call_deferred(snack)
 
 
 ## Returns how many masks eating this enemy heals.
 func get_eaten() -> int:
+	_drop_pearls()
 	queue_free()
 	return heal_value
 
@@ -501,24 +539,45 @@ func _think(_delta: float) -> void:
 	pass
 
 
-## Does touching us hurt right now?
 ## What hits right now, see Hitbox.
 func hitboxes() -> Array[Hitbox]:
 	var live: Array[Hitbox] = []
-	if not _held and _contact_hurts():
-		live.append(Hitbox.of($ContactDamage/CollisionShape2D as CollisionShape2D))
+	if _touch_hurts():
+		live.append(Hitbox.of(_contact_shape))
 	if _thrown:
-		live.append(Hitbox.new(_hit_query.shape, _hit_query.transform, Hitbox.Kind.YOURS))
+		live.append(Hitbox.new(_body_shape, Transform2D(0.0, global_position), Hitbox.Kind.YOURS))
 	return live
 
 
-func _contact_hurts() -> bool:
-	return not _thrown and _stagger_t <= 0.0 and grip_mult() > 0.0
+## Does touching us hurt right now?
+func _touch_hurts() -> bool:
+	return not _held and not _thrown and _stagger_t <= 0.0 and grip_mult() > 0.0
+
+
+func _touch() -> void:
+	if _touch_hurts() and Hitbox.of(_contact_shape).hits(_player):
+		_player.take_damage(contact_damage, global_position, self)
 
 
 ## Per-frame visual flourish; nothing for the plain crawler.
 func _animate(_delta: float) -> void:
 	pass
+
+
+## In range and not behind a wall?
+func _player_within(reach: Vector2) -> bool:
+	if not is_instance_valid(_player) or _player.is_hidden():
+		return false
+	var to := _player.global_position - global_position
+	if absf(to.x) > reach.x or absf(to.y) > reach.y:
+		return false
+	_sight_query.from = global_position
+	_sight_query.to = _player.global_position
+	return get_world_2d().direct_space_state.intersect_ray(_sight_query).is_empty()
+
+
+func _player_side() -> int:
+	return 1 if _player.global_position.x >= global_position.x else -1
 
 
 func _hazard_ahead() -> bool:

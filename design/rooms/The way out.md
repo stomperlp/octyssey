@@ -38,26 +38,26 @@ Five places in the rock around the tunnel. You pass all of them on the way up, b
 | **The wide cave**, by the middle ledge | 19 tiles across, [[Spikes]] along the ceiling and around the shelf: [[Float]], or the [[Ink dash]] and some skill | 12 pearls |
 | **The low passage**, by the upper ledge | spikes above and below, too low to jump or glide: a long held Ink dash | a [[Trinkets\|trinket]] |
 
-- **Nothing traps you.** Fall into the wide cave and you climb back up. There's plankton behind the low passage, so there's always ink for the way back. The boulders and the strong wall are whole again whenever you come back.
+- **Nothing traps you.** Fall into the wide cave and you climb back up. There's plankton behind the low passage, so there's always [[Ink]] for the way back. The boulders and the strong wall are whole again whenever you come back.
 - **They don't help in the race.** Jump off a ledge as before and the climb takes as long as it did. Whoever walks in to look loses time.
-- **Why no other way works:** there's no hold between spikes, neither for your body nor for a [[Tentacles|tentacle]]. Bots with only the [[Slash]] and the [[Suckers]] tried about 25,000 times and got 15 of the 19 tiles at best.
+- **Why no other way works:** there's no hold between spikes, neither for your body nor for a [[Tentacles|tentacle]]. Bots with only the [[Slash]] and the [[Suckers]] never get across.
 
 # For the story
 The weakling who wasn't supposed to survive. The first time you reach the top, the game remembers for good:
 - **how many were out**, you included (1 to 100)
 - **whether you beat most of them**: fewer than half of them out before you.
 
-You're supposed to be late. Beating them takes practice: half of them are out 21 seconds after the last enemy, everyone after 33. Knowing the way, you miss 80 to 90 % of them if you climb with one arm planted. It's the same race every time, so it can be practised. Measured with a bot:
+You're supposed to be late. Beating them takes practice: half of them are out 21 seconds after the last enemy, everyone after 33. Knowing the way, you miss about 80 % of them if you climb with one arm planted. It's the same race every time, so it can be practised. Measured with a bot:
 
 | | At the top after | Already out |
 |---|---|---|
-| Stands at the hidden wall already, not a step wasted, holds on with one planted arm | 25 s | 70 % |
-| The same, but takes the [[Slash]] off in the menu to climb with two arms | 20.4 s | 49 %, ahead by 0.3 s: the only way to beat most of them |
-| Knows the way, starts in the middle, normal reactions | 28 s | 82 % (98 % without planting an arm) |
-| First time, looks around for half a minute | about a minute | everyone |
+| Stands at the hidden wall already, not a step wasted, holds on with one planted arm | 25 s | 72 % |
+| The same, but takes the [[Slash]] off in the menu to climb with two arms | 20 s | 49 %, ahead by about half a second: the only way to beat most of them |
+| Knows the way, starts in the middle, normal reactions | 27 s | 81 % (32 s and 98 % without planting an arm) |
+| First time, looks around for half a minute | more than 50 s | everyone |
 
 # Later
 An animation where hundreds of them swarm. For now it's a simple crowd: `amount` on the Swarm node in the room sets how many.
 
 # Placeholders
-For now there's only a placeholder text for each case. Ideas: [[Radula]] waits in the next room and treats you differently, siblings remember it when you meet them again, [[Clara-Marie]] says something about it.
+There's only a placeholder text for each case. Ideas: [[Radula]] waits in the next room and treats you differently, siblings remember it when you meet them again, [[Clara-Marie]] says something about it.

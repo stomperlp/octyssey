@@ -1,25 +1,29 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bhc7klu5hhy0j"]
 
-[ext_resource type="Script" path="res://ui/arm_slot.gd" id="1"]
-[ext_resource type="Script" path="res://ui/thing_icon.gd" id="2"]
-[ext_resource type="Texture2D" path="res://ui/textures/slot.png" id="3"]
-[ext_resource type="Texture2D" path="res://ui/textures/tool_none.png" id="4"]
+[ext_resource type="Script" uid="uid://b83mkjkvaib2k" path="res://ui/arm_slot.gd" id="1"]
+[ext_resource type="Script" uid="uid://dt8rvdl1eulhh" path="res://ui/thing_icon.gd" id="2"]
+[ext_resource type="Texture2D" uid="uid://bba6lgdiydglu" path="res://ui/textures/slot.png" id="3"]
+[ext_resource type="Texture2D" uid="uid://bvrnlo10wp61n" path="res://ui/textures/tool_none.png" id="4"]
 
-[node name="ArmSlot" type="Control"]
+[node name="ArmSlot" type="Control" unique_id=665802668]
 custom_minimum_size = Vector2(46, 62)
+layout_mode = 3
+anchors_preset = 0
 offset_right = 46.0
 offset_bottom = 62.0
 mouse_filter = 2
 script = ExtResource("1")
 
-[node name="Slot" type="TextureRect" parent="."]
+[node name="Slot" type="TextureRect" parent="." unique_id=1652143491]
+layout_mode = 0
 offset_right = 46.0
 offset_bottom = 46.0
 mouse_filter = 2
 texture = ExtResource("3")
 expand_mode = 1
 
-[node name="Tool" type="TextureRect" parent="."]
+[node name="Tool" type="TextureRect" parent="." unique_id=1208808324]
+layout_mode = 0
 offset_left = 7.0
 offset_top = 7.0
 offset_right = 39.0
@@ -28,8 +32,9 @@ mouse_filter = 2
 texture = ExtResource("4")
 expand_mode = 1
 
-[node name="Thing" type="Control" parent="."]
+[node name="Thing" type="Control" parent="." unique_id=964559871]
 visible = false
+anchors_preset = 0
 offset_left = 6.0
 offset_top = 6.0
 offset_right = 40.0
@@ -38,7 +43,8 @@ pivot_offset = Vector2(17, 17)
 mouse_filter = 2
 script = ExtResource("2")
 
-[node name="Key" type="Label" parent="."]
+[node name="Key" type="Label" parent="." unique_id=1176366066]
+layout_mode = 0
 offset_top = 45.0
 offset_right = 46.0
 offset_bottom = 62.0

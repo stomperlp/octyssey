@@ -1,8 +1,11 @@
 ---
 tags: [rule]
 ---
-The money. So far there's nothing to spend it on.
+The money. So far only [[Shelby]] takes it: 10 for a try at the challenge in the [[Hoop game]].
 
-**Where it's from:** the [[Hoop game]] in [[The hoops]], run by [[Shelby]]. And 30 are hidden in [[Mother's Cave]], 25 in [[The way out]].
+**Where it's from**
+- **Enemies that are a challenge** leave 1 or 2, killed or [[Eating|eaten]]: [[Snapper]], [[Lancer]], [[Puffer]], [[Rock thrower]], [[Urchin]], [[Brute]], [[Shellback]], [[Leviathan]]. The ones that only crawl around leave nothing but [[Plankton]].
+- **Beating Shelby's challenge:** 33, once.
+- **Hidden:** 30 in [[Mother's Cave]], 25 in [[The way out]], 52 in [[The reef]], 300 in [[The hoops]].
 
-Saved when you rest at one of the [[Save holes]]. Not to be mixed up with [[Kresnek's pearl]], which is an ability.
+They're taken like all [[Items]]. What an enemy left behind is gone when you leave the room. How many you have is part of your saved game, see [[Saving]]. Not to be mixed up with [[Kresnek's pearl]], which is an ability.

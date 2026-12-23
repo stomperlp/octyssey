@@ -1,14 +1,14 @@
 extends CanvasLayer
 ## Everything for testing the game (autoloaded as "Debug"). Hidden until you press
-## its key (F1): a small panel in the corner that lists the debug keys and every
-## ability and tool there is. Only while it's open, R restarts the
-## room, F5 reloads settings.cfg, the number keys give or take abilities and tools, Insert gives you everything, Backspace makes the game forget what became of the
-## bosses, and Delete starts a new game.
+## its key (F1): a small panel in the corner that lists the debug keys and every ability
+## and tool there is. Only while it's open, R restarts the room, F5 reloads settings.cfg,
+## the number keys give or take abilities and tools, Insert gives you everything,
+## Backspace makes the game forget what became of the bosses, and Delete starts a new game.
 ## The same things are in the settings menu, on the tab "Debug", where the keys can be
-## changed too. Exported release builds have none
-## of this.
+## changed too. Exported release builds have none of this.
 
 signal hitboxes_toggled
+signal invulnerable_toggled
 
 const WIDTH := 236.0
 const ON := Color(0.75, 1.0, 0.8)
@@ -18,6 +18,11 @@ var hitboxes := false:
 	set(value):
 		hitboxes = value
 		hitboxes_toggled.emit()
+## Nothing costs you hearts. Hits pass right through you, spikes still send you back.
+var invulnerable := false:
+	set(value):
+		invulnerable = value
+		invulnerable_toggled.emit()
 
 var _rows: Array[Label] = []
 var _keys: Label
@@ -28,6 +33,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	visible = OS.is_debug_build() and Settings.get_value("debug", "show_panel", false)
 	hitboxes = OS.is_debug_build() and Settings.get_value("debug", "show_hitboxes", false)
+	invulnerable = OS.is_debug_build() and Settings.get_value("debug", "invulnerable", false)
 	GuiScale.add(self, Vector2(1280, 0))
 	set_process_unhandled_input(OS.is_debug_build())
 	var panel := PanelContainer.new()
@@ -62,8 +68,8 @@ func _refresh() -> void:
 	for i in all.size():
 		_rows[i].text = " %d  %s" % [(i + 1) % 10, Unlocks.title(all[i])]
 		_rows[i].modulate = ON if Game.has(all[i]) else OFF
-	_keys.text = " Insert  everything\n Backspace  bosses are back\n Delete  new game\n %s hitboxes   %s restart\n %s reload settings   %s close" % [
-		Settings.keys_text("debug_hitboxes"), Settings.keys_text("debug_restart"),
+	_keys.text = " Insert  everything\n Backspace  bosses are back\n Delete  new game\n %s hitboxes   %s invulnerable\n %s restart   %s reload settings\n %s close" % [
+		Settings.keys_text("debug_hitboxes"), Settings.keys_text("debug_invulnerable"), Settings.keys_text("debug_restart"),
 		Settings.keys_text("debug_reload"), Settings.keys_text("debug_panel")]
 
 
@@ -74,6 +80,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		visible = not visible
 	elif event.is_action_pressed("debug_hitboxes"):
 		hitboxes = not hitboxes
+	elif event.is_action_pressed("debug_invulnerable"):
+		invulnerable = not invulnerable
 	elif not visible:
 		return  # whoever only plays shouldn't restart the room by accident
 	elif event.is_action_pressed("debug_reload"):
@@ -95,8 +103,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			Game.set_unlocked(what, not Game.has(what))
 
 
+## They don't remember you either.
 func revive_bosses() -> void:
 	Game.forget_fates()
+	Game.remember(CaveMouth.LOST_BEFORE, false)
+	Game.remember(BossArena.ESCAPE_SEEN, false)
 	Game.restart()
 
 

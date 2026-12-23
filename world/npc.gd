@@ -6,7 +6,7 @@ extends TalkSpot
 
 const BARK_TIME := 2.4
 
-@export var npc_name := "Someone"
+@export var npc_name := "Someone"  ## shown when it talks
 
 var _t := 0.0
 var _bark_t := 0.0
@@ -34,8 +34,7 @@ func _process(delta: float) -> void:
 func bark(text: String) -> void:
 	_bark.text = text
 	_bark_t = BARK_TIME
-	_bark.pivot_offset = Vector2(_bark.size.x * 0.5, _bark.size.y)
-	_bark.scale = Vector2.ONE * GuiScale.amount()
+	_fit(_bark)
 
 
 func bark_any(texts: Array) -> void:

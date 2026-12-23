@@ -1,3 +1,4 @@
+@tool
 class_name Hole
 extends Node2D
 ## A round hole that leads to other holes. The eel lives in them (see Eel), and an
@@ -13,8 +14,8 @@ const EEL_EYES := Color.WHITE
 const OCTOPUS_EYES := Color(1.0, 0.62, 0.95)
 const RIM_COLOR := Color(1.0, 0.66, 0.88)
 
-@export var out := Vector2.ZERO
-@export var tunnel := &""
+@export var out := Vector2.ZERO  ## in a wall: which way the room is. Zero: it's in the background
+@export var tunnel := &""  ## holes with the same name are connected. Its own name: leads nowhere on purpose
 @export var step_out := false  ## you walk out onto the floor below it, without a hop
 @export_file("*.tscn") var target_level := "":  ## leads to another level instead...
 	set(value):
@@ -38,9 +39,12 @@ var _t := 0.0
 
 
 func _ready() -> void:
+	$Visual/Rubble.visible = blocked
+	if Engine.is_editor_hint():
+		set_process(false)
+		return
 	add_to_group("holes")
 	_eyes.visible = false
-	$Visual/Rubble.visible = blocked
 	_bubbles.emitting = false
 	$Visual/Dot.visible = ($Visual/Art as Sprite2D).texture == null
 
@@ -136,3 +140,15 @@ func _draw() -> void:
 		draw_arc(Vector2.ZERO, RADIUS + 1.0, 0.0, TAU, 40, Gate.RIM, 4.0)  # the same mark as a Gate
 	if _rim > 0.0:
 		draw_arc(Vector2.ZERO, RADIUS + 2.0, 0.0, TAU, 40, Color(RIM_COLOR, _rim * 0.8), 3.0)
+
+
+# ---------------------------------------------------------------- in the editor
+
+## The yellow triangle in the Scene panel. (Holes without a tunnel are the eel's.)
+func _get_configuration_warnings() -> PackedStringArray:
+	if target_level != "":
+		return Gate.missing_target(target_level, target_gate)
+	if tunnel in [&"", StringName(name.to_lower())] or get_parent() == null:
+		return []
+	var others := get_parent().get_children().filter(func(n: Node) -> bool: return n is Hole and n != self and n.get("tunnel") == tunnel)
+	return [] if not others.is_empty() else ["No other hole next to it in the Scene panel has the tunnel \"%s\", so it leads nowhere." % tunnel]

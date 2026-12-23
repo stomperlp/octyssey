@@ -88,7 +88,7 @@ func _ready() -> void:
 	_sparks.position = ANVIL
 	_sparks.direction = Vector2(0, -1)
 	_sparks.spread = 75.0
-	_sparks.gravity = Vector2(0, 300)
+	_sparks.gravity = Vector2(0, -40)  # hot, so the water carries them up
 	_sparks.initial_velocity_min = 120.0
 	_sparks.initial_velocity_max = 420.0
 	_sparks.damping_min = 300.0

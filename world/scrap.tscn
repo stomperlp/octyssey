@@ -1,22 +1,23 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://thli55wvrebp"]
 
-[ext_resource type="Script" path="res://world/scrap.gd" id="1_scrap"]
+[ext_resource type="Script" uid="uid://daektdr8bk05w" path="res://world/scrap.gd" id="1_scrap"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_piece"]
 size = Vector2(22, 12)
 
-[node name="Scrap" type="StaticBody2D"]
+[node name="Scrap" type="StaticBody2D" unique_id=214222066]
 script = ExtResource("1_scrap")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=215753475]
 shape = SubResource("RectangleShape2D_piece")
+debug_color = Color(0, 0.6, 0.7, 0.12)
 
-[node name="Visual" type="Node2D" parent="."]
+[node name="Visual" type="Node2D" parent="." unique_id=1697062432]
 
-[node name="Piece" type="Polygon2D" parent="Visual"]
+[node name="Piece" type="Polygon2D" parent="Visual" unique_id=1526527039]
 color = Color(0.55, 0.52, 0.52, 1)
 polygon = PackedVector2Array(-9, 5, -7, 0, -3, 1, -1, -4, 4, -2, 5, 2, 10, 3, 8, 5)
 
-[node name="Shine" type="Polygon2D" parent="Visual"]
+[node name="Shine" type="Polygon2D" parent="Visual" unique_id=1005870883]
 color = Color(1, 0.78, 0.5, 1)
 polygon = PackedVector2Array(-7, 0, -3, 1, -1, -4, 4, -2, 5, 2, -1, 2)

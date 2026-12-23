@@ -107,7 +107,9 @@ func _ready() -> void:
 	_den().eel._hit_t = 0.0
 	_den().eel.take_damage(999)
 	check("this time it doesn't flee", _den().eel.state == Eel.State.DYING)
-	await until(func() -> bool: return Game.fate(Eel.KRESNEK) == Eel.Fate.DEAD, 300)
+	await frames(2)
+	check("...that counts already, but the door stays shut until it's gone", Game.fate(Eel.KRESNEK) == Eel.Fate.DEAD and _den().gate.shut)
+	await until(func() -> bool: return _den().eel.state == Eel.State.GONE, 300)
 	check("...it dies, and the door opens", Game.fate(Eel.KRESNEK) == Eel.Fate.DEAD and not _den().gate.shut and not _den().eel.visible)
 	await _leave_and_return()
 	check("dead is dead", not _den().fighting and _way() == null)
@@ -124,7 +126,73 @@ func _ready() -> void:
 	await _through_gate("GateToDen")
 	check("...also in the next room", _player().max_health == most + 1 and _player().health <= most + 1)
 	check("...and there's no way back in", _way() == null and not _den().fighting)
+	await _quitting()
 	finish()
+
+
+## In a real, saved game: quit at the worst moments, and go on.
+func _quitting() -> void:
+	Game.new_game()
+	await _arrived()
+	await _travel("res://levels/combat_room.tscn", "GateToEel")
+	Game.save_at(_level_node().get_node("SaveEel"))
+	await _travel(DEN, "GateToArena")
+	_player()._invuln_t = 999.0
+	_player().global_position = Vector2(700, 491)
+	await until(func() -> bool: return _den().eel.state == Eel.State.STALK, 400)
+	_den().eel._hit_t = 0.0
+	_den().eel.take_damage(999)
+	await frames(5)
+	check("it's beaten and about to flee", _den().eel.state == Eel.State.FLEEING and _den().gate.shut)
+	_player()._invuln_t = 0.0
+	_player().take_damage(99, Vector2.ZERO)
+	await _arrived()
+	check("die before it's gone, and you've still won", Game.fate(Eel.KRESNEK) == Eel.Fate.BEATEN)
+	await _quit_and_go_on()
+	await _travel(DEN, "GateToArena")
+	check("...also after quitting, and what it left is there", not _den().fighting and _way() != null and _den().reward.visible and _den().reward.reachable)
+
+	Game.unlock(Abilities.SQUEEZE)
+	await _travel(CAVE, "GateToDen")
+	await _choose(EelCave.ROB)
+	await _quit_and_go_on()
+	check("rob it and quit right away: the pearl is yours", Game.fate(Eel.KRESNEK) == Eel.Fate.ROBBED and Game.has(Abilities.PEARL) and _player().max_health == 4)
+
+	for win: bool in [true, false]:
+		Game.set_fate(Eel.KRESNEK, Eel.Fate.REMATCH)
+		await _travel(DEN, "GateToArena")
+		_player()._invuln_t = 999.0
+		_player().global_position = Vector2(700, 491)
+		await until(func() -> bool: return _den().eel.state == Eel.State.STALK, 400)
+		if win:
+			_den().eel._hit_t = 0.0
+			_den().eel.take_damage(999)
+			await frames(5)
+			await _quit_and_go_on()
+			check("win the last fight and quit before it has fallen apart: it's dead", Game.fate(Eel.KRESNEK) == Eel.Fate.DEAD)
+		else:
+			_player()._invuln_t = 0.0
+			_player().take_damage(99, Vector2.ZERO)
+			await _arrived()
+			await _quit_and_go_on()
+			check("lose it and quit without resting: it got away", Game.fate(Eel.KRESNEK) == Eel.Fate.ESCAPED)
+
+
+func _quit_and_go_on() -> void:
+	Game.to_title()
+	await _arrived()
+	Game.continue_game()
+	await _arrived()
+
+
+func _travel(level: String, gate: String) -> void:
+	Game.travel(level, gate, _player())
+	await _arrived()
+
+
+func _arrived() -> void:
+	await until(func() -> bool: return not Game.is_travelling())
+	await frames(20)
 
 
 ## Straight into the second fight.

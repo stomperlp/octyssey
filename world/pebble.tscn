@@ -1,16 +1,17 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bc66mjt1858nm"]
 
-[ext_resource type="Script" path="res://world/pebble.gd" id="1_pebble"]
+[ext_resource type="Script" uid="uid://dighe7t506wvd" path="res://world/pebble.gd" id="1_pebble"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_body"]
 radius = 6.0
 
-[node name="Pebble" type="RigidBody2D"]
+[node name="Pebble" type="RigidBody2D" unique_id=1414410600]
 script = ExtResource("1_pebble")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=7412476]
 shape = SubResource("CircleShape2D_body")
+debug_color = Color(0, 0.6, 0.7, 0.12)
 
-[node name="Visual" type="Polygon2D" parent="."]
+[node name="Visual" type="Polygon2D" parent="." unique_id=943780685]
 color = Color(0.62, 0.6, 0.56, 1)
 polygon = PackedVector2Array(5.1, 0, 3.74094, 4.69099, -1.13486, 4.97213, -5.40581, 2.6033, -4.59494, -2.21281, -1.33513, -5.84957, 3.1798, -3.98734)

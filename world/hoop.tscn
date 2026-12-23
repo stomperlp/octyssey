@@ -1,30 +1,31 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://n15y7krqts7u"]
 
-[ext_resource type="Script" path="res://world/hoop.gd" id="1_hoop"]
+[ext_resource type="Script" uid="uid://bp8texqfn6c6k" path="res://world/hoop.gd" id="1_hoop"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_hoop"]
 size = Vector2(72, 72)
 
-[node name="Hoop" type="Area2D"]
+[node name="Hoop" type="Area2D" unique_id=198381309]
 collision_layer = 0
 collision_mask = 256
 script = ExtResource("1_hoop")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=793000648]
 shape = SubResource("RectangleShape2D_hoop")
+debug_color = Color(0, 0.6, 0.7, 0.12)
 
-[node name="Visual" type="Node2D" parent="."]
+[node name="Visual" type="Node2D" parent="." unique_id=1888723607]
 
-[node name="Back" type="Line2D" parent="Visual"]
+[node name="Back" type="Line2D" parent="Visual" unique_id=1894835540]
 z_index = -1
-points = PackedVector2Array(0.0, -32.0, -2.2, -31.2, -4.3, -28.8, -6.2, -25.0, -7.8, -20.0, -9.0, -13.9, -9.7, -7.1, -10.0, -0.0, -9.7, 7.1, -9.0, 13.9, -7.8, 20.0, -6.2, 25.0, -4.3, 28.8, -2.2, 31.2, -0.0, 32.0)
+points = PackedVector2Array(0, -32, -2.2, -31.2, -4.3, -28.8, -6.2, -25, -7.8, -20, -9, -13.9, -9.7, -7.1, -10, 0, -9.7, 7.1, -9, 13.9, -7.8, 20, -6.2, 25, -4.3, 28.8, -2.2, 31.2, 0, 32)
 width = 5.0
 default_color = Color(0.62, 0.55, 0.66, 1)
 
-[node name="Front" type="Line2D" parent="Visual"]
+[node name="Front" type="Line2D" parent="Visual" unique_id=2040787433]
 z_index = 2
-points = PackedVector2Array(0.0, -32.0, 2.2, -31.2, 4.3, -28.8, 6.2, -25.0, 7.8, -20.0, 9.0, -13.9, 9.7, -7.1, 10.0, 0.0, 9.7, 7.1, 9.0, 13.9, 7.8, 20.0, 6.2, 25.0, 4.3, 28.8, 2.2, 31.2, 0.0, 32.0)
+points = PackedVector2Array(0, -32, 2.2, -31.2, 4.3, -28.8, 6.2, -25, 7.8, -20, 9, -13.9, 9.7, -7.1, 10, 0, 9.7, 7.1, 9, 13.9, 7.8, 20, 6.2, 25, 4.3, 28.8, 2.2, 31.2, 0, 32)
 width = 6.0
 default_color = Color(0.95, 0.88, 1, 1)
 
-[node name="Art" type="Sprite2D" parent="Visual"]
+[node name="Art" type="Sprite2D" parent="Visual" unique_id=333238173]

@@ -437,7 +437,7 @@ func _attack(keys: Array[String], me: Vector2, head: Vector2) -> void:
 ## Picks up a pebble nearby and throws it when the eel is level with us.
 ## Snatches a fish if there's one within a jump, so the eel can't have it.
 func _go_for_fish(keys: Array[String], me: Vector2) -> bool:
-	if eel.health >= eel.max_health or player._arms[2].state != Player.Tentacle.IDLE or player._arms[2].cd > 0.0:
+	if eel.health >= eel.max_health or player._arms[2].state != Arm.State.IDLE or player._arms[2].cd > 0.0:
 		return false
 	for fish: Fish in get_tree().get_nodes_in_group("fish"):
 		var to := fish.global_position - me
@@ -471,7 +471,7 @@ func _throw_pebble(keys: Array[String], me: Vector2) -> bool:
 				_swing = 20
 			return true
 		return false
-	if to.length() < 130.0 or _swing > 0 or arm.state != Player.Tentacle.IDLE:
+	if to.length() < 130.0 or _swing > 0 or arm.state != Arm.State.IDLE:
 		return false
 	if is_instance_valid(player.marker.grab_target) and player.marker.grab_target is Pebble:
 		keys.append("arm_3")

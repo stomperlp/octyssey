@@ -8,18 +8,20 @@ extends StaticBody2D
 ## grow back.
 
 const DROP_LIFETIME := 15.0
+const SWAY := 45.0
 
 @export var icon: Texture2D  ## shown in the hotbar when grabbed; empty = drawn from its shapes
-@export var ink_value := 15.0
-@export var heal_value := 0
-@export var respawn_time := 12.0
+@export var ink_value := 15.0  ## how much ink it gives
+@export var heal_value := 0  ## how many hearts it gives back
+@export var respawn_time := 12.0  ## seconds until there's a new one
 
 var hold_point := Vector2.ZERO
 var _held := false
 var _home := Vector2.ZERO
 var _bob := 0.0
 var _dropped := false
-var _drop_velocity := Vector2.ZERO
+var _held_t := 0.0
+var _drift := Vector2.ZERO  # its speed when nobody holds it
 var _age := 0.0
 
 @onready var _visual: Node2D = $Visual
@@ -28,16 +30,20 @@ var _age := 0.0
 func _ready() -> void:
 	collision_layer = Player.LAYER_SNACKS
 	collision_mask = Player.LAYER_WORLD | Player.LAYER_ONEWAY | Player.LAYER_SLICK if _dropped else 0
+	add_to_group(Water.ADRIFT)
 	_home = position
 	_bob = randf() * TAU
 
 
 func _physics_process(delta: float) -> void:
 	if _held:
-		global_position = global_position.move_toward(hold_point, 700.0 * delta)
+		_held_t += delta
+		global_position += Water.reel(hold_point - global_position, _held_t, delta)
 	else:
 		if _dropped:
 			_update_dropped(delta)
+		elif _drift != Vector2.ZERO or position != _home:
+			_drift_home(delta)
 		_bob += delta * 2.0
 		_visual.position.y = sin(_bob) * 2.0
 
@@ -45,7 +51,7 @@ func _physics_process(delta: float) -> void:
 ## Call before adding it to the level: fly out of a dead enemy at this speed.
 func pop_out(velocity: Vector2) -> void:
 	_dropped = true
-	_drop_velocity = velocity
+	_drift = velocity
 
 
 func _update_dropped(delta: float) -> void:
@@ -54,22 +60,39 @@ func _update_dropped(delta: float) -> void:
 		queue_free()
 		return
 	visible = _age < DROP_LIFETIME - 3.0 or fmod(_age, 0.25) < 0.15  # blinks before it's gone
-	_drop_velocity.x = move_toward(_drop_velocity.x, 0.0, 120.0 * delta)
-	_drop_velocity.y = minf(_drop_velocity.y + 320.0 * delta, 110.0)
-	var hit := move_and_collide(_drop_velocity * delta)
+	# Sinks slowly, swaying from side to side
+	_drift.x = Water.ease_to(_drift.x, 0.0, Water.DRIFT_DRAG, delta) + sin(_bob * 1.4) * SWAY * delta
+	_drift.y = Water.sink(_drift.y, Water.SNACK_SINK, 260.0, delta)
+	var hit := move_and_collide(_drift * delta)
 	if hit != null:
-		_drop_velocity = _drop_velocity.slide(hit.get_normal()) * 0.8
+		_drift = _drift.slide(hit.get_normal()) * 0.8
+
+
+## Let go, or pushed away: back to where it lives.
+func _drift_home(delta: float) -> void:
+	_drift = Water.home_in(_drift, _home - position, delta)
+	position += _drift * delta
+	if _drift.length() < 1.0 and position.distance_to(_home) < 1.0:
+		position = _home
+		_drift = Vector2.ZERO
+
+
+## Something stirred the water, see Water.stir.
+func nudge(push: Vector2) -> void:
+	if visible and not _held:
+		_drift += push
 
 
 func grab() -> void:
 	_held = true
+	_held_t = 0.0
+	_drift = Vector2.ZERO
 	hold_point = global_position
 
 
 func release_hold() -> void:
 	_held = false
-	if not _dropped:
-		position = _home
+	_drift = (hold_point - global_position).limit_length(40.0)
 
 
 func is_held() -> bool:
@@ -86,6 +109,7 @@ func get_eaten() -> int:
 		queue_free()
 		return heal_value
 	_held = false
+	_drift = Vector2.ZERO
 	position = _home
 	visible = false
 	collision_layer = 0  # immediately undetectable, so it can't be eaten twice in one frame

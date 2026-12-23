@@ -1,12 +1,11 @@
-class_name BagMenu
-extends CanvasLayer
+class_name BagPage
+extends MenuPage
 ## The bag: everything you own that isn't a tool (see Belongings), each in its own slot,
-## with a few words about the one that's highlighted. Pauses the game. Lives under Game.
+## with a few words about the one that's highlighted. A page of the GameMenu.
 
 const COLUMNS := 6
 const SLOT := 112.0
 const LEAST_SLOTS := 18  # empty ones are shown too
-const DIM := Color(0.62, 0.7, 0.78)
 const BACK := Color(0.08, 0.13, 0.19)
 const EDGE := Color(0.24, 0.33, 0.42)
 const EDGE_FOCUSED := Color(0.96, 0.66, 0.85)
@@ -15,19 +14,11 @@ var slots: Array[Button] = []
 var _grid := GridContainer.new()
 var _title := Label.new()
 var _text := Label.new()
-var _hint := Label.new()
 
 
 func _ready() -> void:
-	layer = 50
-	process_mode = Node.PROCESS_MODE_ALWAYS
-	visible = false
-	var back := ColorRect.new()
-	back.color = Color(0.02, 0.05, 0.09, 0.96)
-	back.position = -GuiScale.SCREEN
-	back.size = GuiScale.SCREEN * 3.0
-	add_child(back)
-	_add_label(Label.new(), Vector2(60, 24), 28).text = "Bag"
+	size = GuiScale.SCREEN
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_grid.columns = COLUMNS
 	_grid.position = Vector2(640.0 - (COLUMNS * SLOT + (COLUMNS - 1) * 12.0) * 0.5, 110)
 	_grid.add_theme_constant_override("h_separation", 12)
@@ -37,9 +28,6 @@ func _ready() -> void:
 	_add_label(_text, Vector2(280, 538), 18)
 	_text.size = Vector2(720, 90)
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_add_label(_hint, Vector2(60, 674), 15).modulate = DIM
-	GuiScale.add(self, GuiScale.SCREEN * 0.5)
-	Game.leaving.connect(close)
 
 
 func _add_label(label: Label, at: Vector2, font_size: int) -> Label:
@@ -49,34 +37,12 @@ func _add_label(label: Label, at: Vector2, font_size: int) -> Label:
 	return label
 
 
-func open() -> void:
-	if visible or get_tree().paused or not Game.is_playing() or Game.is_travelling():
-		return
-	visible = true
-	get_tree().paused = true
+func opened() -> void:
 	_fill()
-	_hint.text = "%s: close      %s: tools" % [Settings.keys_text("bag"), Settings.keys_text("menu")]
 
 
-func close() -> void:
-	if visible:
-		visible = false
-		get_tree().paused = false
-
-
-func _process(_delta: float) -> void:
-	if Input.is_action_just_pressed("bag"):
-		if visible:
-			close()
-		else:
-			open()
-	elif not visible:
-		return
-	elif Input.is_action_just_pressed("ui_cancel"):
-		close()
-	elif Input.is_action_just_pressed("menu"):
-		close()
-		(Game.get_node("ToolMenu") as ToolMenu).open.call_deferred()
+func hint() -> String:
+	return "Everything you own that isn't a tool."
 
 
 func _fill() -> void:

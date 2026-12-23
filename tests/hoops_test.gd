@@ -17,6 +17,7 @@ func _ready() -> void:
 	await _challenge()
 	await _points()
 	await _secret()
+	await _quitting()
 	finish()
 
 
@@ -77,16 +78,20 @@ func _always_possible() -> void:
 	var room := _level()
 	var maker := room.maker
 	check("pebbles fly the way it thinks they do (%.1f px off)" % await _path_error(maker), await _path_error(maker) < 6.0)
+	check("...and just as fast (%.1f px off after a second)" % await _path_lag(maker), await _path_lag(maker) < 6.0)
 	var sinking := _pebble(Vector2(640, 200))
 	await frames(70)
 	check("in the water they sink slowly (%.0f px/s)" % sinking.linear_velocity.y, sinking.linear_velocity.y > 60.0 and sinking.linear_velocity.y < 160.0)
 	sinking.queue_free()
 	var bad: Array[String] = []
+	var flights: Array[PackedVector2Array] = []
+	for from in maker.stands:
+		for aim in HoopMaker.AIMS:
+			flights.append(maker.path(from, aim))
 	for hoop: Hoop in room._challenge:
 		var best := 0.0
-		for from in maker.stands:
-			for aim in HoopMaker.AIMS:
-				best = maxf(best, HoopMaker.share_of_hits(hoop, maker.path(from, aim)))
+		for flight in flights:
+			best = maxf(best, HoopMaker.share_of_hits(hoop, flight))
 		if best < 0.15:
 			bad.append("%s (%.2f)" % [hoop.name, best])
 	check("the challenge can be done without jumping %s" % [bad], bad.is_empty())
@@ -119,10 +124,23 @@ func _path_error(maker: HoopMaker) -> float:
 	return off
 
 
+## How far it is from where it should be by then.
+func _path_lag(maker: HoopMaker) -> float:
+	var flight := maker.path(Vector2(300, 300), Vector2(1, -1))
+	var pebble := _pebble(flight[0])
+	pebble._sway_t = 0.0
+	pebble.throw(Vector2(1, -1).normalized() * 720.0 * Pebble.THROW_BOOST + Vector2(0, -60))
+	var after := mini(60, flight.size() - 1)
+	await frames(after)
+	var off := flight[after].distance_to(pebble.position)
+	pebble.queue_free()
+	return off
+
+
 # ---------------------------------------------------------------- the game
 
 func _challenge() -> void:
-	Game.pearls = 0
+	Game.pearls = 15
 	await _go(REEF)
 	for what in Unlocks.all():
 		Game.set_unlocked(what, what in [Abilities.TENTACLE, Abilities.WALL_CLING, Tools.SLASH])
@@ -135,8 +153,9 @@ func _challenge() -> void:
 	check("without a score yet", _board() == "Pia 86, Shelby 40, Old Tusk 27, Bo 8, You –")
 
 	await _talk(1)
-	check("saying no is fine", _level().mode == HoopRoom.Mode.NONE)
+	check("saying no is fine, and free", _level().mode == HoopRoom.Mode.NONE and Game.pearls == 15)
 	await _talk(0)
+	check("a try costs 10 pearls", Game.pearls == 5)
 	check("saying yes starts the challenge", _level().mode == HoopRoom.Mode.CHALLENGE and _level()._counter.visible)
 	await frames(50)
 	var first := _level().hoop
@@ -159,7 +178,7 @@ func _challenge() -> void:
 	check("a miss ends the row and costs time (%.1f s)" % lost, _level().row == 0 and _level().chances == 3 and _level().hits == 1 and lost > HoopRoom.MISS_COSTS)
 	for i in 3:
 		await _hit()
-	check("three in a row pays (%d)" % Game.pearls, _level().row == 3 and Game.pearls == _level().pay_for_row)
+	check("three in a row, and no pearls for it", _level().row == 3 and Game.pearls == 5)
 	await _let_close()
 	await frames(60)
 	check("one that closes costs a chance, and comes again", _level().chances == 2 and _level().hits == 4 and _level().hoop == _level()._challenge[4])
@@ -173,28 +192,28 @@ func _challenge() -> void:
 	var before := Game.pearls
 	for i in _level().chances:
 		await _let_close()
-	check("losing still pays for trying", _level().mode == HoopRoom.Mode.NONE and Game.pearls == before + _level().pay_for_trying and _awake() == 0)
+	check("losing pays nothing", _level().mode == HoopRoom.Mode.NONE and Game.pearls == before and _awake() == 0)
 	check("...and everything works again", _level().npc.on and _level().get_node("SaveHoops").on and not (_level().get_node("GateToReef") as Gate).shut)
 
-	_level().start(HoopRoom.Mode.CHALLENGE)
+	await _talk(0)
+	check("with 5 pearls you can't try again", _level().mode == HoopRoom.Mode.NONE and Game.pearls == 5 and _dialog() != null and "10 pearls" in _dialog()._text.text)
+	for i in 10:
+		if _dialog() != null:
+			await _menu_tap("jump")
+	Game.earn_pearls(5)
 	before = Game.pearls
-	for i in 3:
-		await _let_close()
-	check("three closed: over, and no pay without a throw", _level().mode == HoopRoom.Mode.NONE and Game.pearls == before)
-
-	_level().start(HoopRoom.Mode.CHALLENGE)
-	_level()._threw = true
+	await _talk(0)
+	check("with exactly 10 you can", _level().mode == HoopRoom.Mode.CHALLENGE and Game.pearls == 0)
 	for i in 20:
 		await _hit()
-	var rows := _level().pay_for_row * (1 + 2 + 3 + 4 + 5 + 5)
-	check("all twenty: the prize (%d pearls)" % (Game.pearls - before), _level().mode == HoopRoom.Mode.NONE and Game.recall(&"hoops_won", false)
-		and Game.pearls - before == rows + _level().pay_for_trying + _level().first_prize)
+	check("all twenty: the prize (%d pearls)" % Game.pearls, _level().mode == HoopRoom.Mode.NONE and Game.recall(&"hoops_won", false)
+		and Game.pearls == HoopRoom.PRIZE and HoopRoom.PRIZE == 33)
 	check("...and the pearls show", _level().hud._pearls.visible and _level().hud._pearls.text == str(Game.pearls))
 
 
 func _points() -> void:
 	await _talk(0)
-	check("after winning you can play for points", _level().mode == HoopRoom.Mode.POINTS)
+	check("after winning you play for points, for free", _level().mode == HoopRoom.Mode.POINTS and Game.pearls == 33)
 	check("...with Shelby to beat", "Shelby: 40" in _level()._counter.text)
 	var places := {}
 	for i in 17:
@@ -211,6 +230,7 @@ func _points() -> void:
 	await _hit()
 	_level()._finish(false)
 	check("a worse one doesn't change it", Game.recall(&"hoop_record", 0) == 17)
+	check("points and records pay nothing", Game.pearls == 33)
 
 	# --- saved like everything else
 	Game._real_game = true
@@ -237,16 +257,16 @@ func _secret() -> void:
 	var pearls := Game.pearls
 	check("as many as Shelby isn't enough", "Shelby" in _level()._counter.text)
 	await _hit()
-	check("one more pays, and Pia's next (+%d)" % (Game.pearls - pearls), Game.pearls - pearls == _level().first_prize and "Pia: 86" in _level()._counter.text)
+	check("one more, and Pia's next, for no pay", Game.pearls == pearls and "Pia: 86" in _level()._counter.text)
 	_level()._finish(false)
-	await _talk(2)
+	await _talk(1)
 	check("beating Shelby isn't about Pia yet", not Game.recall(&"heard_about_pia", false))
 
 	_level().start(HoopRoom.Mode.POINTS)
 	await _skip_to(86)
 	pearls = Game.pearls
 	await _hit()
-	check("beating Pia pays too, and there's nobody left", Game.pearls - pearls == _level().first_prize and not "Pia" in _level()._counter.text)
+	check("beat Pia, and there's nobody left", Game.pearls == pearls and not "Pia" in _level()._counter.text)
 	await _skip_to(99)
 	check("99 isn't a hundred", not _level().secret_door.open and not Achievements.has(Achievements.HUNDRED_HOOPS))
 	Game._real_game = true
@@ -267,7 +287,7 @@ func _secret() -> void:
 		if _dialog() != null and _dialog()._answers.visible:
 			break
 		await _menu_tap("jump")
-	check("...and then you can play again", _dialog() != null and _dialog()._answers.get_child_count() == 3)
+	check("...and then you can play again", _dialog() != null and _dialog()._answers.get_child_count() == 2)
 	await _menu_tap("move_up")
 	await _menu_tap("jump")
 	await frames(10)
@@ -286,6 +306,26 @@ func _secret() -> void:
 	check("you can walk in and take what's there (+%d)" % (Game.pearls - before), Game.pearls - before == _level().secret_prize)
 	await _go(ROOM)
 	check("...once", not _level().has_node("Treasure"))
+
+
+## Quit in the middle of a game, and it never happened.
+func _quitting() -> void:
+	Game.new_game()
+	await frames(60)
+	Game.travel(ROOM, "GateToReef", _player())
+	await frames(60)
+	Game.save_at(_level().get_node("SaveHoops"))
+	_level().start(HoopRoom.Mode.POINTS)
+	await frames(90)
+	_level()._on_scored(null)
+	check("a game is on", _level().hits == 1 and not (_level().get_node("SaveHoops") as SavePoint).on)
+	Game.to_title()
+	await frames(60)
+	Game.continue_game()
+	await frames(60)
+	check("quit and go on: no game is on, nothing's locked, no record", _level().mode == HoopRoom.Mode.NONE and _level().npc.on and (_level().get_node("SaveHoops") as SavePoint).on
+		and not (_level().get_node("GateToReef") as Gate).shut and Game.recall(&"hoop_record", 0) == 0 and _player().hole() != null)
+
 
 
 # ---------------------------------------------------------------- helpers

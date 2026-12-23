@@ -1,3 +1,4 @@
+@tool
 class_name Hoop
 extends Area2D
 ## A ring to throw pebbles and rocks through. It lights up when one goes through, from
@@ -20,7 +21,11 @@ const FADE_TIME := 0.25
 const CLOCK_COLOR := Color(0.6, 0.85, 1.0, 0.55)
 const CLOCK_LATE := Color(1.0, 0.45, 0.4, 0.9)
 
-@export var size := 1.0
+@export var size := 1.0:
+	set(value):
+		size = value
+		if Engine.is_editor_hint() and is_node_ready():
+			_visual.scale = Vector2.ONE * size
 @export var time_limit := 0.0  ## it closes this many seconds after waking up; 0: never
 @export var awake := true  ## asleep it isn't there, until wake()
 
@@ -50,6 +55,11 @@ var _fade: Tween
 
 
 func _ready() -> void:
+	if Engine.is_editor_hint():
+		size = size  # (so you see how big it is)
+		set_process(false)
+		set_physics_process(false)
+		return
 	add_to_group("hoops")
 	collision_layer = 0
 	collision_mask = Player.LAYER_PROPS
@@ -105,8 +115,7 @@ func _physics_process(delta: float) -> void:
 	if not awake:
 		return
 	_move_t += delta
-	var phase := PI * _move_t / move_time
-	position = _home + move_by * (0.5 - 0.5 * cos(phase)) + Vector2(cos(phase) - 1.0, sin(phase)) * circle
+	position = _home + drift(_move_t)
 	rotation = _start_rotation + deg_to_rad(turn_speed) * _move_t
 	if lit and lit_time > 0.0:
 		_lit_t -= delta
@@ -122,6 +131,18 @@ func _physics_process(delta: float) -> void:
 		if time_left <= 0.0:
 			sleep()
 			timed_out.emit()
+
+
+## How far it is from where it's placed, this many seconds after it woke up.
+func drift(seconds: float) -> Vector2:
+	var phase := PI * seconds / move_time
+	return move_by * (0.5 - 0.5 * cos(phase)) + Vector2(cos(phase) - 1.0, sin(phase)) * circle
+
+
+## From one point to another, both as seen from a hoop: is that through the ring, inside
+## the rim?
+static func goes_through(before: Vector2, now: Vector2) -> bool:
+	return (before.x < 0.0) != (now.x < 0.0) and absf(before.lerp(now, before.x / (before.x - now.x)).y) < OPENING
 
 
 func _process(delta: float) -> void:
@@ -140,14 +161,12 @@ func _draw() -> void:
 		draw_arc(Vector2.ZERO, OPENING + 16.0, -PI * 0.5, -PI * 0.5 + TAU * share, 40, CLOCK_COLOR.lerp(CLOCK_LATE, 1.0 if share < 0.3 else _scare), 3.0 + 4.0 * _scare)
 
 
-## Did it cross the ring since last time, inside the rim?
+## Did it go through since last time?
 func _watch(rock: Pebble) -> void:
 	var now := to_local(rock.global_position)
 	var before: Vector2 = _seen.get(rock, now)
 	_seen[rock] = now
-	if not awake or rock.is_held() or (before.x < 0.0) == (now.x < 0.0):
-		return
-	if absf(before.lerp(now, before.x / (before.x - now.x)).y) < OPENING:
+	if awake and not rock.is_held() and goes_through(before, now):
 		_light_up(rock)
 
 
@@ -164,3 +183,14 @@ func _light_up(rock: Pebble) -> void:
 ## The way is open: no going out any more.
 func stay_lit() -> void:
 	lit_time = 0.0
+
+
+# ---------------------------------------------------------------- in the editor
+
+## The yellow triangle in the Scene panel. (One that's asleep belongs to a game, like in HoopRoom.)
+func _get_configuration_warnings() -> PackedStringArray:
+	if opens == &"":
+		return ["Nothing happens when it lights up: set `opens` to the id of a Barrier."] if awake else []
+	if owner == null or owner.find_children("*", "Barrier").any(func(b: Node) -> bool: return b.get("id") == opens):
+		return []
+	return ["There's no Barrier with the id \"%s\" in this room." % opens]

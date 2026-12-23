@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://do7df5dnxnpoj"]
 
-[ext_resource type="Script" path="res://enemies/crawler.gd" id="1_crawler"]
+[ext_resource type="Script" uid="uid://c44xclgt0qajt" path="res://enemies/crawler.gd" id="1_crawler"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
 size = Vector2(36, 30)
@@ -8,11 +8,12 @@ size = Vector2(36, 30)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_contact"]
 size = Vector2(32, 26)
 
-[node name="Brute" type="CharacterBody2D"]
+[node name="Brute" type="CharacterBody2D" unique_id=1207288063]
 script = ExtResource("1_crawler")
 weight = 2
 speed = 50.0
 max_health = 24
+pearls = Vector2i(1, 2)
 heal_value = 2
 ink_value = 60.0
 hold_follow = 4.0
@@ -21,16 +22,18 @@ holder_speed_mult = 0.55
 struggle_time = 0.8
 break_free_damage = 1
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1893920749]
 shape = SubResource("RectangleShape2D_body")
+debug_color = Color(0, 0.6, 0.7, 0.12)
 
-[node name="Visual" type="Polygon2D" parent="."]
+[node name="Visual" type="Polygon2D" parent="." unique_id=700040564]
 color = Color(0.75, 0.45, 0.3, 1)
 polygon = PackedVector2Array(-18, 15, -18, -4, -12, -15, 12, -15, 18, -4, 18, 15)
 
-[node name="ContactDamage" type="Area2D" parent="."]
+[node name="ContactDamage" type="Area2D" parent="." unique_id=419662986]
 collision_layer = 0
 collision_mask = 2
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="ContactDamage"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ContactDamage" unique_id=746126650]
 shape = SubResource("RectangleShape2D_contact")
+debug_color = Color(1, 0.2, 0.25, 0.15)

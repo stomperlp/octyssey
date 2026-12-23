@@ -14,19 +14,21 @@ Open the folder in Godot and press play, or run `godot --path .`
 | Dash | Shift | X |
 | The four arms | H J K L | LT LB RB RT |
 | Heal (hold) | F, C | B |
+| Menu: map | M | press the left stick |
+| Menu: bag, everything else you own | I | Y |
 | Menu: tools and abilities | Tab | Start |
-| Bag: everything else you own | I | Y |
+| From one tab of the menu to the next | Q, E | right stick |
 | Pause, settings | Escape | Back |
 
-The tool menu lists what you can do right now. All keys can be changed in the settings.
+The three are tabs of one menu; the key of a tab also closes it. The tools tab lists what you can do
+right now, the map draws itself as you explore. All keys can be changed in the settings.
 The table has the keys of an English keyboard; the game shows the ones on yours.
 
 Things the game doesn't tell you yet:
 
 - **Arms.** Each arm uses the tool in its slot. An empty slot is a bare tentacle:
   press to send it out, press again to pull it back or to throw what it holds.
-- **Picking things up.** Scrap metal, pearls, abilities, tools and plankton all need a bare
-  tentacle. Walking over them does nothing.
+- **Picking things up.** Everything you find, and plankton, needs a bare tentacle. Walking over them does nothing.
 - **Catching.** Healthy creatures struggle, so weaken them first. A pink bar means
   you can eat it. Bigger ones need more arms: the dots above them show how many.
 - **Planting.** Point an arm into the surface you're on and it holds on there. Each
@@ -52,22 +54,26 @@ Backspace brings beaten bosses back, Delete starts a new game.
 A new game starts with two bare arms and nothing else (`[abilities]` and `[tools]` in
 `settings.cfg`). A single room run from the editor gives you everything.
 
-F6 shows the actual hitboxes: red hurts you, white is your slash, pink your tentacle, orange can be hit, green is you. While the panel is open, F5 reloads `settings.cfg` and R restarts the
-level. None of this
-exists in exported release builds.
+F6 shows the actual hitboxes: red hurts you, white is yours (slash, thrown rock), pink your tentacle,
+orange can be hit, green is you. F7 makes you invulnerable: your hearts turn gold and nothing
+costs you any. While the panel is open, F5 reloads `settings.cfg` and R restarts the
+level. None of this exists in exported release builds.
 
 All of that is in the settings too, on the tab "Debug".
 
-`tests/run.sh` runs every test, in about ten seconds.
+`tests/run.sh` runs every test, in about half a minute. The editor can stay open.
 `tests/crash.sh` kills the game at all sorts of moments and checks the save (a minute).
 `tests/eel_sim.tscn`, `tests/radula_sim.tscn` and `tests/combat_sim.tscn` let bots fight, for tuning.
+`tests/fuzz_sim.tscn` presses random keys in a fight and complains when something gets stuck, leaves the room or hits without a hitbox.
 
 ## Saving
 
 Press up at a hole with a pearl in it: you slip in, which heals you and
 saves, and come out again when you press a direction. Continue on
-the title screen brings you back there. Nothing else saves, so what you did since is lost
-when you quit. Dying brings you back there too (you wake up inside), but you keep what you've found since.
+the title screen brings you back there. The game also saves right before Radula's test (the hole next to
+her becomes yours), when you lose it, and whenever something is decided with her or the eel. Those saves hold
+everything you have, but you still come back to your last hole. What you did since the last save is lost
+when you quit. Dying brings you back to the hole too (you wake up inside), but you keep what you've found since.
 
 There are eight saves, one for each arm: `user://save_1.cfg` to `save_8.cfg`, each with
 the one before it as `.old`. (A `save.cfg` from before that becomes the first.) They have a
@@ -78,7 +84,7 @@ They're in `~/.local/share/octyssey` on Linux (`%APPDATA%\octyssey` on Windows).
 be called "Octopus Metroidvania": saves from then are copied over the first time it starts.
 
 Continue takes the one you played last. A new game goes into an empty arm, and nothing is
-written until you rest. A single room run from the editor, and tests, never touch them.
+written until you rest or meet Radula's test. A single room run from the editor, and tests, never touch them.
 
 ## Settings
 
@@ -91,25 +97,48 @@ Escape, then Settings; or from the title screen. What you change goes into
 | Folder | |
 |---|---|
 | `autoload/` | `Settings` (settings.cfg), `Game` (what you own, travelling, restarting, saving), `Debug` |
-| `player/` | The octopus, its arms, and the lists of `Abilities`, `Tools`, `Materials` and `Recipes` |
-| `enemies/` | `Crawler` is the base of them all, `Attacker` of those with real attacks. The eel stands alone |
+| `player/` | The octopus: `player.gd` moves it, its parts are `tentacles`, `grips`, `carrying`, `slash`, `shield`, `squeezing`, `player_visual` and `player_camera`. Also its arms, the lists of what you can own (`Abilities`, `Tools`, `Materials`, `Trinkets`, `Keepsakes`), `Recipes`, and where each room is on the map (`WorldMap`) |
+| `enemies/` | `Crawler` is the base of them all, `Attacker` of those with real attacks. The eel and Radula stand alone |
 | `levels/` | The rooms: `mothers_cave` (start), `cave_exit`, `cave_mouth`, `reef`, `combat_room`, `eel_den`, `eel_cave`, `hoop_room` |
-| `world/` | What you put in a room: terrain, gates, save points, holes, pickups, rocks, hoops, fish, characters |
-| `ui/` | Title screen, settings, pause and tool menus, HUD, dialogs, the forge at the bench, boss bar, hitbox overlay |
-| `design/` | Notes and plans. Start with `Metroidvania plan.md` |
+| `world/` | What you put in a room: terrain, gates, save points, holes, pickups, rocks, hoops, fish, corals, characters |
+| `ui/` | Title screen, settings, pause menu, the menu with its three pages (`game_menu.gd`; map, bag, tools), HUD, dialogs, the forge at the bench, boss bar, hitbox overlay |
+| `addons/room_hints/` | The *Rooms* menu and the hints in the editor's 2D view. The game doesn't use it |
+| `design/` | Notes and plans, for Obsidian. Start with `Start here.md` |
+| `tests/` | The tests and the bots, and `test_room.tscn`: a room with a spot for every way of moving and every weight of enemy |
+
+## Building rooms in the editor
+
+At the top of the 2D view there are three things of our own (`addons/room_hints`):
+
+- **Rooms** opens a room and shows it from where you start. Look at all of it by zooming out with the wheel.
+- **Hints** writes into the view what you'd only find out by playing: where gates and tunnels lead, what's
+  inside things, where a fight starts and who's in it, which way a hoop moves and whose turn it is.
+- **Dark** shows a dark room the way it looks in the game.
+
+To paint, click `Terrain` in the Scene panel and use the TileMap panel at the bottom. `Terrain` and `Backdrop`
+are locked, so you can't move them by accident. Everything else can be dragged around; a new thing is dragged
+in from the FileSystem panel. F6 plays just this room. A yellow triangle in the Scene panel (and a yellow
+text in the view) means something is missing: a gate that leads nowhere, a tunnel with one end, an empty pickup.
+
+What you've taken, broken and read, and where you saved, is remembered by the **name** of the node: renaming one makes
+it new again in everybody's saves, and two in the same room mustn't have the same name.
 
 ## Adding things
 
+- **A room:** duplicate a scene in `levels/`, give it a new `title`, repaint it. Connect it with a gate on both
+  sides, and give it a place on the map in `WorldMap.ROOMS` (`player/world_map.gd`) where it overlaps no
+  other room. `tests/run.sh map things` says if something's missing.
 - **Something to craft:** add it to `player/recipes.gd`; the bench offers the first thing you don't have yet.
 - **An ability:** add it to `player/abilities.gd` and `settings.cfg`, and check
   `Game.has(Abilities.YOURS)` in the player. The menu, the debug panel and pickups
   then know about it.
-- **A tool:** the same in `player/tools.gd`, plus an icon in `ui/textures/`.
+- **A tool:** the same in `player/tools.gd`, plus an icon in `ui/textures/`. What it does gets its
+  own script next to `slash.gd` and `shield.gd`, called from `player.gd`.
 - **Another thing to pick up:** extend `Item` (`world/item.gd`) and fill in `_take`.
+- **Something a boss leaves behind:** any item in the room. Set `kept = true` on it in the room's `_ready`,
+  and call `give_up(from)` with the boss's position when it's beaten.
 - **A way to gain it:** put `world/pickup.tscn` in a level and set `gives`. In a boss
-  room, call that pickup `Reward`. Anything else can call `Game.unlock(...)`.
-- **Someone to talk to:** put `world/talk_spot.tscn` in a level, connect to `talked` and
-  call `Dialog.say(...)`. `levels/eel_cave.gd` shows how, choices included.
+  room (`boss_arena.gd`), call that pickup `Reward`. Anything else can call `Game.unlock(...)`.
 - **A dark room:** set `darkness` on the level, and light it with `world/glow.tscn`.
   `wordless` hides what holes and pickups are called. With `starts_in`, a new game begins
   inside that hole.
@@ -129,8 +158,8 @@ Escape, then Settings; or from the title screen. What you change goes into
   `world/pearls.tscn` is a heap of pearls to find.
 - **A lore note:** `world/lore_note.tscn`, on the floor; set `title` and `lines`. The game remembers that it
   was read.
-- **A trinket:** add it to `player/trinkets.gd`, and put `world/trinket.tscn` somewhere with its name in
-  `gives`. They have no effect yet; the legs in the menu show the ones you have.
+- **A trinket:** add it to `player/trinkets.gd` (name, text and `picture`), and put `world/trinket.tscn` somewhere with its name in
+  `gives`. They have no effect yet; the legs on the tools tab show the ones you have.
 - **A keepsake:** the same with `player/keepsakes.gd` and `world/keepsake.tscn`. It shows up in the bag, and so
   does everything else in `player/belongings.gd`.
 - **What Radula says, and what comes of it:** `levels/cave_mouth.gd`. Her attacks are in `enemies/radula.gd`, the
@@ -145,13 +174,13 @@ Escape, then Settings; or from the title screen. What you change goes into
   under `Challenge`, in that order; drag them around as you like. What it pays is on the
   room in the Inspector, and what Shelby says is at the top of `levels/hoop_room.gd`. The
   endless ones come from `world/hoop_maker.gd`.
-- **Someone to talk to:** `world/npc.tscn`. Connect to `talked`, then use `Dialog.say`, or
-  `bark` for something short. `Game.remember` and `Game.recall` keep what they need to
-  know next time.
+- **Someone to talk to:** `world/npc.tscn` (or `world/talk_spot.tscn`, only a spot). Connect to `talked`, then use
+  `Dialog.say`, or `bark` for something short. `levels/eel_cave.gd` shows how, choices included. `Game.remember`
+  and `Game.recall` keep what they need to know next time.
 - **An achievement:** add it to `autoload/achievements.gd`, then `Game.achieve(...)`. They
   stay when you start a new game.
-- **Pearls** (the money): `PearlShower.pay(player, from, 5)`, or `Game.earn_pearls(-5)` to
-  take some.
+- **Pearls** (the money): `PearlShower.pay(player, from, 5)` gives some, `Game.spend_pearls(5)` takes
+  them if you have enough. What an enemy leaves is its `pearls`, from and to.
 - **A setting:** a default in `settings.cfg` and a line in `ui/settings_menu.gd`.
 - **Sound:** play music on the bus "Music", the rest on "Effects", so the volumes work.
 - **A tunnel:** two or more `world/hole.tscn` with the same `tunnel` name.

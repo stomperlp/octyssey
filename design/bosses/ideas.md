@@ -3,4 +3,4 @@
 - Eels
 
 ---
-Built: [[Kresnek the Devourer|the eel]]. Also planned: [[Radula]], the first one, and the captain of the [[Ship]].
+Built: [[Kresnek the Devourer|the eel]], and [[Radula]], the first one. Also planned: the captain of the [[Ship]].

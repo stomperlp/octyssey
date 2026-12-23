@@ -22,17 +22,15 @@ func bind(boss: Node2D, title: String) -> void:
 	_root.modulate.a = 0.0
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_root)
-	var name_label := _name
-	name_label.text = title
-	name_label.position = Vector2(0, -28)
-	name_label.size = Vector2(WIDTH, 24)
-	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	name_label.add_theme_font_size_override("font_size", 18)
-	name_label.add_theme_constant_override("outline_size", 5)
-	name_label.add_theme_color_override("font_outline_color", Color.BLACK)
-	_root.add_child(name_label)
-	var back := ColorRect.new()
-	_add_bar(back, Color(0.03, 0.02, 0.05, 0.85), Vector2(-3, -3), Vector2(WIDTH + 6.0, 16.0))
+	_name.text = title
+	_name.position = Vector2(0, -28)
+	_name.size = Vector2(WIDTH, 24)
+	_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_name.add_theme_font_size_override("font_size", 18)
+	_name.add_theme_constant_override("outline_size", 5)
+	_name.add_theme_color_override("font_outline_color", Color.BLACK)
+	_root.add_child(_name)
+	_add_bar(ColorRect.new(), Color(0.03, 0.02, 0.05, 0.85), Vector2(-3, -3), Vector2(WIDTH + 6.0, 16.0))
 	_add_bar(_lag, LAG_COLOR, Vector2.ZERO, Vector2(WIDTH, 10))
 	_add_bar(_fill, COLOR, Vector2.ZERO, Vector2(WIDTH, 10))
 	_add_bar(ColorRect.new(), Color(0.03, 0.02, 0.05), Vector2(WIDTH * float(boss.get("enrage_at")) - 1.0, 0), Vector2(2, 10))

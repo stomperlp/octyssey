@@ -20,15 +20,15 @@ const ROCK := Color(0.2, 0.219608, 0.278431)  # like the terrain
 const ROCK_LINE := Color(0.33, 0.36, 0.44)
 const FADE_TIME := 0.6
 
-@export var kind := Kind.WEAK:
+@export var kind := Kind.WEAK:  ## what it takes to break it, see above
 	set(value):
 		kind = value
 		_redraw()
-@export var size := Vector2(32, 96):
+@export var size := Vector2(32, 96):  ## a tile is 32
 	set(value):
 		size = value
 		_redraw()
-@export var secret := false:
+@export var secret := false:  ## looks like rock with fine cracks
 	set(value):
 		secret = value
 		_redraw()
@@ -52,11 +52,12 @@ func _ready() -> void:
 		return
 	collision_layer = Player.LAYER_WORLD | Player.LAYER_BREAKABLE
 	collision_mask = 0
+	add_to_group("shuts")
 	var box := RectangleShape2D.new()
 	box.size = size
 	_shape.shape = box
 	_shape.position = Vector2(0, -size.y * 0.5)
-	if Game.recall(_fact(), false):
+	if Once.done("broken", self):
 		broken = true
 		if cover != null:
 			cover.visible = false
@@ -75,10 +76,10 @@ func strike(force: Kind) -> bool:
 		_crack()
 		return false
 	broken = true
-	Game.remember(_fact(), true)
+	Once.remember("broken", self)
 	_shape.set_deferred("disabled", true)
 	Puff.pop(get_parent(), _middle(), LINE[kind], 40, size * 0.5)
-	Puff.pop(get_parent(), _middle(), FILL[kind], 30, size * 0.5)
+	Puff.rubble(get_parent(), _middle(), LINE[kind], 30, size * 0.5)
 	if cover != null:
 		cover.create_tween().tween_property(cover, "modulate:a", 0.0, FADE_TIME)
 	queue_free()
@@ -88,7 +89,7 @@ func strike(force: Kind) -> bool:
 ## That did something: bits come off and the cracks spread.
 func _crack() -> void:
 	Puff.pop(get_parent(), _middle(), LINE[kind], 16, size * 0.45)
-	Puff.pop(get_parent(), _middle(), FILL[kind], 10, size * 0.45)
+	Puff.rubble(get_parent(), _middle(), LINE[kind], 8, size * 0.45)
 	_rattle(4.0)
 	_redraw()
 
@@ -116,10 +117,6 @@ func _rattle(far: float) -> void:
 
 func _middle() -> Vector2:
 	return global_position + Vector2(0, -size.y * 0.5)
-
-
-func _fact() -> StringName:
-	return StringName("broken %s %s" % [owner.scene_file_path.get_file() if owner != null else "", name])
 
 
 func _redraw() -> void:

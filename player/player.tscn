@@ -1,75 +1,100 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://cfymdetfdaj0n"]
 
-[ext_resource type="Script" path="res://player/player.gd" id="1_player"]
-[ext_resource type="Script" path="res://player/target_marker.gd" id="2_marker"]
+[ext_resource type="Script" uid="uid://j7cbjdbal5fh" path="res://player/player.gd" id="1_player"]
+[ext_resource type="Script" uid="uid://caa8xof43hh0b" path="res://player/target_marker.gd" id="2_marker"]
+[ext_resource type="Script" uid="uid://bt3o4dj05wd23" path="res://player/player_visual.gd" id="3_visual"]
+[ext_resource type="Script" uid="uid://chhnexyayr56x" path="res://player/slash.gd" id="4_slash"]
+[ext_resource type="Script" uid="uid://cn1prq5pilieq" path="res://player/shield.gd" id="5_shield"]
+[ext_resource type="Script" uid="uid://bkl064ptwup21" path="res://player/player_camera.gd" id="6_camera"]
+[ext_resource type="Script" uid="uid://un3g7jbq2mro" path="res://player/tentacles.gd" id="7_tentacles"]
+[ext_resource type="Script" uid="uid://cftu2cjk6sl17" path="res://player/grips.gd" id="8_grips"]
+[ext_resource type="Script" uid="uid://tah7p0d8hxly" path="res://player/carrying.gd" id="9_carrying"]
+[ext_resource type="Script" uid="uid://dkj812lp752tj" path="res://player/squeezing.gd" id="10_squeezing"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
 size = Vector2(22, 40)
 
-[node name="Player" type="CharacterBody2D"]
+[node name="Player" type="CharacterBody2D" unique_id=900877557]
 script = ExtResource("1_player")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=2143136239]
 shape = SubResource("RectangleShape2D_body")
+debug_color = Color(0, 0.6, 0.7, 0.12)
 
-[node name="Tentacle" type="Line2D" parent="."]
+[node name="Tentacle" type="Line2D" parent="." unique_id=754009766]
 width = 7.0
 default_color = Color(0.78, 0.25, 0.55, 1)
 begin_cap_mode = 2
 end_cap_mode = 2
 
-[node name="Visual" type="Node2D" parent="."]
+[node name="Visual" type="Node2D" parent="." unique_id=1279830015]
 position = Vector2(0, 20)
+script = ExtResource("3_visual")
 
-[node name="Body" type="Polygon2D" parent="Visual"]
+[node name="Body" type="Polygon2D" parent="Visual" unique_id=2135882692]
 color = Color(0.93, 0.36, 0.66, 1)
 polygon = PackedVector2Array(-7, -40, 7, -40, 11, -35, 11, -8, 9, 0, 6, -5, 3, 0, 0, -5, -3, 0, -6, -5, -9, 0, -11, -8, -11, -35)
 
-[node name="Eye" type="Polygon2D" parent="Visual"]
+[node name="Eye" type="Polygon2D" parent="Visual" unique_id=1592646986]
 position = Vector2(5, -30)
 color = Color(0.1, 0.04, 0.1, 1)
 polygon = PackedVector2Array(-2, -3, 2, -3, 2, 3, -2, 3)
 
-[node name="Slash" type="Polygon2D" parent="."]
+[node name="Slash" type="Polygon2D" parent="." unique_id=1108814278]
 color = Color(1, 1, 1, 0.75)
+script = ExtResource("4_slash")
 
-[node name="TargetMarker" type="Node2D" parent="."]
+[node name="TargetMarker" type="Node2D" parent="." unique_id=1340407788]
 script = ExtResource("2_marker")
 
-[node name="Shield" type="Node2D" parent="."]
+[node name="Shield" type="Node2D" parent="." unique_id=723438000]
 visible = false
 z_index = 1
+script = ExtResource("5_shield")
 
-[node name="Shell" type="Polygon2D" parent="Shield"]
+[node name="Shell" type="Polygon2D" parent="Shield" unique_id=2010915424]
 color = Color(0.98, 0.8, 0.56, 1)
 polygon = PackedVector2Array(6, -26, 10.14, -25.11, 14, -22.52, 17.31, -18.38, 19.86, -13, 21.45, -6.729, 22, 0, 21.45, 6.729, 19.86, 13, 17.31, 18.38, 14, 22.52, 10.14, 25.11, 6, 26, 10, 0)
 
-[node name="Rib1" type="Line2D" parent="Shield"]
+[node name="Rib1" type="Line2D" parent="Shield" unique_id=2124257510]
 points = PackedVector2Array(9, 0, 15.64, -19.15)
 width = 1.5
 default_color = Color(0.72, 0.48, 0.3, 1)
 
-[node name="Rib2" type="Line2D" parent="Shield"]
+[node name="Rib2" type="Line2D" parent="Shield" unique_id=2073698695]
 points = PackedVector2Array(9, 0, 19.59, -10.57)
 width = 1.5
 default_color = Color(0.72, 0.48, 0.3, 1)
 
-[node name="Rib3" type="Line2D" parent="Shield"]
+[node name="Rib3" type="Line2D" parent="Shield" unique_id=1732282970]
 points = PackedVector2Array(9, 0, 21, 0)
 width = 1.5
 default_color = Color(0.72, 0.48, 0.3, 1)
 
-[node name="Rib4" type="Line2D" parent="Shield"]
+[node name="Rib4" type="Line2D" parent="Shield" unique_id=748587046]
 points = PackedVector2Array(9, 0, 19.59, 10.57)
 width = 1.5
 default_color = Color(0.72, 0.48, 0.3, 1)
 
-[node name="Rib5" type="Line2D" parent="Shield"]
+[node name="Rib5" type="Line2D" parent="Shield" unique_id=1638321519]
 points = PackedVector2Array(9, 0, 15.64, 19.15)
 width = 1.5
 default_color = Color(0.72, 0.48, 0.3, 1)
 
-[node name="Camera2D" type="Camera2D" parent="."]
+[node name="Camera2D" type="Camera2D" parent="." unique_id=1112401705]
 zoom = Vector2(1.25, 1.25)
 position_smoothing_enabled = true
 position_smoothing_speed = 7.0
+script = ExtResource("6_camera")
+
+[node name="Tentacles" type="Node" parent="." unique_id=1816087198]
+script = ExtResource("7_tentacles")
+
+[node name="Grips" type="Node" parent="." unique_id=642730241]
+script = ExtResource("8_grips")
+
+[node name="Carrying" type="Node" parent="." unique_id=799878127]
+script = ExtResource("9_carrying")
+
+[node name="Squeezing" type="Node" parent="." unique_id=523729283]
+script = ExtResource("10_squeezing")

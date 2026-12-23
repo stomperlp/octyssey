@@ -1,0 +1,76 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://enemies/jelly.gd" id="1_jelly"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
+size = Vector2(38, 34)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_contact"]
+size = Vector2(34, 26)
+
+[node name="Jelly" type="CharacterBody2D"]
+script = ExtResource("1_jelly")
+speed = 55.0
+max_health = 12
+floats = true
+hover_height = 60.0
+ink_value = 45.0
+
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_body")
+debug_color = Color(0, 0.6, 0.7, 0.12)
+
+[node name="Visual" type="Polygon2D" parent="."]
+color = Color(0.95, 0.6, 0.85, 0.85)
+polygon = PackedVector2Array(-20.0, 4.0, -20.0, -4.0, -15.0, -13.0, -7.0, -18.0, 7.0, -18.0, 15.0, -13.0, 20.0, -4.0, 20.0, 4.0, 12.0, 1.0, 6.0, 5.0, 0.0, 1.0, -6.0, 5.0, -12.0, 1.0)
+
+[node name="Shine" type="Polygon2D" parent="Visual"]
+position = Vector2(-6, -9)
+rotation = -0.5
+color = Color(1, 0.88, 0.96, 0.8)
+polygon = PackedVector2Array(6.0, 0.0, 4.2, 1.8, 0.0, 2.5, -4.2, 1.8, -6.0, 0.0, -4.2, -1.8, -0.0, -2.5, 4.2, -1.8)
+
+[node name="Threads" type="Node2D" parent="Visual"]
+show_behind_parent = true
+position = Vector2(0, 3)
+
+[node name="Thread1" type="Line2D" parent="Visual/Threads"]
+position = Vector2(-13, 0)
+points = PackedVector2Array(0.0, 0.0, 0.0, 8.0, 0.0, 16.0, 0.0, 24.0, 0.0, 32.0)
+width = 2.5
+default_color = Color(0.8, 0.45, 0.85, 0.9)
+
+[node name="Thread2" type="Line2D" parent="Visual/Threads"]
+position = Vector2(-6, 0)
+points = PackedVector2Array(0.0, 0.0, 0.0, 8.0, 0.0, 16.0, 0.0, 24.0, 0.0, 32.0)
+width = 2.5
+default_color = Color(0.8, 0.45, 0.85, 0.9)
+
+[node name="Thread3" type="Line2D" parent="Visual/Threads"]
+position = Vector2(1, 0)
+points = PackedVector2Array(0.0, 0.0, 0.0, 8.0, 0.0, 16.0, 0.0, 24.0, 0.0, 32.0)
+width = 2.5
+default_color = Color(0.8, 0.45, 0.85, 0.9)
+
+[node name="Thread4" type="Line2D" parent="Visual/Threads"]
+position = Vector2(8, 0)
+points = PackedVector2Array(0.0, 0.0, 0.0, 8.0, 0.0, 16.0, 0.0, 24.0, 0.0, 32.0)
+width = 2.5
+default_color = Color(0.8, 0.45, 0.85, 0.9)
+
+[node name="Thread5" type="Line2D" parent="Visual/Threads"]
+position = Vector2(14, 0)
+points = PackedVector2Array(0.0, 0.0, 0.0, 8.0, 0.0, 16.0, 0.0, 24.0, 0.0, 32.0)
+width = 2.5
+default_color = Color(0.8, 0.45, 0.85, 0.9)
+
+
+[node name="ContactDamage" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ContactDamage"]
+position = Vector2(0, 22)
+shape = SubResource("RectangleShape2D_contact")
+debug_color = Color(1, 0.2, 0.25, 0.15)

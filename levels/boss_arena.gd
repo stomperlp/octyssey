@@ -13,6 +13,8 @@ const PLACEHOLDER_GONE := "Kresnek got away, and the way to its cave has caved i
 
 @export_file("*.tscn") var cave := "res://levels/eel_cave.tscn"
 
+const ESCAPE_SEEN := &"kresnek_escape_seen"
+
 var fighting := false  ## is there anything left to fight?
 
 @onready var eel: Eel = $Eel
@@ -38,39 +40,47 @@ func _ready() -> void:
 		_open_way(eel.nearest_hole_to(gate.global_position))
 	elif fate == Eel.Fate.ESCAPED:
 		eel.nearest_hole_to(gate.global_position).blocked = true
-		if not Game.recall(&"kresnek_escape_seen", false):
-			Game.remember(&"kresnek_escape_seen", true)
+		if not Game.recall(ESCAPE_SEEN, false):
+			Game.remember(ESCAPE_SEEN, true)
 			Game.said.emit(PLACEHOLDER_GONE)
 
 
 func _physics_process(_delta: float) -> void:
+	_look_if_beaten()
 	if fighting and eel.state == Eel.State.ASLEEP and player.global_position.distance_to(gate.global_position) > WAKE_DISTANCE:
 		eel.wake()
 		gate.shut = true
 
 
+## It counts as soon as its health is gone. It still takes a while to flee or to fall
+## apart, but dying or quitting meanwhile doesn't take the win away.
+func _look_if_beaten() -> void:
+	if fighting and eel.is_beaten():
+		_over(Eel.Fate.DEAD if eel.desperate else Eel.Fate.BEATEN)
+
+
 func _on_defeated(hole: Hole) -> void:
-	_over(Eel.Fate.BEATEN)
+	_look_if_beaten()
+	gate.shut = false
 	if reward != null:
 		reward.give_up(hole.global_position)
 	_open_way(hole)
 
 
 func _on_died() -> void:
-	_over(Eel.Fate.DEAD)
+	_look_if_beaten()
+	gate.shut = false
 
 
 ## You only get to challenge it once.
 func _on_player_died() -> void:
-	if not fighting or not eel.desperate or eel.state == Eel.State.ASLEEP:
-		return
-	# (taking each other out counts as a win)
-	_over(Eel.Fate.DEAD if eel.state == Eel.State.DYING else Eel.Fate.ESCAPED)
+	_look_if_beaten()  # (taking each other out counts as a win)
+	if fighting and eel.desperate and eel.state != Eel.State.ASLEEP:
+		_over(Eel.Fate.ESCAPED)
 
 
 func _over(fate: Eel.Fate) -> void:
 	fighting = false
-	gate.shut = false
 	Game.set_fate(Eel.KRESNEK, fate)
 
 

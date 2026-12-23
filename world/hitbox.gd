@@ -36,3 +36,8 @@ static func beam(from: Vector2, to: Vector2, radius: float) -> Hitbox:
 
 func touches(body: CollisionShape2D) -> bool:
 	return not body.disabled and shape.collide(place, body.shape, body.global_transform)
+
+
+## Does it get the octopus? Everything that hurts it asks this. (`player` can be null.)
+func hits(player: Player) -> bool:
+	return is_instance_valid(player) and not player.is_hidden() and touches(player.hurtbox)

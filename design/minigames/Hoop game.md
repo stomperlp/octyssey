@@ -9,21 +9,15 @@ Throw [[Pebbles and rocks|pebbles]] through [[Hoops]]. Grew out of the idea in [
 - If three close, it's over.
 - During a game you can't leave, rest or talk to Shelby.
 
-# What to beat
-1. **Twenty hoops:** always the same ones. Beating them unlocks playing for points, with new hoops made up as you go.
-2. **[[Shelby]]:** 40
-3. **[[Pia]]:** 86. Then Shelby has something to tell you.
+# What it costs and pays
+1. **Shelby's challenge:** twenty hoops, always the same ones. Every try costs 10 [[Pearls]]. Get all twenty and you win 33, once. After that you can't play it again.
+2. **Playing for points:** from then on, and free. New hoops are made up as you go. It pays nothing: it's about the board.
+
+# Who to beat
+- **[[Shelby]]:** 40
+- **[[Pia]]:** 86. Then Shelby has something to tell you.
 
 Also on the board: [[Old Tusk]] with 27, [[Bo]] with 8.
 
-> [!warning]- 4. The secret
+> [!warning]- The secret
 > 100 in one run opens the right wall: 300 pearls, and a hidden one of the [[Achievements]].
-
-# What it pays
-| For | [[Pearls]] |
-|---|---|
-| Trying, if you threw at least once | 3 |
-| Every 3 in a row | 2, then 4, 6... up to 10 |
-| Reaching a target the first time | 30 |
-| All twenty again | 8 |
-| A new record | 10 |

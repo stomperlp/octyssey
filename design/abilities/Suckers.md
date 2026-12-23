@@ -5,4 +5,4 @@ Walk or jump into a wall to stick to it, or hold up under a ceiling. Climb, craw
 
 - **Found:** [[The way out]], hidden behind a hollow [[Breakable walls|wall]] once the fight there is over. Your [[Siblings]] can already climb.
 - **Opens:** tall bare shafts
-- **Doesn't work on:** [[Slick walls]]. Those take two [[Tentacles]].
+- **Doesn't work on:** [[Slick walls]], which take two [[Tentacles]]. [[Breakable walls]], so you can stand there and hit them. And between [[Spikes]].

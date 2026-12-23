@@ -14,8 +14,10 @@ const CONTROL_WIDTH := 340.0
 const ACTION_NAMES := {
 	&"move_left": "Left", &"move_right": "Right", &"move_up": "Up, use", &"move_down": "Down",
 	&"jump": "Jump, float", &"dash": "Ink dash", &"arm_1": "Arm 1", &"arm_2": "Arm 2", &"arm_3": "Arm 3",
-	&"arm_4": "Arm 4", &"heal": "Heal (hold)", &"menu": "Tool menu", &"bag": "Bag", &"pause": "Pause",
-	&"debug_panel": "Debug panel", &"debug_hitboxes": "Hitboxes", &"debug_reload": "Reload settings.cfg",
+	&"arm_4": "Arm 4", &"heal": "Heal (hold)", &"map": "Map", &"bag": "Bag", &"menu": "Tools",
+	&"tab_left": "Tab left", &"tab_right": "Tab right", &"pause": "Pause",
+	&"debug_panel": "Debug panel", &"debug_hitboxes": "Hitboxes", &"debug_invulnerable": "Invulnerable",
+	&"debug_reload": "Reload settings.cfg",
 	&"debug_restart": "Restart the room",
 }
 const RESOLUTIONS := ["960x540", "1280x720", "1600x900", "1920x1080", "2560x1440", "3840x2160"]
@@ -158,6 +160,7 @@ func _build_debug() -> void:
 	_tab("Debug")
 	_toggle("Debug panel", "debug", "show_panel", func(on: bool) -> void: Debug.visible = on)
 	_toggle("Hitboxes", "debug", "show_hitboxes", func(on: bool) -> void: Debug.hitboxes = on)
+	_toggle("Invulnerable", "debug", "invulnerable", func(on: bool) -> void: Debug.invulnerable = on)
 	var buttons := HFlowContainer.new()
 	buttons.add_theme_constant_override("h_separation", 10)
 	buttons.add_theme_constant_override("v_separation", 8)

@@ -29,7 +29,7 @@ func _title() -> void:
 	check("without a save there's no Continue", not _button("Continue").visible and _button("NewGame").has_focus())
 	await _press(KEY_I)
 	await _press(KEY_ESCAPE)
-	check("the game's own menus stay closed here", not pause.visible and not (Game.get_node("ToolMenu") as ToolMenu).visible and not get_tree().paused)
+	check("the game's own menus stay closed here", not pause.visible and not (Game.get_node("GameMenu") as GameMenu).visible and not get_tree().paused)
 	await _press(KEY_S)
 	check("the movement keys work in menus", _button("Settings").has_focus())
 	await _press(KEY_ENTER)
@@ -187,6 +187,11 @@ func _others() -> void:
 		is_equal_approx(Settings.get_value("audio", "master"), 0.5) and is_equal_approx(AudioServer.get_bus_volume_db(master), linear_to_db(0.5)))
 	Settings.change("audio", "music", 0.0)
 	check("all the way down is silent, just for that one", AudioServer.is_bus_mute(AudioServer.get_bus_index(&"Music")) and not AudioServer.is_bus_mute(AudioServer.get_bus_index(&"Effects")))
+	for share in range(5, 100, 5):
+		Settings.change("audio", "effects", snappedf(share * 0.01, 0.01))
+		Settings._write()
+		var kept := ConfigFile.new()
+		check_quietly("a volume of %d %% is written down" % share, kept.load(Settings.user_path) == OK and is_equal_approx(kept.get_value("audio", "effects", -1.0), share * 0.01))
 	Settings.reset(menu._keys_of[3])
 	check("...and back", not AudioServer.is_bus_mute(AudioServer.get_bus_index(&"Music")) and AudioServer.get_bus_volume_db(master) == 0.0)
 
@@ -215,7 +220,7 @@ func _others() -> void:
 	var player := _level().get_node("Player") as Player
 	Settings.change("general", "screen_shake", 0.0)
 	player.shake(10.0)
-	check("no screen shake", player._shake == 0.0)
+	check("no screen shake", player.camera._shake == 0.0)
 	Settings.change("general", "hit_freeze", false)
 	Game.hit_stop(0.1)
 	check("no freezing on hits", Engine.time_scale == 1.0)
@@ -240,7 +245,7 @@ func _pausing() -> void:
 	check("Escape pauses", pause.visible and get_tree().paused)
 	check("the pause menu is in the middle", is_equal_approx(pause._box.get_rect().get_center().x, GuiScale.SCREEN.x * 0.5))
 	await _press(KEY_I)
-	check("the tool menu stays closed meanwhile", not (Game.get_node("ToolMenu") as ToolMenu).visible)
+	check("the tool menu stays closed meanwhile", not (Game.get_node("GameMenu") as GameMenu).visible)
 	await _press(KEY_ESCAPE)
 	check("...and goes on", not pause.visible and not get_tree().paused)
 	await _press(KEY_ESCAPE)
@@ -294,6 +299,12 @@ func _debug_tab() -> void:
 
 
 # ---------------------------------------------------------------- helpers
+
+## Only says something if it's wrong.
+func check_quietly(what: String, ok: bool) -> void:
+	if not ok:
+		check(what, false)
+
 
 ## Texts in the settings that don't fit where they are, on any tab.
 func _cut_off_texts() -> Array[String]:

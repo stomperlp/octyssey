@@ -25,7 +25,7 @@ const TINTS: Array[Color] = [
 	Color(0.9, 0.45, 0.55), Color(0.55, 0.85, 0.65), Color(0.8, 0.7, 0.9),
 ]
 
-@export var amount := 95
+@export var amount := 95  ## how many there are
 @export var set_off_within := 12.0  ## seconds until the last one is on its way
 @export var run_speed := Vector2(195, 280)  ## slowest and fastest
 @export var climb_speed := Vector2(95, 128)

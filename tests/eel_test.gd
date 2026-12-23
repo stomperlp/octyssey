@@ -233,7 +233,7 @@ func _tentacles() -> void:
 	await frames(3)
 	check("so can the tail", player.marker.grab_target == eel.tail)
 	await tap("arm_3")
-	await until(func() -> bool: return player.is_riding(eel.tail) and player._latch_arrived, 60)
+	await until(func() -> bool: return player.is_riding(eel.tail) and player.tentacles.latch_arrived, 60)
 	var start := player.global_position
 	await frames(70)
 	check("...and it drags you along (%.0f px)" % player.global_position.distance_to(start), player.is_riding(eel.tail) and player.global_position.distance_to(start) > 70.0)
@@ -254,6 +254,18 @@ func _tentacles() -> void:
 	await frames(15)
 	Input.action_release("move_up")
 	check("tentacles slide off its body", player.state != Player.State.LATCH and player.health == player.max_health)
+	# What the overlay shows
+	var overlay: HitboxDebug = level.find_children("*", "HitboxDebug", true, false)[0]
+	var red := func() -> int: return overlay.live().filter(func(h: Hitbox) -> bool: return h.kind == Hitbox.Kind.HURTS_YOU).size()
+	check("worn out, the overlay shows nothing red", red.call() == 0)
+	_put(Vector2(600, 180), Vector2.RIGHT)
+	player.global_position = Vector2(100, FLOOR_Y - 21)
+	await frames(2)
+	check("swimming, it shows every piece (%d)" % red.call(), red.call() == eel.parts().size())
+	eel.attack = Eel.Attack.SNAP
+	eel._enter(Eel.State.STRIKE, 0.2)
+	await frames(2)
+	check("...and its bite", red.call() == eel.parts().size() + 1)
 
 
 func _angry() -> void:
@@ -367,6 +379,23 @@ func _rocks() -> void:
 	check("...and then it hurts you, and breaks", player.health == 4 and (not is_instance_valid(boulder) or boulder.is_queued_for_deletion()))
 
 
+	# Slash one back
+	player.health = 5
+	player._invuln_t = 0.0
+	player.slash.cooldown = 0.0
+	player.facing = 1
+	boulder = _rock(player.global_position + Vector2(48, 0))
+	await frames(2)
+	boulder.kick(Vector2(-300, -20))
+	check("a kicked one is dangerous", boulder.hitboxes().any(func(h: Hitbox) -> bool: return h.kind == Hitbox.Kind.HURTS_YOU))
+	boulder.slash_hit(Vector2(500, -60))
+	check("...until you slash it: then it's yours", boulder.hitboxes().all(func(h: Hitbox) -> bool: return h.kind == Hitbox.Kind.YOURS))
+	boulder.teleport(player.global_position)
+	boulder.linear_velocity = Vector2(400, 0)
+	await frames(2)
+	check("...and doesn't hurt you", player.health == 5)
+
+
 ## They get it some health back, unless you're quicker.
 func _fish() -> void:
 	await _fresh(true)
@@ -395,6 +424,15 @@ func _fish() -> void:
 	check("eat it first and the eel gets nothing", eel.state == Eel.State.STALK and eel.health == 100 + eel.feed_heal and player.ink > 20.0)
 	eel._hunger_t = 99.0
 	check("they come back after a while", await until(prey.is_about, 1200))
+	# Something more important comes up
+	eel._start_stalk()
+	eel.health = 95
+	eel._hunger_t = 0.0
+	await until(func() -> bool: return eel.state == Eel.State.FEED, 200)
+	prey = eel._prey
+	eel._hit_t = 0.0
+	eel.take_damage(4)
+	check("angry, it forgets about the fish, and the fish calms down", eel.state == Eel.State.TO_WALL and not prey.hunted)
 
 
 ## The octopus in the eel's own holes.
@@ -415,7 +453,7 @@ func _inside() -> void:
 	eel._pokes_left = 0
 	player.health = 5
 	player._invuln_t = 0.0
-	player._hole_t = 0.0
+	player.squeezing.inside_t = 0.0
 	var warned := await until(func() -> bool: return eel.hole != null and eel.hole.warning, 80)
 	check("but if it's in there too, it comes for you", warned and eel.hole == player.hole())
 	await until(func() -> bool: return not player.is_hidden(), 60)

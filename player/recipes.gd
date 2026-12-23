@@ -3,7 +3,10 @@ class_name Recipes
 ## It has to be one of the Unlocks.
 
 const INFO := {
-	Tools.SLASH: {"needs": {Materials.SCRAP: 2}, "hits": 6},
+	Tools.SLASH: {
+		"needs": {Materials.SCRAP: 2},
+		"hits": 6,  # with the rock, until it's done
+	},
 }
 
 

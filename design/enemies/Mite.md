@@ -11,7 +11,7 @@ tags: [enemy]
 Small and quick. Walks back and forth and turns around at walls, ledges and [[Spikes]]. Hardly fights being held, so it makes good ammunition: grab it with a [[Tentacles|tentacle]] and throw it.
 
 # Where
-- [[The reef]]: two, in the arena at the far right
+- [[The reef]]: three, on the ledges
 
 # See also
 [[Crawler]] is the same thing, bigger.

@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://dey4wae5sboof"]
 
-[ext_resource type="Script" path="res://enemies/lancer.gd" id="1_lancer"]
+[ext_resource type="Script" uid="uid://cwwdetyg5bonk" path="res://enemies/lancer.gd" id="1_lancer"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
 size = Vector2(38, 28)
@@ -11,18 +11,8 @@ size = Vector2(32, 22)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_attack"]
 size = Vector2(60, 14)
 
-[node name="Lancer" type="CharacterBody2D"]
+[node name="Lancer" type="CharacterBody2D" unique_id=1130781601]
 script = ExtResource("1_lancer")
-weight = 2
-max_health = 32
-heal_value = 2
-ink_value = 60.0
-hold_follow = 4.0
-hold_max_speed = 260.0
-holder_speed_mult = 0.55
-struggle_time = 0.8
-break_free_damage = 1
-floats = true
 attack_range = Vector2(240, 170)
 windup_time = 1.1
 tell_time = 0.55
@@ -32,39 +22,53 @@ attack_cooldown = 0.75
 aggro_range = Vector2(460, 260)
 chase_speed = 95.0
 keep_distance = 140.0
+weight = 2
+max_health = 32
+pearls = Vector2i(1, 2)
+heal_value = 2
+ink_value = 60.0
+floats = true
+hold_follow = 4.0
+hold_max_speed = 260.0
+holder_speed_mult = 0.55
+struggle_time = 0.8
+break_free_damage = 1
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=854296073]
 shape = SubResource("RectangleShape2D_body")
+debug_color = Color(0, 0.6, 0.7, 0.12)
 
-[node name="Visual" type="Polygon2D" parent="."]
+[node name="Visual" type="Polygon2D" parent="." unique_id=526384623]
 color = Color(0.36, 0.52, 0.78, 1)
 polygon = PackedVector2Array(-14, 5, -26, 15, -21, 1, -27, -13, -13, -5, -4, -10, 1, -18, 7, -10, 17, -5, 20, 1, 15, 7, 6, 10, -1, 18, -3, 9)
 
-[node name="Eye" type="Polygon2D" parent="Visual"]
+[node name="Eye" type="Polygon2D" parent="Visual" unique_id=1163348379]
 position = Vector2(11, -4)
 color = Color(0.1, 0.04, 0.1, 1)
 polygon = PackedVector2Array(-2, -2, 2, -2, 2, 2, -2, 2)
 
-[node name="Weapon" type="Polygon2D" parent="Visual"]
+[node name="Weapon" type="Polygon2D" parent="Visual" unique_id=2070073015]
 position = Vector2(13, 1)
 rotation = -0.5
 color = Color(0.86, 0.9, 0.98, 1)
 polygon = PackedVector2Array(0, -4, 16, -3, 46, 0, 16, 3, 0, 4)
 
-[node name="Tip" type="Marker2D" parent="Visual/Weapon"]
+[node name="Tip" type="Marker2D" parent="Visual/Weapon" unique_id=194956556]
 position = Vector2(46, 0)
 
-[node name="ContactDamage" type="Area2D" parent="."]
+[node name="ContactDamage" type="Area2D" parent="." unique_id=659455579]
 collision_layer = 0
 collision_mask = 2
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="ContactDamage"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ContactDamage" unique_id=35389798]
 shape = SubResource("RectangleShape2D_contact")
+debug_color = Color(1, 0.2, 0.25, 0.15)
 
-[node name="AttackHitbox" type="Area2D" parent="."]
+[node name="AttackHitbox" type="Area2D" parent="." unique_id=43417653]
 collision_layer = 0
 collision_mask = 2
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="AttackHitbox"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="AttackHitbox" unique_id=389000860]
 position = Vector2(26, 2)
 shape = SubResource("RectangleShape2D_attack")
+debug_color = Color(1, 0.2, 0.25, 0.15)

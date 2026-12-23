@@ -63,7 +63,7 @@ func _tile_size() -> Vector2:
 
 
 ## Every painted cell, grouped by kind: { kind: { cell: true } }
-func _cells_by_kind() -> Dictionary:
+func cells_by_kind() -> Dictionary:
 	var cells := {}
 	for kind in KINDS:
 		cells[kind] = {}
@@ -121,7 +121,7 @@ func _draw_edges() -> void:
 		return
 	var tile := _tile_size()
 	var top := get_used_rect().position.y
-	var cells := _cells_by_kind()
+	var cells := cells_by_kind()
 	for kind: String in EDGE_COLORS:
 		var exposed := {}
 		for cell: Vector2i in cells[kind]:
@@ -135,7 +135,7 @@ func _draw_edges() -> void:
 
 func _build_collision() -> void:
 	var tile := _tile_size()
-	var cells := _cells_by_kind()
+	var cells := cells_by_kind()
 	for block in _blocks(cells["solid"]):
 		_add_block(block, Player.LAYER_WORLD)
 	for block in _blocks(cells["slick"]):
@@ -217,3 +217,16 @@ func _add_body(shape: Shape2D, center: Vector2, layer: int) -> CollisionShape2D:
 	body.add_child(collision)
 	add_child(body)
 	return collision
+
+
+# ---------------------------------------------------------------- in the editor
+
+## The yellow triangle in the Scene panel, for the room this belongs to (see Level).
+func _get_configuration_warnings() -> PackedStringArray:
+	var missing := PackedStringArray()
+	if owner is Level:
+		if not owner.has_node("Player"):
+			missing.append("This room has no Player: drag in player/player.tscn. It says where you start.")
+		if not owner.has_node("Hud"):
+			missing.append("This room has no Hud: copy the one of another room.")
+	return missing

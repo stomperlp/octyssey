@@ -1,12 +1,11 @@
 class_name Belongings
-## Everything you own that isn't a tool or an ability, for the bag (see BagMenu): pearls,
+## Everything you own that isn't a tool or an ability, for the bag (see BagPage): pearls,
 ## Materials, Trinkets and Keepsakes. New ones of those show up by themselves.
 
-const PICTURES := {
-	&"pearls": "res://world/pearls.tscn",
-	Materials.SCRAP: "res://world/scrap.tscn",
-	Trinkets.SHELL: "res://world/trinket.tscn",
-	Keepsakes.RADULAS_TENTACLE: "res://world/keepsake.tscn",
+const PEARLS := {
+	"name": "Pearls",
+	"text": "What everybody down here wants to be paid in.",
+	"picture": "res://world/pearls.tscn",
 }
 
 
@@ -15,16 +14,15 @@ const PICTURES := {
 static func all() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if Game.pearls > 0:
-		out.append(_entry(&"pearls", "Pearls", "What everybody down here wants to be paid in.", Game.pearls))
-	for what: StringName in Materials.INFO:
-		if Game.material(what) > 0:
-			out.append(_entry(what, Materials.INFO[what]["name"], Materials.INFO[what]["text"], Game.material(what)))
+		out.append(_entry(PEARLS, Game.pearls))
+	for what in Materials.found():
+		out.append(_entry(Materials.INFO[what], Game.material(what)))
 	for what in Trinkets.found():
-		out.append(_entry(what, Trinkets.INFO[what]["name"], Trinkets.INFO[what]["text"]))
+		out.append(_entry(Trinkets.INFO[what]))
 	for what in Keepsakes.found():
-		out.append(_entry(what, Keepsakes.INFO[what]["name"], Keepsakes.INFO[what]["text"]))
+		out.append(_entry(Keepsakes.INFO[what]))
 	return out
 
 
-static func _entry(id: StringName, title: String, text: String, amount := 0) -> Dictionary:
-	return {"id": id, "name": title, "text": text, "amount": amount, "picture": PICTURES.get(id, "")}
+static func _entry(info: Dictionary, amount := 0) -> Dictionary:
+	return {"name": info["name"], "text": info["text"], "amount": amount, "picture": info.get("picture", "")}

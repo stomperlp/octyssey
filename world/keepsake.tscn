@@ -1,26 +1,27 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://dgayrso3yvth1"]
 
-[ext_resource type="Script" path="res://world/keepsake.gd" id="1_keepsake"]
+[ext_resource type="Script" uid="uid://ch6d14x38q7au" path="res://world/keepsake.gd" id="1_keepsake"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_touch"]
 radius = 16.0
 
-[node name="Keepsake" type="StaticBody2D"]
+[node name="Keepsake" type="StaticBody2D" unique_id=914178783]
 script = ExtResource("1_keepsake")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1670879655]
 shape = SubResource("CircleShape2D_touch")
+debug_color = Color(0, 0.6, 0.7, 0.12)
 
-[node name="Visual" type="Node2D" parent="."]
+[node name="Visual" type="Node2D" parent="." unique_id=408153900]
 
-[node name="Arm" type="Polygon2D" parent="Visual"]
+[node name="Arm" type="Polygon2D" parent="Visual" unique_id=1888360244]
 color = Color(0.64, 0.17, 0.29, 1)
 polygon = PackedVector2Array(-20, 0, -16, -6, -8, -8, 0, -4, 7, 0, 13, -1, 16, -6, 14, -10, 17, -12, 21, -6, 18, 3, 9, 7, -2, 5, -10, 6, -18, 7)
 
-[node name="Cut" type="Polygon2D" parent="Visual"]
+[node name="Cut" type="Polygon2D" parent="Visual" unique_id=597026136]
 color = Color(0.95, 0.62, 0.62, 1)
 polygon = PackedVector2Array(-20, 0, -16, -6, -13, -4, -15, 5, -18, 7)
 
-[node name="Suckers" type="Polygon2D" parent="Visual"]
+[node name="Suckers" type="Polygon2D" parent="Visual" unique_id=1183797655]
 color = Color(0.9, 0.55, 0.6, 1)
 polygon = PackedVector2Array(-10, 2, -6, 1, 0, 2, 7, 4, 13, 3, 12, 5, 8, 6, 0, 4, -8, 5)

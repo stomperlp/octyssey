@@ -4,7 +4,7 @@ extends Snack
 ## with a tentacle and eat it for ink. Other things may be after it too: the eel heals
 ## itself with them. Comes back after respawn_time.
 
-@export var speed := 42.0
+@export var speed := 42.0  ## how fast it swims
 @export var roam_distance := 90.0  ## swims this far to either side
 
 var hunted := false  ## something's coming for it: it panics

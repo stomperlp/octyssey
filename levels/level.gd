@@ -13,11 +13,12 @@ extends Node2D
 ##   - hoops to throw pebbles through, and barriers they open (world/hoop.tscn, see hoop.gd)
 ##   - walls to break with pebbles, weapons or boulders (world/breakable.tscn, see breakable.gd),
 ##     and pearls to find (world/pearls.tscn)
+##   - corals to climb on (world/coral.tscn, see coral.gd) and kelp for looks (world/kelp.tscn)
 ##   - scrap metal to make things from (world/scrap.tscn) and a bench for it (world/bench.tscn)
 ##   - pickups: abilities and tools to find (world/pickup.tscn, see pickup.gd)
 ## The camera limits follow the painted area.
 ##
-## What the test room (reef.tscn) covers:
+## What the test room (tests/test_room.tscn) covers:
 ##   - start area: basic running and jumping onto ledges
 ##   - spike pit (14 wide): too far to jump; pogo off the spikes or jump+dash
 ##   - tall shaft on the right: climb it
@@ -62,12 +63,13 @@ func _ready() -> void:
 	player.camera.limit_bottom = int(bounds.end.y)
 	if not Game.arrive(self, player) and starts_in != null:
 		player.wait_in.call_deferred(starts_in)
-		player.start_weak()
+		if Game.arrival_gate == "":  # (or else the way in is gone since, but you've come far already)
+			player.start_weak()
 	hud.bind(player)
 	if darkness > 0.0:
 		_make_dark()
-	var debug_overlay := HitboxDebug.new()
-	add_child(debug_overlay)
+	add_child(MapMaker.new(self))
+	add_child(HitboxDebug.new())
 
 
 func _make_dark() -> void:

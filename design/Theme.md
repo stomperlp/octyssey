@@ -37,12 +37,14 @@ Makes up for it by being crafty
 ---
 
 # In the game so far
-- **Tool slots:** two at first, up to four of the eight so far, see [[Tools]] and [[More arms]]
+- **Tool slots:** two at first, up to four of the eight, see [[Tools]] and [[More arms]]. The other four arms are legs, for [[Trinkets]].
 - **Squeeze through small gaps:** [[Squeeze]]
 - **Wall climbing:** [[Suckers]]
-- **Throw pebbles:** [[Tentacles]], [[Pebbles and rocks]]
+- **Throw pebbles:** from the start, with the [[Tentacles]]. See [[Pebbles and rocks]].
 - **Fine crafts:** a first bit of it, at the [[Rock bench]]
-- **Not yet:** camo, ink blast
-- **Start:** you wake up in a hole in [[Mother's Cave]]. No cutscene and no siblings yet.
-- **Areas:** [[The reef]] as a test room, [[Ship]] not yet
+- **Not yet:** camo, ink blast, growing
+- **Start:** you wake up in a hole in [[Mother's Cave]]. You're alone, and there's no cutscene.
+- **Smaller and weaker than the siblings:** 99 [[Siblings]] climb out of [[The way out]] and leave you behind, and [[Radula]] thinks you're too weak to leave.
+- **Crafty:** you make the first weapon yourself, the [[Slash]].
+- **Areas:** the cave ([[Mother's Cave]], [[The way out]], [[The mouth of the cave]]), and [[The reef]]. [[Ship]] not yet.
 - Everything else: [[Start here]]

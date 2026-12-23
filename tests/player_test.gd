@@ -1,5 +1,5 @@
 extends TestCase
-## Automated playtest: loads the test room, presses buttons, and checks that each
+## Automated playtest: loads the test room (tests/test_room.tscn, open it to see what is where), presses buttons, and checks that each
 ## mechanic behaves. Run headless with:
 ##   godot --headless --path . res://tests/player_test.tscn
 
@@ -12,7 +12,7 @@ var player: Player
 
 
 func _ready() -> void:
-	level = (load("res://levels/reef.tscn") as PackedScene).instantiate()
+	level = (load("res://tests/test_room.tscn") as PackedScene).instantiate()
 	add_child(level)
 	await frames(30)
 	player = _find_player()
@@ -36,6 +36,10 @@ func _ready() -> void:
 	await _run_two_tentacles()
 	await _run_attackers()
 	await _run_flyers()
+	await _run_tangles()
+	await _run_water()
+	await _run_mushrooms()
+	await _run_invulnerable()
 	finish()
 
 
@@ -266,7 +270,7 @@ func _run_octopus() -> void:
 	await frames(15)
 	Input.action_release("move_up")
 	check("...standing on it, the tentacle still attached", player.state == Player.State.NORMAL and player.is_on_floor()
-		and player._grips.size() == 1)
+		and player.grips.arms.size() == 1)
 	check("never jumps: at most %.0f px in a frame" % biggest[0], biggest[0] < 9.0)
 	await _let_go()
 	await frames(20)
@@ -286,11 +290,11 @@ func _run_octopus() -> void:
 	for i in 70:
 		await _until_state(Player.State.FROZEN, 1, biggest)
 	check("walking on two arms goes round the corner too (off the side by %.0f px, %.0f px a frame)" % [player.global_position.x - 12 * TILE, biggest[0]],
-		player.state == Player.State.LEAN and player._lean_away == Vector2.RIGHT and player.global_position.x > 12 * TILE + 40 and biggest[0] < 9.0)
+		player.state == Player.State.LEAN and player.grips.lean_away == Vector2.RIGHT and player.global_position.x > 12 * TILE + 40 and biggest[0] < 9.0)
 	Input.action_release("move_up")
 	Input.action_release("move_right")
 	await _until_state(Player.State.CLING, 60, biggest)
-	check("...and letting go puts you on the side", player.state == Player.State.CLING and player._grips.size() == 2)
+	check("...and letting go puts you on the side", player.state == Player.State.CLING and player.grips.arms.size() == 2)
 	await _let_go()
 	await frames(60)
 
@@ -620,7 +624,7 @@ func _until_state(state: Player.State, n: int, biggest: Array) -> bool:
 
 ## Whatever the arms are holding, let go of it.
 func _let_go() -> void:
-	player._cancel_tentacles()
+	player.tentacles.cancel()
 	await frames(int(player.tentacle_recovery * 60.0) + 6)
 
 
@@ -635,11 +639,11 @@ func _run_snacks_heal_cooldown() -> void:
 	await frames(30)
 	await tap("arm_2")
 	await tap("arm_3")
-	check("tentacle right after a slash", player._arms[2].state != Player.Tentacle.IDLE and player.busy_arms() == 0b110)
+	check("tentacle right after a slash", player._arms[2].state != Arm.State.IDLE and player.busy_arms() == 0b110)
 	await frames(40)
 	await tap("arm_3")
 	await tap("arm_2")
-	check("slash while the tentacle is out", player._slash_t > 0.0 and player._arms[2].state != Player.Tentacle.IDLE)
+	check("slash while the tentacle is out", player.slash.fade_t > 0.0 and player._arms[2].state != Arm.State.IDLE)
 	await frames(40)
 
 	# --- snacks: a tap of the tentacle eats one for ink; it grows back
@@ -745,7 +749,7 @@ func _run_snacks_heal_cooldown() -> void:
 	var second := -1
 	for i in 10:
 		await get_tree().physics_frame
-		if second < 0 and player._attack_t > 0.0 and player._slash_t > player.SLASH_FADE_TIME - 0.02:
+		if second < 0 and player.slash.active_t > 0.0 and player.slash.fade_t > player.slash.FADE_TIME - 0.02:
 			second = i
 	check("slash pressed 4 frames early comes out when the cooldown ends (after %d more frames)" % second,
 		second >= 0 and second <= 5)
@@ -762,7 +766,7 @@ func _run_snacks_heal_cooldown() -> void:
 	await frames(int(player.tentacle_cooldown * 60.0) - 6)
 	for i in 12:
 		await get_tree().physics_frame
-		if player._attack_t > 0.0:
+		if player.slash.active_t > 0.0:
 			late_slash = true
 	check("a press far too early is dropped (no delayed slash)", not late_slash)
 	await frames(30)
@@ -822,8 +826,8 @@ func _run_snacks_heal_cooldown() -> void:
 		await frames(2)
 		Input.action_release("arm_2")
 		var slash: Array = overlay.live().filter(func(h: Hitbox) -> bool: return h.kind == Hitbox.Kind.YOURS)
-		check("overlay gets the live slash", slash.size() == 1 and slash[0].shape == player._attack_shape
-			and slash[0].place.origin.is_equal_approx(player._attack_query.transform.origin))
+		check("overlay gets the live slash", slash.size() == 1 and slash[0].shape == player.slash.shape
+			and slash[0].place.origin.is_equal_approx(player.slash.query.transform.origin))
 		Debug.hitboxes = not Debug.hitboxes
 		await frames(2)
 		check("F6 again hides it", not overlay.visible)
@@ -865,7 +869,7 @@ func _run_slick() -> void:
 	await frames(40)
 	var wall_x := 81.0 * TILE
 	check("one arm on a slick wall: dangles %.0f px off it" % (player.global_position.x - 10.0 - wall_x),
-		player.state == Player.State.LEAN and player._grips.size() == 1 and player.global_position.x - 10.0 - wall_x > 12.0)
+		player.state == Player.State.LEAN and player.grips.arms.size() == 1 and player.global_position.x - 10.0 - wall_x > 12.0)
 	var y0 := player.global_position.y
 	await hold("move_up", 60)
 	check("...and can't climb it (%.0f px)" % (y0 - player.global_position.y), absf(y0 - player.global_position.y) < 6.0)
@@ -895,17 +899,17 @@ func _run_slick() -> void:
 	await tap("arm_3")
 	await tap("arm_4")
 	await frames(5)
-	check("pressing both again lets go", player.state == Player.State.NORMAL and player._grips.is_empty())
+	check("pressing both again lets go", player.state == Player.State.NORMAL and player.grips.arms.is_empty())
 	await frames(60)
 
 	# --- pressing again while it's still on its way out pulls it back
 	_teleport(Vector2(9 * TILE, 23 * TILE - 21))
 	await frames(int(player.tentacle_cooldown * 60.0) + 2)
 	await tap("arm_3")
-	var going_out: bool = player._arms[2].state == Player.Tentacle.EXTEND
+	var going_out: bool = player._arms[2].state == Arm.State.EXTEND
 	await frames(1)
 	await tap("arm_3")
-	check("pressing again mid-flight pulls the tentacle back", going_out and player._arms[2].state != Player.Tentacle.EXTEND)
+	check("pressing again mid-flight pulls the tentacle back", going_out and player._arms[2].state != Arm.State.EXTEND)
 	await frames(60)
 
 	# --- full route: up the right slick wall on two arms, over the top, onto the ledge
@@ -987,11 +991,11 @@ func _run_planted_and_pebbles() -> void:
 		await frames(16)
 		speeds.append(-player.velocity.y)
 	check("every arm planted on the wall climbs faster (%s px/s)" % str(speeds.map(roundf)),
-		player.state == Player.State.CLING and player._grips.size() == 2
+		player.state == Player.State.CLING and player.grips.arms.size() == 2
 		and is_equal_approx(speeds[1], speeds[0] * 1.4) and is_equal_approx(speeds[2], speeds[0] * 1.8))
 	await tap("arm_3")
 	await frames(16)
-	check("taking one off slows you down again (%.0f)" % -player.velocity.y, player._grips.size() == 1
+	check("taking one off slows you down again (%.0f)" % -player.velocity.y, player.grips.arms.size() == 1
 		and is_equal_approx(-player.velocity.y, speeds[1]))
 	Input.action_release("move_right")
 	await _let_go()
@@ -1012,7 +1016,7 @@ func _run_planted_and_pebbles() -> void:
 	var crawl_v := player.velocity.x
 	Input.action_release("move_up")
 	check("two arms planted on the ceiling crawl faster (%.0f px/s vs %.0f)" % [crawl_v, player.ceiling_speed],
-		player.state == Player.State.CEILING and player._grips.size() == 2 and is_equal_approx(crawl_v, player.ceiling_speed * 1.8))
+		player.state == Player.State.CEILING and player.grips.arms.size() == 2 and is_equal_approx(crawl_v, player.ceiling_speed * 1.8))
 	Input.action_press("jump")
 	await frames(2)
 	Input.action_release("jump")
@@ -1027,7 +1031,7 @@ func _run_planted_and_pebbles() -> void:
 	await frames(int(player.tentacle_cooldown * 60.0) + 2)
 	Input.action_press("arm_3")
 	await frames(20)
-	check("held tentacle picks up a pebble", player._arms[2].state == Player.Tentacle.HOLD and player._arms[2].held == rock and rock.is_held())
+	check("held tentacle picks up a pebble", player._arms[2].state == Arm.State.HOLD and player._arms[2].held == rock and rock.is_held())
 	Input.action_press("move_right")
 	await frames(25)
 	Input.action_release("move_right")
@@ -1343,7 +1347,7 @@ func _run_weight_classes() -> void:
 		not brute.is_held() and brute.arms_on == 1 and absf(brute.velocity.x) < brute.speed * 0.6)
 	await tap("arm_4")
 	await frames(8)
-	check("...a second arm does", brute.is_held() and player._arms_on(brute).size() == 2)
+	check("...a second arm does", brute.is_held() and player.carrying.arms_on(brute).size() == 2)
 	player._invuln_t = 0.0
 	Input.action_press("move_left")
 	await frames(20)
@@ -1352,7 +1356,7 @@ func _run_weight_classes() -> void:
 	var hp_before := player.health
 	await frames(int(brute.struggle_time * 60.0) + 10)
 	check("it breaks free after %.1f s, from both arms" % brute.struggle_time, not brute.is_held()
-		and brute.arms_on == 0 and player._arms_on(brute).is_empty())
+		and brute.arms_on == 0 and player.carrying.arms_on(brute).is_empty())
 	check("...and hits you as it does (%d -> %d)" % [hp_before, player.health], player.health < hp_before)
 	# two arms on it: pressing either one throws it
 	check("just broke loose: on its guard", brute.is_wary())
@@ -1370,7 +1374,7 @@ func _run_weight_classes() -> void:
 	var both := brute.is_held()
 	await tap("arm_4")
 	check("pressing either arm throws it (%.0f px/s)" % brute.velocity.x, both and not brute.is_held()
-		and brute.velocity.x > 200.0 and player._arms_on(brute).is_empty())
+		and brute.velocity.x > 200.0 and player.carrying.arms_on(brute).is_empty())
 	await frames(40)
 	brute.queue_free()
 	player._invuln_t = 60.0
@@ -1415,7 +1419,7 @@ func _run_weight_classes() -> void:
 	await tap("arm_4")
 	await frames(6)
 	check("three arms lift a large enemy", shell.is_held() and player.state == Player.State.NORMAL
-		and player._arms_on(shell).size() == 3)
+		and player.carrying.arms_on(shell).size() == 3)
 	shell.health = 4
 	var ate := false
 	for i in 120:
@@ -1425,6 +1429,8 @@ func _run_weight_classes() -> void:
 			break
 	check("...and a weak one gets eaten", ate)
 	await frames(40)
+	for heap in level.find_children("*", "Pearls", true, false):
+		heap.free()
 
 	# --- HUGE: each arm slows it more, four stun it
 	Game.equip(1, Tools.NONE)
@@ -1615,7 +1621,7 @@ func _run_flyers() -> void:
 	puff.global_position = player.global_position + Vector2(72, 0)
 	await tap("arm_3")
 	await frames(8)
-	check("tentacles slip off its spikes", not puff.is_held() and player._arms[2].state != Player.Tentacle.HOLD)
+	check("tentacles slip off its spikes", not puff.is_held() and player._arms[2].state != Arm.State.HOLD)
 	var other := await _spawn_enemy_at("res://enemies/brute.tscn", player.global_position + Vector2(200, 4))
 	other.speed = 0.0
 	puff.global_position = player.global_position + Vector2(72, 0)
@@ -1632,7 +1638,7 @@ func _run_flyers() -> void:
 	puff.global_position = player.global_position + Vector2(0, 62)
 	puff.velocity = Vector2.ZERO
 	puff._enter(Attacker.Phase.STRIKE, 2.0)
-	player._attack_cd = 0.0
+	player.slash.cooldown = 0.0
 	Input.action_press("move_down")
 	await tap("arm_2")
 	Input.action_release("move_down")
@@ -1667,6 +1673,88 @@ func _run_flyers() -> void:
 	await frames(30)
 
 
+## When what you've grabbed, or are about to, doesn't behave.
+func _run_tangles() -> void:
+	print("  -- tangles --")
+	var ground_y := 23 * TILE - 21
+	var floor_y := 23 * TILE
+	player.health = 99
+	player._invuln_t = 60.0
+
+	# --- a small one that breaks free hops clear of you
+	var small := await _spawn_enemy_at("res://enemies/crawler.tscn", Vector2(7 * TILE, floor_y - 11.5))
+	_teleport(Vector2(5 * TILE, ground_y))
+	player.facing = 1
+	await _let_go()
+	await tap("arm_3")
+	await until(small.is_held, 30)
+	await until(func() -> bool: return not small.is_held(), 300)
+	var from := small.global_position
+	await frames(8)
+	check("a small creature hops clear as it breaks free (%.0f, %.0f)" % [small.global_position.x - from.x, small.global_position.y - from.y],
+		small.global_position.x > from.x + 3.0 and small.global_position.y < from.y - 10.0)
+
+	# --- hanging on to one, a slash down at another doesn't tear you half off
+	var big := await _spawn_enemy_at("res://enemies/shellback.tscn", Vector2(9 * TILE, floor_y - 20.5))
+	big.speed = 0.0
+	_teleport(Vector2(7 * TILE, ground_y - 30))
+	player.facing = 1
+	await tap("arm_3")
+	await until(func() -> bool: return player.tentacles.latch_arrived, 40)
+	player.tentacles.latch_pull_t = 0.0
+	small.health = small.max_health
+	small.global_position = player.global_position + Vector2(0, 40)
+	small.velocity = Vector2.ZERO
+	var hp := small.health
+	player.slash.cooldown = 0.0
+	Input.action_press("move_down")
+	await tap("arm_2")
+	Input.action_release("move_down")
+	await frames(8)
+	check("a slash down while you hang on to something hits (%d -> %d)" % [hp, small.health], small.health < hp)
+	check("...and you keep hanging on", player.is_riding(big) and big.arms_on == 1)
+	await tap("arm_3")
+	await frames(20)
+	check("...until you let go, with the arm back", player.state != Player.State.LATCH and big.arms_on == 0 and player._arms[2].state == Arm.State.IDLE)
+	small.free()
+	big.free()
+
+	# --- what you reach for is eaten before you get there
+	var snack := SNACK_SCENE.instantiate() as Snack
+	snack.position = Vector2(8 * TILE, ground_y)
+	level.add_child(snack)
+	_teleport(Vector2(8 * TILE - 80, ground_y))
+	player.facing = 1
+	await frames(20)
+	Input.action_press("arm_3")
+	await until(func() -> bool: return player._arms[2].target == snack, 5)
+	Input.action_release("arm_3")
+	snack.get_eaten()
+	await frames(20)
+	check("you can't hold a snack that's gone", player._arms[2].state == Arm.State.IDLE and not snack.is_held())
+	snack.free()
+
+	# --- a bat from an earlier attack doesn't count for the next one
+	var puff := await _spawn_enemy_at("res://enemies/puffer.tscn", Vector2(9 * TILE, ground_y - 60)) as Puffer
+	puff._enter(Attacker.Phase.STRIKE, 1.0)
+	puff.take_hit(1, Vector2.RIGHT)
+	check("the overlay shows when a batted pufferfish hits others", puff.hitboxes().any(func(h: Hitbox) -> bool: return h.kind == Hitbox.Kind.YOURS))
+	puff.interrupt()
+	puff._knock_t = 0.0
+	var other := await _spawn_enemy_at("res://enemies/brute.tscn", puff.global_position)
+	puff._enter(Attacker.Phase.STRIKE, 0.2)
+	await frames(10)
+	check("a pufferfish only hurts others right after you batted it", other.health == other.max_health)
+	puff.free()
+
+	# --- thrown, the overlay shows it where it is
+	other.throw(Vector2(300, 0))
+	var box := other.hitboxes()[0]
+	check("the overlay shows a thrown creature where it is", box.kind == Hitbox.Kind.YOURS and box.place.origin.is_equal_approx(other.global_position))
+	other.free()
+	player._invuln_t = 0.0
+
+
 func _dropped_snacks() -> Array[Snack]:
 	var out: Array[Snack] = []
 	for n in level.get_children():
@@ -1687,16 +1775,16 @@ func _run_shield_drops_menu() -> void:
 	# --- blocks the front, not the back
 	Input.action_press("arm_1")
 	await frames(3)
-	check("holding the shield's key raises it", player._shield_up and player.shield.visible)
+	check("holding the shield's key raises it", player.shield.is_up and player.shield.visible)
 	var hp := player.health
 	var ink0 := player.ink
 	player.take_damage(1, player.global_position + Vector2(40, 0))
 	check("blocks a hit from the front, for ink (%.0f -> %.0f)" % [ink0, player.ink],
 		player.health == hp and is_equal_approx(player.ink, ink0 - player.shield_ink_cost))
 	await frames(40)
-	var slash_cd := player._attack_cd
+	var slash_cd := player.slash.cooldown
 	await tap("arm_2")
-	check("can't slash behind it", player._attack_cd <= slash_cd)
+	check("can't slash behind it", player.slash.cooldown <= slash_cd)
 	Input.action_press("move_left")
 	await frames(30)
 	check("backs away slowly without turning (%.0f px/s)" % player.velocity.x, player.facing == 1
@@ -1722,7 +1810,7 @@ func _run_shield_drops_menu() -> void:
 		await get_tree().physics_frame
 		var first := player.shield.visible
 		await frames(4)
-		check("shield is up at once during %s, and stays up" % doing, first and player._shield_up
+		check("shield is up at once during %s, and stays up" % doing, first and player.shield.is_up
 			and player.facing == (-1 if doing == "move_left" else 1))
 		Input.action_release(doing)
 		Input.action_release("arm_1")
@@ -1736,7 +1824,7 @@ func _run_shield_drops_menu() -> void:
 	await frames(3)
 	hp = player.health
 	player.take_damage(1, player.global_position + Vector2(0, -40))
-	check("hold up: blocks from above", player.health == hp and player._shield_dir == Vector2.UP)
+	check("hold up: blocks from above", player.health == hp and player.shield.direction == Vector2.UP)
 	Input.action_release("move_up")
 	await frames(40)
 
@@ -1744,9 +1832,9 @@ func _run_shield_drops_menu() -> void:
 	player.ink = 2.0
 	player.take_damage(1, player.global_position + Vector2(40, 0))
 	await frames(3)
-	check("out of ink: stops the hit but the shield breaks", player.health == hp and not player._shield_up)
+	check("out of ink: stops the hit but the shield breaks", player.health == hp and not player.shield.is_up)
 	await frames(int(player.shield_break_time * 60.0) + 5)
-	check("...and comes back later", player._shield_up)
+	check("...and comes back later", player.shield.is_up)
 	Input.action_release("arm_1")
 	await frames(10)
 
@@ -1761,7 +1849,7 @@ func _run_shield_drops_menu() -> void:
 		var stunned := false
 		for i in 400:
 			await get_tree().physics_frame
-			if e.phase == Attacker.Phase.RECOVER and player._shield_rest_t > 0.0:
+			if e.phase == Attacker.Phase.RECOVER and player.shield.rest_t > 0.0:
 				stunned = true
 				break
 		check("shield stops a real %s attack and dazes it" % kind, stunned and player.health == player.max_health)
@@ -1804,7 +1892,7 @@ func _run_shield_drops_menu() -> void:
 	Input.action_press("move_down")
 	await tap("arm_2")
 	await frames(3)
-	check("down + forward slash hits an enemy in front (aimed %s)" % player._attack_dir, ahead.health < ahead.max_health)
+	check("down + forward slash hits an enemy in front (aimed %s)" % player.slash.direction, ahead.health < ahead.max_health)
 	Input.action_release("move_right")
 	Input.action_release("move_down")
 	ahead.free()
@@ -1820,7 +1908,7 @@ func _run_shield_drops_menu() -> void:
 	level.add_child(far_rock)
 	await frames(5)
 	var far_arm: Arm = player._arms[2]
-	player._attach(far_arm, far_rock)
+	player.carrying.attach(far_arm, far_rock)
 	far_rock.grab()
 	var yank := 0.0
 	for i in 40:
@@ -1899,9 +1987,9 @@ func _run_shield_drops_menu() -> void:
 	await frames(30)
 
 	# --- the menu
-	var menu := Game.get_node("ToolMenu") as ToolMenu
+	var menu := (Game.get_node("GameMenu") as GameMenu).tools
 	await _menu_tap("menu")
-	check("menu opens and pauses", menu.visible and get_tree().paused)
+	check("menu opens and pauses", menu.is_visible_in_tree() and get_tree().paused)
 	check("lists every tool", menu._tools.size() == Tools.INFO.size())
 	await _menu_tap("arm_4")  # the first tool, Slash, is highlighted
 	check("arm key puts the highlighted tool there; the slots swap", Game.loadout[3] == Tools.SLASH and Game.loadout[1] == Tools.NONE)
@@ -1912,10 +2000,10 @@ func _run_shield_drops_menu() -> void:
 	menu._tools[0].pressed.emit()
 	check("clicking a slot, then a tool", Game.loadout[2] == Tools.SLASH and Game.loadout[3] == Tools.NONE)
 	await _menu_tap("menu")
-	check("closes and unpauses", not menu.visible and not get_tree().paused)
+	check("closes and unpauses", not menu.is_visible_in_tree() and not get_tree().paused)
 	await frames(30)
 	await tap("arm_3")
-	check("the arm uses its new tool", player._attack_cd > 0.0 and player._arms[2].state == Player.Tentacle.IDLE)
+	check("the arm uses its new tool", player.slash.cooldown > 0.0 and player._arms[2].state == Arm.State.IDLE)
 	Game.equip(0, Tools.SHIELD)
 	Game.equip(1, Tools.SLASH)
 	check("back to the starting tools", Game.loadout.slice(0, 4) == ([Tools.SHIELD, Tools.SLASH, Tools.NONE, Tools.NONE] as Array[StringName]))
@@ -1951,7 +2039,7 @@ func _run_two_tentacles() -> void:
 	Input.action_press("arm_3")
 	await frames(20)
 	check("tentacle 1 grabs the near pebble", player._arms[2].held == near and near.is_held()
-		and player._arms[3].state == Player.Tentacle.IDLE)
+		and player._arms[3].state == Arm.State.IDLE)
 	Input.action_press("arm_4")
 	await frames(20)
 	check("tentacle 2 grabs the other one at the same time", player._arms[3].held == far and far.is_held()
@@ -1959,7 +2047,7 @@ func _run_two_tentacles() -> void:
 	Input.action_release("arm_3")
 	Input.action_release("arm_4")
 	await tap("arm_2")
-	check("...and you can still slash", player._attack_cd > 0.0)
+	check("...and you can still slash", player.slash.cooldown > 0.0)
 	await tap("arm_3")
 	check("each arm throws its own pebble", not near.is_held() and near.linear_velocity.length() > 400.0 and far.is_held())
 	await frames(20)
@@ -2051,7 +2139,6 @@ func _run_two_tentacles() -> void:
 			break
 	check("airborne enemy: thrown pebble knocks it up and away (v %.0f, %.0f)" % [knocked.x, knocked.y],
 		c.health < hp_c and knocked.x > 100.0 and knocked.y <= -c.air_knock_up + 50.0)
-	rock.queue_free()
 	c.queue_free()
 	await frames(30)
 
@@ -2099,6 +2186,8 @@ func _run_two_tentacles() -> void:
 	await frames(30)
 
 	# --- a pebble you're holding isn't knocked away by your own slash
+	rock = PEBBLE_SCENE.instantiate() as Pebble
+	level.add_child(rock)
 	_teleport(Vector2(4 * TILE, ground_y))
 	player.facing = 1
 	rock.teleport(player.global_position + Vector2(60, 21 - Pebble.RADIUS - 0.5))
@@ -2112,7 +2201,7 @@ func _run_two_tentacles() -> void:
 	Input.action_release("arm_2")
 	await frames(5)
 	check("slashing doesn't knock a held pebble away", was_held and rock.is_held()
-		and player._arms[2].state == Player.Tentacle.HOLD)
+		and player._arms[2].state == Arm.State.HOLD)
 
 	# --- something held gets stuck: the arm never stretches past its reach, and
 	# pulling on lets go of it instead of holding you there
@@ -2144,7 +2233,7 @@ func _run_two_tentacles() -> void:
 	await frames(2)
 	Input.action_release("arm_2")
 	Input.action_release("move_down")
-	check("down + attack on the ground slashes into the floor", player._attack_dir == Vector2.DOWN and player.is_on_floor())
+	check("down + attack on the ground slashes into the floor", player.slash.direction == Vector2.DOWN and player.is_on_floor())
 	await frames(int(player.attack_cooldown * 60.0) + 5)
 	_teleport(Vector2(43 * TILE - 12, 15 * TILE))
 	await hold("move_right", 10)
@@ -2154,14 +2243,14 @@ func _run_two_tentacles() -> void:
 	await frames(2)
 	Input.action_release("arm_2")
 	check("on a wall, press toward it: look and slash into the wall (facing %d)" % player.facing,
-		player.state == Player.State.CLING and player.facing == 1 and player._attack_dir == Vector2.RIGHT)
+		player.state == Player.State.CLING and player.facing == 1 and player.slash.direction == Vector2.RIGHT)
 	Input.action_release("move_right")
 	await frames(int(player.attack_cooldown * 60.0) + 5)
 	Input.action_press("arm_2")
 	await frames(2)
 	Input.action_release("arm_2")
 	check("...and let go of the direction to slash away from it",
-		player.state == Player.State.CLING and player._attack_dir == Vector2.LEFT)
+		player.state == Player.State.CLING and player.slash.direction == Vector2.LEFT)
 	await frames(int(player.attack_cooldown * 60.0) + 5)
 	_teleport(Vector2(9 * TILE + 16, ground_y))
 	await frames(15)
@@ -2173,7 +2262,7 @@ func _run_two_tentacles() -> void:
 	await frames(2)
 	Input.action_release("arm_2")
 	Input.action_release("move_up")
-	check("on a ceiling, up + attack slashes into it", player.state == Player.State.CEILING and player._attack_dir == Vector2.UP)
+	check("on a ceiling, up + attack slashes into it", player.state == Player.State.CEILING and player.slash.direction == Vector2.UP)
 	Input.action_press("jump")
 	await frames(2)
 	Input.action_release("jump")
@@ -2250,7 +2339,8 @@ func _run_aim_and_lean(ground_y: float) -> void:
 		var was_hit := foe.health < foe.max_health
 		check("a rock thrown straight ahead %s the enemy at %s" % ["hits" if was_hit else "misses", spot], held and was_hit == (spot.y > 0.0))
 		foe.free()
-		rock.queue_free()
+		if is_instance_valid(rock):
+			rock.queue_free()
 		await frames(10)
 
 	# --- tentacles still help a little: a bit off is fine, way off isn't
@@ -2295,7 +2385,7 @@ func _run_aim_and_lean(ground_y: float) -> void:
 			await frames(4)
 			await tap("arm_3")
 			await frames(10)
-			check("a tentacle slips off it", not foe.is_held() and player._arms[2].state != Player.Tentacle.HOLD)
+			check("a tentacle slips off it", not foe.is_held() and player._arms[2].state != Arm.State.HOLD)
 			await frames(int(foe.wary_time * 60.0))
 			check("...but only for a moment", not foe.is_wary())
 		else:
@@ -2320,21 +2410,21 @@ func _run_aim_and_lean(ground_y: float) -> void:
 	Input.action_release("move_right")
 	await frames(int(player.wrap_grace * 60.0) + 4)
 	var home := player.global_position
-	check("the tentacle stays planted on a normal wall", player.state == Player.State.CLING and player._grips == ([player._arms[2]] as Array[Arm]))
+	check("the tentacle stays planted on a normal wall", player.state == Player.State.CLING and player.grips.arms == ([player._arms[2]] as Array[Arm]))
 	await hold("move_left", 45)
 	var out := home.x - player.global_position.x
 	check("holding away leans out without letting go (%.0f px)" % out,
 		player.state == Player.State.LEAN and out > 40.0 and out < player.lean_reach + 6.0)
 	Input.action_press("move_left")
 	await tap("arm_2")
-	check("can slash while leaning out", player._attack_t > 0.0 and player.state == Player.State.LEAN)
+	check("can slash while leaning out", player.slash.active_t > 0.0 and player.state == Player.State.LEAN)
 	Input.action_release("move_left")
 	await frames(45)
 	check("letting go swings back onto the wall", player.state == Player.State.CLING and player.global_position.distance_to(home) < 6.0)
 	await hold("move_left", 30)
 	await tap("jump")
 	check("jump leaves the wall and frees the arm", player.state == Player.State.NORMAL and player.velocity.y < 0.0
-		and player.velocity.x < 0.0 and player._grips.is_empty())
+		and player.velocity.x < 0.0 and player.grips.arms.is_empty())
 	await frames(60)
 
 	# --- both arms thrown at a wall at once: pulled there once, both stay on it
@@ -2344,13 +2434,13 @@ func _run_aim_and_lean(ground_y: float) -> void:
 	await tap("arm_3")
 	Input.action_release("arm_4")
 	await frames(30)
-	check("two arms thrown at a wall both stay planted", player.state == Player.State.CLING and player._grips.size() == 2)
+	check("two arms thrown at a wall both stay planted", player.state == Player.State.CLING and player.grips.arms.size() == 2)
 	Input.action_release("move_right")
 	await hold("move_left", 30)
 	var out2 := player.state == Player.State.LEAN
 	await tap("arm_4")
 	await frames(2)
-	check("leaning out: one arm letting go leaves you on the other", out2 and player.state == Player.State.LEAN and player._grips.size() == 1)
+	check("leaning out: one arm letting go leaves you on the other", out2 and player.state == Player.State.LEAN and player.grips.arms.size() == 1)
 	await _let_go()
 	await frames(60)
 
@@ -2366,7 +2456,7 @@ func _run_aim_and_lean(ground_y: float) -> void:
 	await hold("move_up", 40)
 	var risen := ground.y - player.global_position.y
 	check("planted on the ground: hold up to rise off it (%.0f px)" % risen,
-		player.state == Player.State.LEAN and player._grips.size() == 2 and risen > 40.0 and risen < player.lean_reach + 6.0)
+		player.state == Player.State.LEAN and player.grips.arms.size() == 2 and risen > 40.0 and risen < player.lean_reach + 6.0)
 	Input.action_press("move_up")
 	await hold("move_right", 40)
 	var walked := player.global_position - ground
@@ -2375,7 +2465,7 @@ func _run_aim_and_lean(ground_y: float) -> void:
 		player.state == Player.State.LEAN and walked.x > 120.0 and walked.y < -25.0)
 	await frames(50)
 	check("letting go sets you back down where you are, still attached", player.state == Player.State.NORMAL and player.is_on_floor()
-		and player._grips.size() == 2 and player.global_position.x - ground.x > 110.0)
+		and player.grips.arms.size() == 2 and player.global_position.x - ground.x > 110.0)
 	_teleport(Vector2(5 * TILE, ground_y))  # clear of the ledge again
 	await _let_go()
 	Input.action_press("move_down")
@@ -2384,7 +2474,7 @@ func _run_aim_and_lean(ground_y: float) -> void:
 	await frames(12)
 	await hold("move_up", 20)
 	await hold("jump", 12)  # (a quick tap is a small hop)
-	check("jumping from up there frees them", player.velocity.y < -100.0 and player._grips.is_empty())
+	check("jumping from up there frees them", player.velocity.y < -100.0 and player.grips.arms.is_empty())
 	await frames(80)
 	await hold("move_up", 15)
 	check("without planted arms, up does nothing on the ground", player.state == Player.State.NORMAL and player.is_on_floor())
@@ -2405,7 +2495,7 @@ func _run_aim_and_lean(ground_y: float) -> void:
 	check("planted on a ceiling: lean down, sideways too (%.0f, %.0f)" % [hung.x, hung.y],
 		player.state == Player.State.LEAN and hung.y > 30.0 and hung.x > 20.0)
 	await frames(50)
-	check("...and back up to it", player.state == Player.State.CEILING and player._grips.size() == 1)
+	check("...and back up to it", player.state == Player.State.CEILING and player.grips.arms.size() == 1)
 	await _let_go()
 	await tap("jump")
 	await frames(60)
@@ -2471,9 +2561,9 @@ func _run_aim_and_lean(ground_y: float) -> void:
 	await tap("arm_4")
 	Input.action_release("move_up")
 	await frames(40)
-	var mid_y := (player._span_lo + player._span_hi) * 0.5
-	check("an arm thrown up from the floor holds you between floor and ceiling (%.0f px high)" % (player._span_hi - player._span_lo),
-		player.state == Player.State.SPAN and player._span_axis == Vector2.DOWN and absf(player.global_position.y - mid_y) < 4.0)
+	var mid_y := (player.grips.span_lo + player.grips.span_hi) * 0.5
+	check("an arm thrown up from the floor holds you between floor and ceiling (%.0f px high)" % (player.grips.span_hi - player.grips.span_lo),
+		player.state == Player.State.SPAN and player.grips.span_axis == Vector2.DOWN and absf(player.global_position.y - mid_y) < 4.0)
 	var from_x := player.global_position.x
 	var highest := 0.0
 	var lowest := 0.0
@@ -2487,7 +2577,7 @@ func _run_aim_and_lean(ground_y: float) -> void:
 		player.state == Player.State.SPAN and absf(player.global_position.x - from_x - player.run_speed * 50.0 / 60.0) < 30.0 and highest < -6.0 and lowest > 6.0)
 	await tap("arm_3")
 	await frames(50)
-	check("letting go of the floor pulls you up to the ceiling", player.state == Player.State.CEILING and player._grips.size() == 1)
+	check("letting go of the floor pulls you up to the ceiling", player.state == Player.State.CEILING and player.grips.arms.size() == 1)
 	await _let_go()
 	await tap("jump")
 	await frames(80)
@@ -2504,9 +2594,9 @@ func _run_aim_and_lean(ground_y: float) -> void:
 	await frames(20)
 	await tap("arm_4")  # no direction: away from the wall you're on
 	await frames(35)
-	var middle := (player._span_lo + player._span_hi) * 0.5
-	check("an arm thrown across from your wall holds you between both (%.0f px wide)" % (player._span_hi - player._span_lo),
-		player.state == Player.State.SPAN and player._grips.size() == 2 and absf(player.global_position.x - middle) < 4.0)
+	var middle := (player.grips.span_lo + player.grips.span_hi) * 0.5
+	check("an arm thrown across from your wall holds you between both (%.0f px wide)" % (player.grips.span_hi - player.grips.span_lo),
+		player.state == Player.State.SPAN and player.grips.arms.size() == 2 and absf(player.global_position.x - middle) < 4.0)
 	await frames(30)
 	var from_y := player.global_position.y
 	Input.action_press("move_up")
@@ -2526,12 +2616,12 @@ func _run_aim_and_lean(ground_y: float) -> void:
 	await tap("arm_3")
 	await frames(45)
 	check("letting go of the right wall swings you onto the left one", player.state == Player.State.CLING
-		and player._wall_dir == -1 and player._grips.size() == 1)
+		and player._wall_dir == -1 and player.grips.arms.size() == 1)
 	await tap("arm_3")
 	await frames(30)
 	var again := player.state == Player.State.SPAN
 	await tap("jump")
-	check("jump lets go of both", again and player.state == Player.State.NORMAL and player._grips.is_empty() and player.velocity.y < 0.0)
+	check("jump lets go of both", again and player.state == Player.State.NORMAL and player.grips.arms.is_empty() and player.velocity.y < 0.0)
 	await frames(70)
 
 	# --- pressing the planted arm again lets go; without a tentacle nothing changed
@@ -2544,7 +2634,7 @@ func _run_aim_and_lean(ground_y: float) -> void:
 	var leaning := player.state == Player.State.LEAN
 	await tap("arm_3")
 	await frames(2)
-	check("pressing its arm again lets go", leaning and player.state == Player.State.NORMAL and player._grips.is_empty())
+	check("pressing its arm again lets go", leaning and player.state == Player.State.NORMAL and player.grips.arms.is_empty())
 	await frames(60)
 	_teleport(Vector2(43 * TILE - 12, 14 * TILE))
 	await hold("move_right", 15)
@@ -2617,7 +2707,7 @@ func _run_ink() -> void:
 	Input.action_press("arm_3")
 	await frames(30)
 	var gap := c.global_position.x - player.global_position.x
-	check("holding the tentacle grabs the enemy", c.is_held() and player._arms[2].state == Player.Tentacle.HOLD)
+	check("holding the tentacle grabs the enemy", c.is_held() and player._arms[2].state == Arm.State.HOLD)
 	check("held enemy pinned in slash range (%.0f px)" % gap, gap > 25.0 and gap < 70.0)
 	# slash the enemy you're holding
 	var hp := c.health
@@ -2669,7 +2759,7 @@ func _run_ink() -> void:
 	Input.action_press("arm_3")
 	for i in 60:
 		await get_tree().physics_frame
-		if player._is_eating():
+		if player.carrying.is_eating():
 			break
 	Input.action_press("move_left")
 	await frames(20)
@@ -2678,9 +2768,9 @@ func _run_ink() -> void:
 	Input.action_press("arm_4")
 	await frames(3)
 	check("chewing: you crawl along (%.0f px/s vs %.0f)" % [chew_v, player.run_speed],
-		player._is_eating() and chew_v > 20.0 and chew_v < player.run_speed * 0.4)
-	check("chewing: can't slash", player._is_eating() and player._attack_cd <= 0.0)
-	check("chewing: can't throw the other tentacle", player._is_eating() and player._arms[3].state == Player.Tentacle.IDLE)
+		player.carrying.is_eating() and chew_v > 20.0 and chew_v < player.run_speed * 0.4)
+	check("chewing: can't slash", player.carrying.is_eating() and player.slash.cooldown <= 0.0)
+	check("chewing: can't throw the other tentacle", player.carrying.is_eating() and player._arms[3].state == Arm.State.IDLE)
 	Input.action_release("arm_2")
 	Input.action_release("arm_4")
 	var chew_y := player.global_position.y
@@ -2691,10 +2781,10 @@ func _run_ink() -> void:
 		chew_peak = minf(chew_peak, player.global_position.y)
 	Input.action_release("jump")
 	check("chewing: only a tiny hop (%.0f px vs %.0f)" % [chew_y - chew_peak, player.jump_height],
-		player._is_eating() and chew_y - chew_peak > 3.0 and chew_y - chew_peak < player.jump_height * 0.25)
+		player.carrying.is_eating() and chew_y - chew_peak > 3.0 and chew_y - chew_peak < player.jump_height * 0.25)
 	for i in 90:
 		await get_tree().physics_frame
-		if not player._is_eating():
+		if not player.carrying.is_eating():
 			break
 	Input.action_release("arm_3")
 	await frames(30)
@@ -2704,7 +2794,7 @@ func _run_ink() -> void:
 	await frames(20)
 	Input.action_press("arm_2")
 	await frames(2)
-	check("...and you can slash again", player._attack_cd > 0.0)
+	check("...and you can slash again", player.slash.cooldown > 0.0)
 	Input.action_release("arm_2")
 	await frames(30)
 
@@ -2801,22 +2891,22 @@ func _run_dash_and_planted() -> void:
 		await tap("arm_%d" % (i + 1))
 	Input.action_release("move_down")
 	await frames(12)
-	var planted := player._grips.size()
+	var planted := player.grips.arms.size()
 	Input.action_press("move_right")
 	await frames(30)
 	var top := player.velocity.x
 	var stretched := 0.0
 	for i in 10:
 		await get_tree().physics_frame
-		for arm in player._grips:
+		for arm in player.grips.arms:
 			stretched = maxf(stretched, (arm.anchor - player.global_position).length())
 	check("four arms on the ground: %.0f px/s (running is %.0f)" % [top, player.run_speed],
 		planted == 4 and absf(top - player.run_speed * 2.6) < 20.0)
-	check("they step along with you (never further than %.0f px)" % stretched, stretched < 85.0 and player._grips.size() == 4)
+	check("they step along with you (never further than %.0f px)" % stretched, stretched < 85.0 and player.grips.arms.size() == 4)
 	await tap("jump")
 	await frames(14)
 	check("jumping frees them, but keeps the speed (%.0f)" % player.velocity.x,
-		player._grips.is_empty() and player.velocity.x > player.run_speed * 1.4)
+		player.grips.arms.is_empty() and player.velocity.x > player.run_speed * 1.4)
 	Input.action_release("move_right")
 	await frames(70)
 
@@ -2830,7 +2920,7 @@ func _run_dash_and_planted() -> void:
 	Input.action_release("move_down")
 	await frames(25)
 	check("down + arm while running plants it on the move (%.0f)" % player.velocity.x,
-		player._grips.size() == 1 and absf(player.velocity.x - player.run_speed * 1.4) < 8.0)
+		player.grips.arms.size() == 1 and absf(player.velocity.x - player.run_speed * 1.4) < 8.0)
 	Input.action_release("move_right")
 	await _let_go()
 	Game.equip(0, Tools.SHIELD)
@@ -2930,6 +3020,224 @@ func _run_steer_and_ledges() -> void:
 	Input.action_release("move_right")
 	check("walking off a ledge without down doesn't hang", not hung)
 	await frames(60)
+
+
+## Nothing here falls, flies or stops like it would in air (see Water).
+func _run_water() -> void:
+	print("  -- under water --")
+	var open_water := Vector2(12 * TILE + 16, 14 * TILE)
+	_teleport(Vector2(5 * TILE, 23 * TILE - 21))
+	player._invuln_t = 60.0
+
+	# --- the body doesn't sway or wobble about while we move (it makes people motion sick)
+	var leaned := 0.0
+	var beats := 0  # how often it turned from growing to shrinking or back
+	var width := player.visual.scale.x
+	var way := 0.0
+	for step in 120:
+		if step % 30 == 0:
+			Input.action_release("move_left" if step % 60 == 0 else "move_right")
+			Input.action_press("move_right" if step % 60 == 0 else "move_left")
+		if step == 40:
+			Input.action_press("jump")
+		await get_tree().physics_frame
+		await get_tree().process_frame
+		leaned = maxf(leaned, maxf(absf(player.visual.skew), absf(player.visual.rotation)))
+		var change := player.visual.scale.x - width
+		if absf(change) > 0.002:
+			beats += int(signf(change) == -way)
+			way = signf(change)
+		width = player.visual.scale.x
+	for key: String in ["move_left", "move_right", "jump"]:
+		Input.action_release(key)
+	check("running to and fro and jumping, the body stays upright (%.2f) and doesn't wobble (%d)" % [leaned, beats], leaned < 0.01 and beats <= 3)
+	await frames(30)
+	_teleport(Vector2(5 * TILE, 23 * TILE - 21))
+
+	# --- flung by something that caught us, we leave bubbles behind, but only on the way
+	player.heal(player.max_health)
+	player._invuln_t = 0.0
+	var catcher := Node2D.new()
+	level.add_child(catcher)
+	catcher.global_position = player.global_position + Vector2(0, -40)
+	var caught := player.catch_by(catcher, 1)
+	player.fling_at(player.global_position + Vector2(200, -60), 0)
+	await frames(3)
+	var bubbles: CPUParticles2D = player.visual._wake
+	var on_the_way := player.is_flung() and bubbles.emitting
+	await until(func() -> bool: return player.state == Player.State.NORMAL and player.is_on_floor(), 200)
+	await frames(60)
+	check("flung through the water you leave bubbles behind, and not for ever after", caught and on_the_way and not bubbles.emitting)
+	catcher.free()
+	player.heal(player.max_health)
+	player._invuln_t = 60.0
+	_teleport(Vector2(5 * TILE, 23 * TILE - 21))
+
+	# --- creatures sink at a steady speed, the heavy ones faster
+	var sinking: Array[float] = []
+	for path: String in ["mite", "crawler", "brute"]:
+		var foe := (load("res://enemies/%s.tscn" % path) as PackedScene).instantiate() as Crawler
+		foe.position = open_water
+		foe.speed = 0.0
+		level.add_child(foe)
+		await frames(55)
+		sinking.append(foe.velocity.y)
+		foe.free()
+	check("small creatures sink slowly, heavy ones faster %s" % [sinking.map(roundi)],
+		sinking[0] > 100.0 and sinking[0] < sinking[1] and sinking[1] < sinking[2] and sinking[2] < 220.0)
+
+	# --- knocked away in mid-water one keeps drifting, and loses speed evenly
+	var c := await _spawn_test_crawler()
+	c.global_position = open_water
+	c.speed = 0.0
+	await frames(3)
+	c.take_hit(1, Vector2.RIGHT)
+	var hardest := 0.0
+	var before := c.velocity.x
+	for i in 25:
+		await get_tree().physics_frame
+		hardest = maxf(hardest, before - c.velocity.x)
+		before = c.velocity.x
+	check("knocked off its feet it drifts on (%.0f px/s) without a jolt (%.0f)" % [before, hardest], before > 20.0 and hardest < 40.0)
+	c.free()
+
+	# --- snacks: dropped ones sink slower than a pebble, others drift back to where they live
+	var crumb := SNACK_SCENE.instantiate() as Snack
+	crumb.position = open_water
+	crumb.pop_out(Vector2(110, -120))
+	level.add_child(crumb)
+	await frames(70)
+	check("dropped snacks sink slowly (%.0f px/s)" % crumb._drift.y, crumb._drift.y > 40.0 and crumb._drift.y < 70.0)
+	crumb.free()
+	var snack := SNACK_SCENE.instantiate() as Snack
+	snack.position = open_water
+	level.add_child(snack)
+	await frames(2)
+	snack.grab()
+	snack.hold_point = open_water + Vector2(60, 0)
+	await frames(30)
+	snack.release_hold()
+	await frames(2)
+	var let_go := snack.position.distance_to(open_water)
+	await frames(240)
+	check("let go of one and it drifts home (from %.0f to %.0f px)" % [let_go, snack.position.distance_to(open_water)],
+		let_go > 40.0 and snack.position == open_water)
+	snack.free()
+
+	var scrap := (load("res://world/scrap.tscn") as PackedScene).instantiate() as Scrap
+	scrap.position = open_water
+	level.add_child(scrap)
+	await frames(2)
+	scrap.grab()
+	scrap.hold_point = open_water + Vector2(60, 0)
+	await frames(30)
+	scrap.release_hold()
+	await frames(2)
+	let_go = scrap.position.distance_to(open_water)
+	await frames(240)
+	check("...and so do things you can take with you (from %.0f px)" % let_go, let_go > 40.0 and scrap.position == open_water)
+	scrap.free()
+
+	# --- a dash runs out instead of stopping dead, and stirs up what's lying around
+	var pebble := PEBBLE_SCENE.instantiate() as Pebble
+	level.add_child(pebble)
+	Game.unlock(Abilities.DASH)
+	player.ink = player.max_ink
+	player.facing = 1
+	_teleport(Vector2(5 * TILE, 23 * TILE - 21))
+	pebble.teleport(player.global_position + Vector2(75, 14))
+	await frames(40)
+	var lay := pebble.global_position.x
+	var from := player.global_position.x
+	Input.action_press("dash")
+	await frames(2)
+	Input.action_release("dash")
+	var at := player.global_position.x
+	var last := 0.0
+	hardest = 0.0
+	for i in 50:
+		await get_tree().physics_frame
+		var speed := (player.global_position.x - at) * 60.0
+		at = player.global_position.x
+		hardest = maxf(hardest, last - speed)
+		last = speed
+	check("a dash runs out softly (%.0f px/s at once at most) after %.0f px" % [hardest, at - from], hardest < 170.0 and at - from > 100.0 and at - from < 125.0)
+	check("...and pushes a pebble aside (%.0f px)" % absf(pebble.global_position.x - lay), absf(pebble.global_position.x - lay) > 2.0)
+	pebble.free()
+
+	# --- something thrown to you doesn't jump about on its way
+	var keepsake := (load("res://world/keepsake.tscn") as PackedScene).instantiate() as Keepsake
+	keepsake.position = open_water
+	level.add_child(keepsake)
+	keepsake.give_up(open_water + Vector2(-150, -120))
+	var furthest := 0.0
+	var was := keepsake.position
+	for i in 70:
+		await get_tree().physics_frame
+		furthest = maxf(furthest, keepsake.position.distance_to(was))
+		was = keepsake.position
+	check("a keepsake flies smoothly (%.0f px a frame at most) and arrives" % furthest, furthest < 14.0 and keepsake.reachable and keepsake.position == open_water)
+	keepsake.free()
+
+
+## The debug option (F7).
+func _run_invulnerable() -> void:
+	print("  -- invulnerable --")
+	var key := InputEventAction.new()
+	key.action = "debug_invulnerable"
+	key.pressed = true
+	_teleport(Vector2(5 * TILE, 23 * TILE - 21))
+	player.heal(99)
+	player._invuln_t = 0.0
+	await frames(5)
+	var full := player.health
+	var hud := level.find_children("*", "Hud", true, false)[0] as Hud
+	Debug._unhandled_input(key)
+	check("its key turns it on, and the hearts gold", Debug.invulnerable and hud._masks[0].color == Hud.MASK_SAFE)
+	player.take_damage(1, player.global_position + Vector2(40, 0))
+	check("a hit does nothing", player.health == full and player.state == Player.State.NORMAL)
+	check("you can't be caught either", not player.catch_by(player, 1) and player.state == Player.State.NORMAL)
+	player.hit_hazard()
+	check("spikes send you back, but cost nothing", player.health == full and player.state == Player.State.FROZEN)
+	await frames(60)
+	Debug._unhandled_input(key)
+	player._invuln_t = 0.0
+	player.take_damage(1, player.global_position + Vector2(40, 0))
+	check("off again, hits hurt", not Debug.invulnerable and player.health == full - 1 and hud._masks[0].color != Hud.MASK_SAFE)
+	player.heal(99)
+	await frames(60)
+
+
+## A slash or a tentacle bursts them, and they don't get in the way of anything.
+func _run_mushrooms() -> void:
+	print("  -- mushrooms --")
+	var floor_y := 23 * TILE
+	var clumps: Array[Glow] = []
+	for x: float in [45.0, 110.0, 400.0]:
+		var clump := (load("res://world/glow.tscn") as PackedScene).instantiate() as Glow
+		clump.position = Vector2(5 * TILE + x, floor_y)
+		level.add_child(clump)
+		clumps.append(clump)
+	_teleport(Vector2(5 * TILE, floor_y - 21))
+	player.facing = 1
+	player.ink = 10.0
+	await frames(30)
+	check("they aren't cut by walking up to them", not clumps.any(func(c: Glow) -> bool: return c.is_cut))
+	check("and tentacles don't aim at them", player.marker.grab_target is not Glow)
+	await tap("arm_2")
+	await frames(10)
+	check("a slash bursts the one in reach, not the next", clumps[0].is_cut and not clumps[1].is_cut)
+	check("...which gives no ink", player.ink <= 10.0)
+	for food: Node in level.find_children("*", "Snack", true, false):
+		food.free()  # or it goes for that
+	await tap("arm_3")
+	await frames(25)
+	check("a tentacle bursts what it lashes through", clumps[1].is_cut and not clumps[2].is_cut)
+	await frames(30)
+	check("the stems stay, and glow a little", clumps[0]._light.energy > 0.2 and clumps[0]._light.energy < 0.5
+		and (clumps[0].get_node("Visual/Stems") as CanvasItem).visible and not (clumps[0].get_node("Visual/Cap2") as CanvasItem).visible)
+	for clump in clumps:
+		clump.free()
 
 
 ## A fresh crawler in the flat start area, 4 tiles right of the player's test spot.

@@ -20,16 +20,19 @@ static func bring_along(from: String, to := "user://") -> void:
 
 
 ## `keep_old`: the one before stays around as path.old.
-static func store(file: ConfigFile, path: String, keep_old := false) -> Error:
+## (It takes the text itself. Reading numbers and writing them again can change their last
+## digit, so comparing anything but the text would find fault with files that are fine.)
+static func store(text: String, path: String, keep_old := false) -> Error:
 	var fresh := path + ".new"
-	var err := file.save(fresh)
-	if err != OK:
-		return err
-	var check := ConfigFile.new()
-	if check.load(fresh) != OK or check.encode_to_text() != file.encode_to_text():
+	var file := FileAccess.open(fresh, FileAccess.WRITE)
+	if file == null:
+		return FileAccess.get_open_error()
+	file.store_string(text)
+	file.close()
+	if FileAccess.get_file_as_string(fresh) != text:
 		return ERR_FILE_CORRUPT  # disk full, most likely
 	if keep_old and FileAccess.file_exists(path):
-		err = DirAccess.rename_absolute(path, path + ".old")
+		var err := DirAccess.rename_absolute(path, path + ".old")
 		if err != OK:
 			return err
 	return DirAccess.rename_absolute(fresh, path)

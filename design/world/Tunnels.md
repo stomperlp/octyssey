@@ -5,7 +5,8 @@ Plain dark holes, in walls or in the background. With [[Squeeze]] you slip in an
 
 - [[Mother's Cave]]: only the one you start in, it leads nowhere
 - [[The way out]]: one into the den. (The four burrows lead nowhere.)
-- [[The reef]]: start, upper path and arena; and one into the nook
+- [[The reef]]: start, west island and far right; and one into the nook
 - [[Kresnek's den]]: eleven, and [[Kresnek the Devourer|Kresnek]] uses them too. After a lost rematch, rubble blocks the one to [[Kresnek's cave]].
+- [[Kresnek's cave]]: one that leads nowhere
 
 The other holes: [[Save holes]], [[Transition holes]]

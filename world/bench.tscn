@@ -1,38 +1,40 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://c2c3wx0yqpqi3"]
 
-[ext_resource type="Script" path="res://world/bench.gd" id="1_bench"]
+[ext_resource type="Script" uid="uid://b3sgihyblibkp" path="res://world/bench.gd" id="1_bench"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_spot"]
 size = Vector2(96, 60)
 
-[node name="Bench" type="Area2D"]
+[node name="Bench" type="Area2D" unique_id=1614368914]
 z_index = -1
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("1_bench")
 label = "Work"
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=774876751]
 position = Vector2(0, -30)
 shape = SubResource("RectangleShape2D_spot")
+debug_color = Color(0, 0.6, 0.7, 0.12)
 
-[node name="Foot1" type="Polygon2D" parent="."]
+[node name="Foot1" type="Polygon2D" parent="." unique_id=1073178547]
 color = Color(0.25, 0.27, 0.34, 1)
 polygon = PackedVector2Array(-28, 0, -25, -18, -13, -18, -11, 0)
 
-[node name="Foot2" type="Polygon2D" parent="."]
+[node name="Foot2" type="Polygon2D" parent="." unique_id=2085352272]
 color = Color(0.25, 0.27, 0.34, 1)
 polygon = PackedVector2Array(10, 0, 13, -18, 25, -18, 29, 0)
 
-[node name="Slab" type="Polygon2D" parent="."]
+[node name="Slab" type="Polygon2D" parent="." unique_id=1418864085]
 color = Color(0.36, 0.39, 0.47, 1)
 polygon = PackedVector2Array(-37, -17, -39, -25, -31, -29, 27, -30, 38, -26, 36, -17, 8, -15)
 
-[node name="Top" type="Polygon2D" parent="."]
+[node name="Top" type="Polygon2D" parent="." unique_id=664662966]
 color = Color(0.47, 0.51, 0.6, 1)
 polygon = PackedVector2Array(-39, -25, -31, -29, 27, -30, 38, -26, 10, -25)
 
-[node name="Prompt" type="Label" parent="."]
+[node name="Prompt" type="Label" parent="." unique_id=560297377]
+visible = false
 z_index = 20
 offset_left = -120.0
 offset_top = -92.0

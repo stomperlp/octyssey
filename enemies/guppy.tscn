@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://wk0x55fsip81"]
 
-[ext_resource type="Script" path="res://enemies/guppy.gd" id="1_guppy"]
+[ext_resource type="Script" uid="uid://dakqj3trb6d5t" path="res://enemies/guppy.gd" id="1_guppy"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
 size = Vector2(22, 14)
@@ -8,7 +8,7 @@ size = Vector2(22, 14)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_contact"]
 size = Vector2(20, 12)
 
-[node name="Guppy" type="CharacterBody2D"]
+[node name="Guppy" type="CharacterBody2D" unique_id=1153749529]
 script = ExtResource("1_guppy")
 weight = 0
 speed = 38.0
@@ -19,37 +19,39 @@ hover_height = 34.0
 roam_distance = 70.0
 resist = 0.0
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=216146621]
 shape = SubResource("RectangleShape2D_body")
+debug_color = Color(0, 0.6, 0.7, 0.12)
 
-[node name="Visual" type="Polygon2D" parent="."]
+[node name="Visual" type="Polygon2D" parent="." unique_id=1552781574]
 color = Color(0.62, 0.72, 0.5, 1)
 polygon = PackedVector2Array(12, -1, 8, -5, 1, -6.5, -5, -4, -9, 0, -5, 4, 1, 6.5, 8, 4, 12, 2)
 
-[node name="Tail" type="Polygon2D" parent="Visual"]
+[node name="Tail" type="Polygon2D" parent="Visual" unique_id=1449373031]
 show_behind_parent = true
 position = Vector2(-7, 0)
 color = Color(0.93, 0.36, 0.42, 1)
 polygon = PackedVector2Array(1, 0, -7, -8, -12, -6, -10, 0, -12, 6, -7, 8)
 
-[node name="Fin" type="Polygon2D" parent="Visual"]
+[node name="Fin" type="Polygon2D" parent="Visual" unique_id=1065746874]
 show_behind_parent = true
 color = Color(0.93, 0.36, 0.42, 1)
 polygon = PackedVector2Array(2, -6, -3, -11, -6, -9, -4, -4)
 
-[node name="Spines" type="Polygon2D" parent="Visual"]
+[node name="Spines" type="Polygon2D" parent="Visual" unique_id=463899976]
 show_behind_parent = true
 color = Color(1, 0.9, 0.85, 1)
 polygon = PackedVector2Array(9, -4, 8, -11, 4, -5, 2, -13, -1, -5, -5, -11, -5, -3, -5, 3, -5, 10, -1, 5, 1, 12, 4, 5, 7, 10, 9, 3)
 
-[node name="Eye" type="Polygon2D" parent="Visual"]
+[node name="Eye" type="Polygon2D" parent="Visual" unique_id=1521137752]
 position = Vector2(6.5, -1.5)
 color = Color(0.1, 0.06, 0.08, 1)
 polygon = PackedVector2Array(-1.8, -1.8, 1.8, -0.6, 1.8, 1.8, -1.8, 1.8)
 
-[node name="ContactDamage" type="Area2D" parent="."]
+[node name="ContactDamage" type="Area2D" parent="." unique_id=238014221]
 collision_layer = 0
 collision_mask = 2
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="ContactDamage"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ContactDamage" unique_id=1936026326]
 shape = SubResource("RectangleShape2D_contact")
+debug_color = Color(1, 0.2, 0.25, 0.15)

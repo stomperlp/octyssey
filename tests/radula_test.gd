@@ -26,6 +26,7 @@ func _ready() -> void:
 	await _leaving_her()
 	await _killing_her()
 	await _from_outside()
+	await _quitting()
 	finish()
 
 
@@ -156,18 +157,27 @@ func _rocks() -> void:
 			her._recover(3.0)
 		var before := her.health
 		pebble.throw(Vector2(800, -20))
-		var caught := await until(func() -> bool: return pebble.is_held(), 40)
+		var caught := false
+		for i in 40:
+			await get_tree().physics_frame
+			caught = is_instance_valid(pebble) and pebble.is_held()
+			if caught or not is_instance_valid(pebble):  # (it breaks when it hits her)
+				break
 		if busy:
 			check("while she's catching her breath, it hits", not caught and her.health < before)
 		else:
 			check("she catches a rock thrown at her", caught and her.health == before)
 			check("...and throws it at you, careful or not", not her.angry and await until(func() -> bool: return her.attack == Radula.Attack.TOSS, 60)
 				and await until(func() -> bool: return pebble.is_flying() and pebble.linear_velocity.x < 0.0, 80))
-		pebble.queue_free()
+		if is_instance_valid(pebble):
+			pebble.queue_free()
 		await frames(2)
+	await _slash_her_rock()
 	her._enter(Radula.State.ROAM)
 	var surfaces := {}
-	for i in 1800:
+	for i in 5400:  # (where she goes is up to chance)
+		if i >= 1800 and surfaces.size() >= 2:
+			break
 		her._rest_t = 100.0
 		if i % 300 == 0:
 			her._get_away()
@@ -176,6 +186,31 @@ func _rocks() -> void:
 		await get_tree().physics_frame
 	check("she climbs the walls too", surfaces.size() >= 2)
 	_player()._invuln_t = 0.0
+
+
+## Your slash takes her rock out of the game, whether she holds it or has thrown it.
+func _slash_her_rock() -> void:
+	var her := _room().radula
+	_ready_at(1000.0)
+	var pebble := (load("res://world/pebble.tscn") as PackedScene).instantiate() as Pebble
+	pebble.position = Vector2(800, 460)
+	_room().add_child(pebble)
+	await frames(2)
+	pebble.throw(Vector2(800, -20))
+	await until(func() -> bool: return pebble != null and pebble.is_held(), 40)
+	pebble.slash_hit(Vector2(-800, 0))
+	await frames(3)
+	check("slash the rock out of her grip, and she knows it's gone", her._rock == null and not her._arms[Radula.CATCHER].busy and pebble.linear_velocity.x < -200.0)
+	_player()._invuln_t = 0.0
+	_ready_at(1000.0)
+	pebble.throw(Vector2(-600, 0), her)
+	check("the overlay shows the rock she threw", pebble.hitboxes().any(func(h: Hitbox) -> bool: return h.place.origin.is_equal_approx(pebble.global_position)))
+	pebble.slash_hit(Vector2(100, 0))
+	pebble.teleport(_player().global_position)
+	pebble.linear_velocity = Vector2(400, 0)
+	await frames(2)
+	check("slashed back, it's yours and doesn't hurt you", _player().health == _player().max_health)
+	pebble.free()
 
 
 func _losing() -> void:
@@ -283,9 +318,10 @@ func _the_bag() -> void:
 	print("  -- the bag --")
 	Game.earn_pearls(12)
 	Game.gain_material(Materials.SCRAP, 2)
-	var bag := Game.get_node("BagMenu") as BagMenu
+	var menu := Game.get_node("GameMenu") as GameMenu
+	var bag := menu.bag
 	await _menu_tap("bag")
-	check("the bag opens and pauses", bag.visible and get_tree().paused)
+	check("the bag opens and pauses", menu.page_open() == bag and get_tree().paused)
 	var names := Belongings.all().map(func(thing: Dictionary) -> String: return thing["name"])
 	check("it holds what you own (%s)" % [names], names == ["Pearls", "Scrap metal", "Radula's tentacle"])
 	check("...each with a picture", Belongings.all().all(func(thing: Dictionary) -> bool: return ResourceLoader.exists(thing["picture"])))
@@ -294,13 +330,13 @@ func _the_bag() -> void:
 	check("...and a few words", bag._title.text == "Radula's tentacle" and bag._text.text != "")
 	await _menu_tap("menu")
 	await get_tree().process_frame
-	var tools := Game.get_node("ToolMenu") as ToolMenu
+	var tools := menu.tools
 	check("on to the tools", tools.visible and not bag.visible and get_tree().paused)
 	await _menu_tap("bag")
 	await get_tree().process_frame
 	check("and back", bag.visible and not tools.visible)
 	await _menu_tap("bag")
-	check("closed, the game goes on", not bag.visible and not get_tree().paused)
+	check("closed, the game goes on", menu.page_open() == null and not get_tree().paused)
 
 
 func _leaving_her() -> void:
@@ -346,7 +382,73 @@ func _from_outside() -> void:
 	check("the way back leads to the tunnel", _path() == EXIT)
 
 
+## Quit at the worst moments, and it's all as you'd expect when you go on.
+func _quitting() -> void:
+	print("  -- quitting --")
+	Game.new_game()
+	await _arrived()
+	var slot := SaveFile.slot
+	await _go("GateToTunnel")
+	Game.earn_pearls(7)
+	await _start_fight()
+	check("the fight starts, and it's saved though you never rested", SaveFile.is_taken(slot) and _note() == "Saved")
+	Game.earn_pearls(1)
+	await _quit_and_go_on()
+	check("quit in the middle: you're in the hole right there", _path() == MOUTH and _player().hole() != null
+		and _player().hole().global_position.distance_to(_room().save.global_position) < 60.0)
+	check("...with what you had when it started", Game.pearls == 7 and _player().health == _player().max_health)
+	check("...and she's still in the way", _fate() == Radula.Fate.UNMET and _room().radula.mood == Radula.Mood.WAITING and not _room().door_out.open and not _room().gates[0].shut)
+
+	await hold("move_right", 20)
+	await _start_fight()
+	_player()._invuln_t = 0.0
+	_player().take_damage(99, Vector2.ZERO)
+	await _arrived()
+	await _quit_and_go_on()
+	check("lose, quit without resting: she remembers", _room()._lost_before() and _player().hole() != null)
+
+	await hold("move_right", 20)
+	await _start_fight()
+	await _beat_her()
+	await frames(20)
+	check("beaten, but she hasn't said anything yet", not get_tree().paused and not _room().radula.is_fighting())
+	await _quit_and_go_on()
+	check("...quit now, and you've still won", _fate() == Radula.Fate.LET_GO and _room().radula.mood == Radula.Mood.CALM and _room().door_out.open)
+
+	await _start_fury()
+	_player()._invuln_t = 0.0
+	_player().take_damage(99, Vector2.ZERO)
+	await frames(5)
+	check("lose the second one: you're lying there", _player().state == Player.State.DOWN and not get_tree().paused)
+	await _quit_and_go_on()
+	check("...quit now, and it still happened", _fate() == Radula.Fate.THROWN_OUT and _room().radula.mood == Radula.Mood.AWAY)
+	check("...and you're on your feet, with the way free", _player().hole() != null and _player().health == _player().max_health and not _player().spared
+		and _room().door_out.open and not _room().gates[1].shut)
+
+	await _start_fury()
+	await _beat_her()
+	await frames(5)
+	await _quit_and_go_on()
+	check("win it and quit: her tentacle still lies there", _fate() == Radula.Fate.HURT and _room().radula.mood == Radula.Mood.BEATEN
+		and not Keepsakes.has(Keepsakes.RADULAS_TENTACLE) and _room().tentacle.visible and _room().tentacle.reachable)
+	Debug.revive_bosses()
+	await _arrived()
+	check("bosses back (for testing): she doesn't know you any more", _fate() == Radula.Fate.UNMET and not _room()._lost_before())
+
+
 # ---------------------------------------------------------------- helpers
+
+func _quit_and_go_on() -> void:
+	Game.to_title()
+	await _arrived()
+	check("back on the title screen, not paused", _path() == Game.TITLE and not get_tree().paused and Engine.time_scale == 1.0)
+	Game.continue_game()
+	await _arrived()
+
+
+func _note() -> String:
+	return _room().hud._note.text
+
 
 func _room() -> CaveMouth:
 	return get_tree().current_scene as CaveMouth

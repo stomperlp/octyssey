@@ -26,7 +26,7 @@ static func pay(player: Player, from: Vector2, amount: int) -> void:
 
 
 ## A pearl to put next to a number.
-static func icon() -> Node2D:
+static func picture() -> Node2D:
 	var node := Node2D.new()
 	node.draw.connect(func() -> void: _draw_pearl(node, Vector2.ZERO, 6.0))
 	return node

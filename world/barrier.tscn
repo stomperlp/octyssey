@@ -1,28 +1,29 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bg0iytjyl6bxh"]
 
-[ext_resource type="Script" path="res://world/barrier.gd" id="1_barrier"]
+[ext_resource type="Script" uid="uid://chj4fdpq3fyte" path="res://world/barrier.gd" id="1_barrier"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_barrier"]
 size = Vector2(32, 96)
 
-[node name="Barrier" type="StaticBody2D"]
+[node name="Barrier" type="StaticBody2D" unique_id=371245315]
 collision_mask = 0
 script = ExtResource("1_barrier")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=518883676]
 position = Vector2(0, -48)
 shape = SubResource("RectangleShape2D_barrier")
+debug_color = Color(0, 0.6, 0.7, 0.12)
 
-[node name="Visual" type="Node2D" parent="."]
+[node name="Visual" type="Node2D" parent="." unique_id=2093196939]
 
-[node name="Slab" type="Polygon2D" parent="Visual"]
+[node name="Slab" type="Polygon2D" parent="Visual" unique_id=1530308306]
 color = Color(0.27, 0.22, 0.33, 1)
 polygon = PackedVector2Array(-16, 0, -16, -96, 16, -96, 16, 0)
 
-[node name="Edge" type="Line2D" parent="Visual"]
+[node name="Edge" type="Line2D" parent="Visual" unique_id=1344159346]
 points = PackedVector2Array(-15, 0, -15, -95, 15, -95, 15, 0)
 width = 2.0
 default_color = Color(0.55, 0.45, 0.62, 1)
 
-[node name="Dots" type="Node2D" parent="."]
+[node name="Dots" type="Node2D" parent="." unique_id=104150272]
 position = Vector2(0, -48)

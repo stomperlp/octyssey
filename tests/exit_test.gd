@@ -22,6 +22,7 @@ func _ready() -> void:
 	await _scene_in_the_middle_of_things()
 	await _scene_and_dying()
 	await _scene_and_starting_over()
+	await _quitting_the_race()
 	finish()
 
 
@@ -187,7 +188,7 @@ func _late() -> void:
 ## Up in the air, slashing, healing, something in your arms: you finish and land, that's all.
 func _scene_in_the_middle_of_things() -> void:
 	await _new_game()
-	var pebble := _room().get_node("Pebble2") as Node2D
+	var pebble := _room().get_node("Pebbles/Pebble2") as Node2D
 	await _stand(Vector2(pebble.global_position.x - 50.0, 66 * TILE))
 	Input.action_press("move_right")
 	await tap("arm_%d" % (Game.loadout.find(Tools.NONE) + 1))
@@ -243,6 +244,25 @@ func _scene_and_starting_over() -> void:
 	await tap("move_up")
 	await frames(60)
 	check("...and they didn't wait for you (%d of %d out)" % [_room().siblings_out(), _room()._all], _path() == EXIT and _room().siblings_out() * 2 > _room()._all)
+
+
+## Closing the game stops the race, for you and for them.
+func _quitting_the_race() -> void:
+	await _new_game()
+	await _last_one_dies()
+	await until(func() -> bool: return _room().siblings_out() > 5, 1800)
+	Game.travel(CAVE, "GateToExit", _player())
+	await frames(60)
+	Game.save_at(get_tree().current_scene.get_node("SaveCave"))
+	var out: int = Game.recall(CaveExit.SIBLINGS_OUT, 0)
+	Game.to_title()
+	await frames(600)
+	Game.continue_game()
+	await frames(60)
+	Game.travel(EXIT, "GateToCave", _player())
+	await frames(60)
+	check("quit during the race and go on: the fight is won and they're still running (%d, then %d out)" % [out, _room().siblings_out()],
+		_room().is_cleared() and not _room().fighting and _room().door.open and _room().siblings_out() >= out and _room().siblings_out() < _room()._all)
 
 
 # ---------------------------------------------------------------- helpers

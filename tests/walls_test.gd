@@ -5,7 +5,7 @@ extends TestCase
 
 const WALL := preload("res://world/breakable.tscn")
 const NAMES := ["weak", "normal", "strong"]
-const FLOOR := Vector2(330, 736)  # an even stretch in the reef
+const FLOOR := Vector2(330, 736)  # an even stretch in the test room
 
 var level: Level
 var player: Player
@@ -13,7 +13,7 @@ var player: Player
 
 func _ready() -> void:
 	get_tree().current_scene = null
-	level = (load("res://levels/reef.tscn") as PackedScene).instantiate()
+	level = (load("res://tests/test_room.tscn") as PackedScene).instantiate()
 	add_child(level)
 	player = level.player
 	for thing in level.get_children():

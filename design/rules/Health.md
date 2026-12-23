@@ -8,4 +8,4 @@ Three masks. A new game starts with only one of them full and 60 [[Ink]], see [[
 - [[Eating]] a weakened enemy
 - Resting at one of the [[Save holes]]
 
-At zero you're back at the last [[Save holes|save hole]] you rested at.
+At zero you're back at the last [[Save holes|save hole]] you rested at, healed. If there's none yet, at the very start. You keep what you found: see [[Saving]].

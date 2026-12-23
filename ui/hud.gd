@@ -4,6 +4,7 @@ extends CanvasLayer
 ## "Saved") and achievements.
 
 const MASK_FULL := Color(0.95, 0.95, 1.0)
+const MASK_SAFE := Color(1.0, 0.82, 0.35)  # nothing can hurt you (see Debug)
 const MASK_EMPTY := Color(0.3, 0.32, 0.4)
 const MOST_MASKS := 6  # that fit next to the arms
 const INK_WIDTH := 160.0
@@ -46,7 +47,7 @@ func _ready() -> void:
 	low.add_child(_note)
 	GuiScale.add(low, Vector2(640, 720))
 	GuiScale.add(self)
-	var pearl := PearlShower.icon()
+	var pearl := PearlShower.picture()
 	pearl.position = Vector2(28, 88)
 	add_child(pearl)
 	_pearls.position = Vector2(42, 76)
@@ -69,6 +70,7 @@ func _ready() -> void:
 	Game.unlocked.connect(_on_unlocked)
 	Game.achieved.connect(_show_achievement)
 	Game.said.connect(_show_note.bind(2.0))
+	Debug.invulnerable_toggled.connect(func() -> void: _on_health_changed(_health, _max_health))
 	Settings.reloaded.connect(_refresh_arms)
 	Game.loadout_changed.connect(_refresh_arms)
 	Game.unlocks_changed.connect(_refresh_arms)
@@ -193,7 +195,7 @@ func _on_health_changed(current: int, maximum: int) -> void:
 	while _masks.size() > maximum:
 		(_masks.pop_back() as ColorRect).queue_free()
 	for i in _masks.size():
-		var color := MASK_FULL if i < current else MASK_EMPTY
+		var color := MASK_EMPTY if i >= current else MASK_SAFE if Debug.invulnerable else MASK_FULL
 		if _masks[i].color != color and is_inside_tree():
 			# Pop the mask that changed
 			_masks[i].pivot_offset = _masks[i].size * 0.5

@@ -11,7 +11,7 @@ tags: [enemy]
 The first [[Tentacles|tentacle]] pulls you onto it and dazes it, so you can slash away at it for a moment. With three it can be picked up. That takes three free arms, so only one [[Tools|tool]].
 
 # Where
-- [[The reef]]: one, in the arena
+- Nowhere right now, only in the test room: see [[Testing]]
 
 # See also
 [[Leviathan]] is the only thing heavier.

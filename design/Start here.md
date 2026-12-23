@@ -1,5 +1,15 @@
 # Octyssey: little bit squid
-**Story:** [[Clara-Marie]], [[Hephaistos]], [[Radula]]
+You're a small octopus, left behind in a cave under the sea. The page everything else hangs on: each line below links to its notes.
+
+# Where the game stands
+- **Playable from the start to the eel:** eight [[Rooms|rooms]], two bosses, fourteen kinds of enemies, one minigame.
+- **The way through:** [[Mother's Cave]], [[The way out]], past [[Radula]], [[The reef]], [[The arena]], [[Kresnek the Devourer|Kresnek]]. [[The hoops]] are on the side.
+- **Placeholders:** all the art, what everybody says, most names.
+- **There but with little or no use yet:** [[Pearls]], [[Trinkets]], keepsakes in [[The bag]], [[Scrap metal]] after the first weapon.
+- **Planned, not built:** [[Ship]], most of [[Theme]], more [[bosses/ideas|bosses]].
+
+# Story
+[[Clara-Marie]], [[Hephaistos]], [[Radula]], [[Siblings]]
 
 # Plans
 - [[Theme]]: the octopus, its story, planned areas
@@ -11,11 +21,11 @@
 # What's in the game
 **[[Rooms]]:** [[Mother's Cave]], [[The way out]], [[The mouth of the cave]], [[The reef]], [[The arena]], [[Kresnek's den]], [[Kresnek's cave]], [[The hoops]]
 
+**Bosses:** [[Radula]], [[Kresnek the Devourer]]
+
 **Characters:** [[Siblings]], [[Shelby]], [[Pia]], [[Old Tusk]], [[Bo]]
 
-**Bosses:** [[Kresnek the Devourer|Kresnek the Devourer]]
-
-**Enemies:** [[Guppy]], [[Mite]], [[Crawler]], [[Waddler]], [[Brute]], [[Shellback]], [[Leviathan]], [[Snapper]], [[Lancer]], [[Puffer]]
+**Enemies:** [[Guppy]], [[Mite]], [[Crawler]], [[Waddler]], [[Brute]], [[Shellback]], [[Leviathan]], [[Snapper]], [[Lancer]], [[Puffer]], [[Rock thrower]], [[Urchin]], [[Sea slug]], [[Jellyfish]]
 How they work: [[Weight classes]], [[Attacks and openings]]
 
 **[[Abilities]]:** [[Tentacles]], [[More arms]], [[Suckers]], [[Ink dash]], [[Float]], [[Squeeze]], [[Kresnek's pearl]]
@@ -24,9 +34,14 @@ How they work: [[Weight classes]], [[Attacks and openings]]
 
 **Minigames:** [[Hoop game]]
 
-**Things in the world:** [[Pebbles and rocks]], [[Breakable walls]], [[Rock bench]], [[Scrap metal]], [[Hoops]], [[Rings]], [[Slick walls]], [[Spikes]], [[Fish]], [[Plankton]]
+**Things to find:** [[Pearls]], [[Scrap metal]], [[Trinkets]], [[Lore notes]]. How taking them works: [[Items]]
+**Things in the world:** [[Pebbles and rocks]], [[Breakable walls]], [[Rock bench]], [[Hoops]], [[Rings]], [[Slick walls]], [[Spikes]], [[Fish]], [[Plankton]], [[Mushrooms]], [[Coral]]
 **Holes:** [[Save holes]], [[Transition holes]], [[Tunnels]]
 
-**Rules:** [[Water]], [[Health]], [[Ink]], [[Eating]], [[Pearls]], [[The bag]], [[Achievements]]
+**Rules:** [[Water]], [[Health]], [[Ink]], [[Eating]], [[Items]], [[Saving]], [[Achievements]]
+**Menu:** [[The menu]], [[The map]], [[The bag]]
+
+# Working on it
+[[Building rooms]], [[Testing]]
 
 Notes tagged `#idea` aren't really in the game yet.

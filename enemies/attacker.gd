@@ -49,9 +49,6 @@ var attacks_started := 0  # for tests and tuning
 var _phase_t := 0.0
 var _phase_len := 0.0
 var _cooldown_t := 0.0
-var _player: Player
-var _strike_query := PhysicsShapeQueryParameters2D.new()
-var _sight_query := PhysicsRayQueryParameters2D.new()
 var _glint: Polygon2D
 var _hitbox_x := 0.0
 
@@ -65,9 +62,7 @@ func _ready() -> void:
 	add_to_group("attackers")
 	_hitbox_x = hitbox.position.x
 	hitbox.disabled = true
-	_strike_query.shape = hitbox.shape
-	_strike_query.collision_mask = Player.LAYER_PLAYER
-	_sight_query.collision_mask = Player.LAYER_WORLD | Player.LAYER_SLICK
+	($AttackHitbox as Area2D).monitoring = false  # only its shape is used, see _strike_hits
 	# Four-pointed star that pops at the weapon's tip right before the strike
 	_glint = Polygon2D.new()
 	_glint.color = GLINT_COLOR
@@ -80,8 +75,6 @@ func _ready() -> void:
 # ---------------------------------------------------------------- attack steps
 
 func _think(delta: float) -> void:
-	if not is_instance_valid(_player):
-		_player = get_tree().get_first_node_in_group("player") as Player
 	if is_attacking() and (_held or _thrown or _stagger_t > 0.0 or _knock_t > 0.0):
 		interrupt()
 	delta *= grip_mult()  # tentacles on us slow everything down
@@ -133,12 +126,9 @@ func _progress() -> float:
 	return clampf(_phase_t / _phase_len, 0.0, 1.0) if _phase_len > 0.0 else 1.0
 
 
-## Asks the physics engine directly, so the strike hurts from its very first frame.
 func _strike_hits() -> void:
-	_strike_query.transform = hitbox.global_transform
-	for hit in get_world_2d().direct_space_state.intersect_shape(_strike_query, 2):
-		if hit["collider"] is Player:
-			(hit["collider"] as Player).take_damage(attack_damage, global_position, self)
+	if Hitbox.of(hitbox).hits(_player):
+		_player.take_damage(attack_damage, global_position, self)
 
 
 func _can_start_attack() -> bool:
@@ -155,22 +145,6 @@ func _other_attacking() -> bool:
 
 
 # ---------------------------------------------------------------- senses
-
-func _player_side() -> int:
-	return 1 if _player.global_position.x >= global_position.x else -1
-
-
-## In range and not behind a wall.
-func _player_within(reach: Vector2) -> bool:
-	if not is_instance_valid(_player) or _player.is_hidden():
-		return false
-	var to := _player.global_position - global_position
-	if absf(to.x) > reach.x or absf(to.y) > reach.y:
-		return false
-	_sight_query.from = global_position
-	_sight_query.to = _player.global_position
-	return get_world_2d().direct_space_state.intersect_ray(_sight_query).is_empty()
-
 
 func _blocked_toward(dir: int) -> bool:
 	var facing := _dir
@@ -255,7 +229,7 @@ func take_hit(damage: int, dir: Vector2) -> void:
 
 func blocked(shield_pos: Vector2) -> void:
 	super(shield_pos)
-	_dir = -_dir  # still facing the player, just shoved back
+	_dir = _player_side()  # just shoved back, it doesn't turn around
 	_end_strike(blocked_stun)
 
 
@@ -266,7 +240,7 @@ func hitboxes() -> Array[Hitbox]:
 	return live
 
 
-func _contact_hurts() -> bool:
+func _touch_hurts() -> bool:
 	return false
 
 
@@ -283,10 +257,14 @@ func _animate(delta: float) -> void:
 		weapon.modulate = Color.WHITE.lerp(Color(1.6, 0.9, 0.7), _progress())  # heats up
 	_glint.visible = telling
 	if telling:
-		var t := 1.0 - until_strike / tell_time
-		_glint.global_position = weapon_tip.global_position
-		_glint.rotation = t * 1.2
-		_glint.scale = Vector2.ONE * sin(minf(t * 1.3, 1.0) * PI * 0.75) * 1.2
+		twinkle(_glint, weapon_tip.global_position, 1.0 - until_strike / tell_time, 1.2)
+
+
+## Lets the star pop up and turn, `t` from 0 to 1. (The eel's jaws glint like this too.)
+static func twinkle(star: Node2D, at: Vector2, t: float, size: float) -> void:
+	star.global_position = at
+	star.rotation = t * 1.2
+	star.scale = Vector2.ONE * sin(minf(t * 1.3, 1.0) * PI * 0.75) * size
 
 
 ## Override: place the body and weapon for the current phase. Draw everything

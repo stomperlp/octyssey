@@ -4,8 +4,8 @@ class_name Tools
 ## a tool can't do any of that.
 ##
 ## To add a tool: add it here with an icon in ui/textures/, give it a starting value in
-## settings.cfg, and make the arm's button do something in Player (search player.gd
-## for Tools.SHIELD).
+## settings.cfg, and make the arm's button do something in Player (search player/
+## for Tools.SHIELD; the shield itself is in shield.gd).
 
 const NONE := &""
 const SLASH := &"slash"

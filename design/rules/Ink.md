@@ -5,7 +5,7 @@ Up to 100. The bar has a section for every 50, which is what healing once costs.
 
 | Gives | |
 |---|---|
-| A [[Slash]] that hits | 4 |
+| A [[Slash]] that hits | 4 for everything it hits. [[Kresnek the Devourer\|Kresnek]] counts piece by piece, so one cut through three pieces gives 12 |
 | [[Plankton]] | 15, or 10 from a killed enemy |
 | [[Fish]] | 20 |
 | [[Eating]] an enemy | 25 to 80 |

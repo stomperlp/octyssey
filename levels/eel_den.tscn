@@ -1,90 +1,91 @@
-[gd_scene format=4]
+[gd_scene format=4 uid="uid://cyw2kd07mnjti"]
 
-[ext_resource type="Script" path="res://levels/boss_arena.gd" id="1_arena"]
-[ext_resource type="Script" path="res://ui/hud.gd" id="2_hud"]
-[ext_resource type="TileSet" path="res://world/terrain_tileset.tres" id="3_tiles"]
-[ext_resource type="Script" path="res://world/terrain.gd" id="4_terrain"]
-[ext_resource type="PackedScene" path="res://player/player.tscn" id="5_player"]
-[ext_resource type="PackedScene" path="res://enemies/eel.tscn" id="6_eel"]
-[ext_resource type="PackedScene" path="res://world/hole.tscn" id="7_hole"]
-[ext_resource type="PackedScene" path="res://world/gate.tscn" id="8_gate"]
-[ext_resource type="Script" path="res://ui/boss_bar.gd" id="9_bar"]
-[ext_resource type="PackedScene" path="res://world/pickup.tscn" id="10_pickup"]
-[ext_resource type="PackedScene" path="res://world/fish.tscn" id="11_fish"]
+[ext_resource type="Script" uid="uid://byqlm6wb1wltq" path="res://levels/boss_arena.gd" id="1_arena"]
+[ext_resource type="Script" uid="uid://bdlu15pb3cjaq" path="res://ui/hud.gd" id="2_hud"]
+[ext_resource type="TileSet" uid="uid://cgnhqwwpu07bc" path="res://world/terrain_tileset.tres" id="3_tiles"]
+[ext_resource type="Script" uid="uid://crggw6ybto0xu" path="res://world/terrain.gd" id="4_terrain"]
+[ext_resource type="PackedScene" uid="uid://cfymdetfdaj0n" path="res://player/player.tscn" id="5_player"]
+[ext_resource type="PackedScene" uid="uid://bmwk0uu1x3wy7" path="res://enemies/eel.tscn" id="6_eel"]
+[ext_resource type="PackedScene" uid="uid://bovrvjv72twya" path="res://world/hole.tscn" id="7_hole"]
+[ext_resource type="PackedScene" uid="uid://dtixtci0ejs2g" path="res://world/gate.tscn" id="8_gate"]
+[ext_resource type="Script" uid="uid://cs67wdfga4qge" path="res://ui/boss_bar.gd" id="9_bar"]
+[ext_resource type="PackedScene" uid="uid://c20duwikc5nuc" path="res://world/pickup.tscn" id="10_pickup"]
+[ext_resource type="PackedScene" uid="uid://bmncve0bv81y4" path="res://world/fish.tscn" id="11_fish"]
 
-[node name="EelDen" type="Node2D"]
+[node name="EelDen" type="Node2D" unique_id=1300243814]
 script = ExtResource("1_arena")
 title = "Kresnek's den"
 
-[node name="Hud" type="CanvasLayer" parent="."]
+[node name="Hud" type="CanvasLayer" parent="." unique_id=974415569]
 script = ExtResource("2_hud")
 
-[node name="BossBar" type="CanvasLayer" parent="."]
+[node name="BossBar" type="CanvasLayer" parent="." unique_id=269519058]
 script = ExtResource("9_bar")
 
-[node name="Terrain" type="TileMapLayer" parent="."]
+[node name="Terrain" type="TileMapLayer" parent="." unique_id=1837396167]
 z_index = -3
 tile_map_data = PackedByteArray("AAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAACAAAAAAAAAAAAAAADAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAFAAAAAAAAAAAAAAAGAAAAAAAAAAAAAAAHAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAJAAAAAAAAAAAAAAAKAAAAAAAAAAAAAAALAAAAAAAAAAAAAAAMAAAAAAAAAAAAAAANAAAAAAAAAAAAAAAOAAAAAAAAAAAAAAAPAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAARAAAAAAAAAAAAAAASAAAAAAAAAAAAAAATAAAAAAAAAAAAAAAUAAAAAAAAAAAAAAAVAAAAAAAAAAAAAAAWAAAAAAAAAAAAAAAXAAAAAAAAAAAAAAAYAAAAAAAAAAAAAAAZAAAAAAAAAAAAAAAaAAAAAAAAAAAAAAAbAAAAAAAAAAAAAAAcAAAAAAAAAAAAAAAdAAAAAAAAAAAAAAAeAAAAAAAAAAAAAAAfAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAABAAEAAAAAAAAAAAAeAAEAAAAAAAAAAAAfAAEAAAAAAAAAAAAAAAIAAAAAAAAAAAABAAIAAAAAAAAAAAAeAAIAAAAAAAAAAAAfAAIAAAAAAAAAAAAAAAMAAAAAAAAAAAABAAMAAAAAAAAAAAAeAAMAAAAAAAAAAAAfAAMAAAAAAAAAAAAAAAQAAAAAAAAAAAABAAQAAAAAAAAAAAAeAAQAAAAAAAAAAAAfAAQAAAAAAAAAAAAAAAUAAAAAAAAAAAABAAUAAAAAAAAAAAAeAAUAAAAAAAAAAAAfAAUAAAAAAAAAAAAAAAYAAAAAAAAAAAABAAYAAAAAAAAAAAAeAAYAAAAAAAAAAAAfAAYAAAAAAAAAAAAAAAcAAAAAAAAAAAABAAcAAAAAAAAAAAAeAAcAAAAAAAAAAAAfAAcAAAAAAAAAAAAAAAgAAAAAAAAAAAABAAgAAAAAAAAAAAANAAgAAAAAAAAAAAAOAAgAAAAAAAAAAAAPAAgAAAAAAAAAAAAQAAgAAAAAAAAAAAARAAgAAAAAAAAAAAASAAgAAAAAAAAAAAAeAAgAAAAAAAAAAAAfAAgAAAAAAAAAAAAAAAkAAAAAAAAAAAABAAkAAAAAAAAAAAAeAAkAAAAAAAAAAAAfAAkAAAAAAAAAAAAAAAoAAAAAAAAAAAABAAoAAAAAAAAAAAAeAAoAAAAAAAAAAAAfAAoAAAAAAAAAAAAAAAsAAAAAAAAAAAABAAsAAAAAAAAAAAAeAAsAAAAAAAAAAAAfAAsAAAAAAAAAAAAAAAwAAAAAAAAAAAABAAwAAAAAAAAAAAAGAAwAAAAAAAAAAAAHAAwAAAAAAAAAAAAIAAwAAAAAAAAAAAAJAAwAAAAAAAAAAAAWAAwAAAAAAAAAAAAXAAwAAAAAAAAAAAAYAAwAAAAAAAAAAAAZAAwAAAAAAAAAAAAeAAwAAAAAAAAAAAAfAAwAAAAAAAAAAAAAAA0AAAAAAAAAAAABAA0AAAAAAAAAAAAeAA0AAAAAAAAAAAAfAA0AAAAAAAAAAAAAAA4AAAAAAAAAAAABAA4AAAAAAAAAAAAeAA4AAAAAAAAAAAAfAA4AAAAAAAAAAAAAAA8AAAAAAAAAAAABAA8AAAAAAAAAAAAeAA8AAAAAAAAAAAAfAA8AAAAAAAAAAAAAABAAAAAAAAAAAAABABAAAAAAAAAAAAACABAAAAAAAAAAAAADABAAAAAAAAAAAAAEABAAAAAAAAAAAAAFABAAAAAAAAAAAAAGABAAAAAAAAAAAAAHABAAAAAAAAAAAAAIABAAAAAAAAAAAAAJABAAAAAAAAAAAAAKABAAAAAAAAAAAAALABAAAAAAAAAAAAAMABAAAAAAAAAAAAANABAAAAAAAAAAAAAOABAAAAAAAAAAAAAPABAAAAAAAAAAAAAQABAAAAAAAAAAAAARABAAAAAAAAAAAAASABAAAAAAAAAAAAATABAAAAAAAAAAAAAUABAAAAAAAAAAAAAVABAAAAAAAAAAAAAWABAAAAAAAAAAAAAXABAAAAAAAAAAAAAYABAAAAAAAAAAAAAZABAAAAAAAAAAAAAaABAAAAAAAAAAAAAbABAAAAAAAAAAAAAcABAAAAAAAAAAAAAdABAAAAAAAAAAAAAeABAAAAAAAAAAAAAfABAAAAAAAAAAAAAAABEAAAAAAAAAAAABABEAAAAAAAAAAAACABEAAAAAAAAAAAADABEAAAAAAAAAAAAEABEAAAAAAAAAAAAFABEAAAAAAAAAAAAGABEAAAAAAAAAAAAHABEAAAAAAAAAAAAIABEAAAAAAAAAAAAJABEAAAAAAAAAAAAKABEAAAAAAAAAAAALABEAAAAAAAAAAAAMABEAAAAAAAAAAAANABEAAAAAAAAAAAAOABEAAAAAAAAAAAAPABEAAAAAAAAAAAAQABEAAAAAAAAAAAARABEAAAAAAAAAAAASABEAAAAAAAAAAAATABEAAAAAAAAAAAAUABEAAAAAAAAAAAAVABEAAAAAAAAAAAAWABEAAAAAAAAAAAAXABEAAAAAAAAAAAAYABEAAAAAAAAAAAAZABEAAAAAAAAAAAAaABEAAAAAAAAAAAAbABEAAAAAAAAAAAAcABEAAAAAAAAAAAAdABEAAAAAAAAAAAAeABEAAAAAAAAAAAAfABEAAAAAAAAAAAA=")
 tile_set = ExtResource("3_tiles")
 script = ExtResource("4_terrain")
+metadata/_edit_lock_ = true
 
-[node name="GateToArena" parent="." instance=ExtResource("8_gate")]
+[node name="GateToArena" parent="." unique_id=1403424707 instance=ExtResource("8_gate")]
 position = Vector2(512, 512)
 target_level = "res://levels/combat_room.tscn"
 target_gate = "GateToEel"
 label = "Back"
 
-[node name="WallHole1" parent="." instance=ExtResource("7_hole")]
+[node name="WallHole1" parent="." unique_id=1021504378 instance=ExtResource("7_hole")]
 position = Vector2(36, 200)
 out = Vector2(1, 0)
 
-[node name="WallHole2" parent="." instance=ExtResource("7_hole")]
+[node name="WallHole2" parent="." unique_id=687526942 instance=ExtResource("7_hole")]
 position = Vector2(36, 440)
 out = Vector2(1, 0)
 
-[node name="WallHole3" parent="." instance=ExtResource("7_hole")]
+[node name="WallHole3" parent="." unique_id=508621185 instance=ExtResource("7_hole")]
 position = Vector2(988, 200)
 out = Vector2(-1, 0)
 
-[node name="WallHole4" parent="." instance=ExtResource("7_hole")]
+[node name="WallHole4" parent="." unique_id=1603012608 instance=ExtResource("7_hole")]
 position = Vector2(988, 440)
 out = Vector2(-1, 0)
 
-[node name="Hole1" parent="." instance=ExtResource("7_hole")]
+[node name="Hole1" parent="." unique_id=1409556285 instance=ExtResource("7_hole")]
 position = Vector2(150, 130)
 
-[node name="Hole2" parent="." instance=ExtResource("7_hole")]
+[node name="Hole2" parent="." unique_id=996678735 instance=ExtResource("7_hole")]
 position = Vector2(874, 130)
 
-[node name="Hole3" parent="." instance=ExtResource("7_hole")]
+[node name="Hole3" parent="." unique_id=1725169964 instance=ExtResource("7_hole")]
 position = Vector2(512, 180)
 
-[node name="Hole4" parent="." instance=ExtResource("7_hole")]
+[node name="Hole4" parent="." unique_id=565362206 instance=ExtResource("7_hole")]
 position = Vector2(240, 300)
 
-[node name="Hole5" parent="." instance=ExtResource("7_hole")]
+[node name="Hole5" parent="." unique_id=993277044 instance=ExtResource("7_hole")]
 position = Vector2(784, 300)
 
-[node name="Hole6" parent="." instance=ExtResource("7_hole")]
+[node name="Hole6" parent="." unique_id=997250134 instance=ExtResource("7_hole")]
 position = Vector2(400, 440)
 
-[node name="Hole7" parent="." instance=ExtResource("7_hole")]
+[node name="Hole7" parent="." unique_id=1178079898 instance=ExtResource("7_hole")]
 position = Vector2(624, 440)
 
-[node name="Fish1" parent="." instance=ExtResource("11_fish")]
+[node name="Fish1" parent="." unique_id=1026887809 instance=ExtResource("11_fish")]
 position = Vector2(300, 440)
 
-[node name="Fish2" parent="." instance=ExtResource("11_fish")]
+[node name="Fish2" parent="." unique_id=1771831599 instance=ExtResource("11_fish")]
 position = Vector2(730, 420)
 
-[node name="Fish3" parent="." instance=ExtResource("11_fish")]
+[node name="Fish3" parent="." unique_id=1115368584 instance=ExtResource("11_fish")]
 position = Vector2(512, 330)
 
-[node name="Reward" parent="." instance=ExtResource("10_pickup")]
+[node name="Reward" parent="." unique_id=769929326 instance=ExtResource("10_pickup")]
 position = Vector2(512, 450)
 gives = &"squeeze"
 
-[node name="Player" parent="." instance=ExtResource("5_player")]
+[node name="Player" parent="." unique_id=1557123737 instance=ExtResource("5_player")]
 position = Vector2(512, 491.5)
 
-[node name="Eel" parent="." instance=ExtResource("6_eel")]
+[node name="Eel" parent="." unique_id=1785976418 instance=ExtResource("6_eel")]

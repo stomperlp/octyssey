@@ -47,7 +47,6 @@ enum Fate { WILD, BEATEN, SPARED, ROBBED, REMATCH, DEAD, ESCAPED }
 const KRESNEK := &"kresnek"
 const NAME := "Kresnek the Devourer"
 const ROCK_SCENE := preload("res://world/falling_rock.tscn")
-const GLINT_COLOR := Color(1.0, 0.95, 0.6)
 const LINE_COLOR := Color(0.8, 1.0, 0.75, 0.2)
 const LOCKED_COLOR := Color(1.0, 0.9, 0.5, 0.6)
 const ANGRY_TINT := Color(1.35, 0.72, 0.62)
@@ -57,6 +56,7 @@ const HIT_GAP := 0.15  # one slash can touch several pieces: it only counts once
 const STIR_TIME := 0.3  # the warning that an opening is about to end
 const FED_COLOR := Color(0.85, 1.4, 0.9)
 const FLEE_SHOCK := 0.7  # beaten: thrashes this long before it takes off
+const SNACKS_DROPPED := 6
 const NOTICE_TIME := 0.12  # you have to be exposed this long before it pounces
 
 @export var max_health := 184
@@ -184,8 +184,6 @@ var _holes: Array[Hole] = []
 var _player: Player
 var _parts: Array[EelSegment] = []
 var _ray := PhysicsRayQueryParameters2D.new()
-var _bite_query := PhysicsShapeQueryParameters2D.new()
-var _touch_query := PhysicsShapeQueryParameters2D.new()
 var _kick_query := PhysicsShapeQueryParameters2D.new()
 
 @onready var head: EelSegment = $Head
@@ -199,14 +197,12 @@ var _kick_query := PhysicsShapeQueryParameters2D.new()
 
 
 func _ready() -> void:
+	add_to_group(Hitbox.GROUP)
 	health = max_health
 	_parts = [head, $Body1, $Body2, $Body3, $Tail]
 	_ray.collision_mask = Player.LAYER_WORLD | Player.LAYER_SLICK
-	_bite_query.shape = bite.shape
-	_bite_query.collision_mask = Player.LAYER_PLAYER
-	_touch_query.collision_mask = Player.LAYER_PLAYER
 	_kick_query.collision_mask = Player.LAYER_PROPS
-	_glint.color = GLINT_COLOR
+	_glint.color = Attacker.GLINT_COLOR
 	_set_out(false)
 	_place(0.0)
 
@@ -313,6 +309,8 @@ func parts() -> Array[EelSegment]:
 # ---------------------------------------------------------------- states
 
 func _physics_process(delta: float) -> void:
+	if state in [State.ASLEEP, State.GONE]:
+		return
 	_t += delta
 	_hit_t -= delta
 	_grace_t -= delta
@@ -372,6 +370,10 @@ func _physics_process(delta: float) -> void:
 
 
 func _enter(new_state: State, length := 0.0) -> void:
+	if state == State.FEED:
+		if is_instance_valid(_prey):
+			_prey.hunted = false
+		_prey = null
 	state = new_state
 	_t = 0.0
 	_length = length
@@ -449,7 +451,7 @@ func _find_prey() -> bool:
 
 func _feed(delta: float) -> void:
 	if not is_instance_valid(_prey) or not _prey.is_about() or _ridden() or _t > feed_give_up:
-		_stop_feeding()
+		_start_stalk()
 		return
 	var to := _prey.global_position - head.global_position
 	if to.length() < 30.0:
@@ -459,7 +461,6 @@ func _feed(delta: float) -> void:
 		health = mini(health + feed_heal, max_health)
 		health_changed.emit(health, max_health)
 		Puff.pop(get_parent(), _prey.global_position, FED_COLOR, 14)
-		_prey = null
 		_rest(chew_time)
 		return
 	_spot_t -= delta
@@ -472,13 +473,6 @@ func _feed(delta: float) -> void:
 		_advance(minf(step, to.length()))
 	else:
 		_follow(step)
-
-
-func _stop_feeding() -> void:
-	if is_instance_valid(_prey):
-		_prey.hunted = false
-	_prey = null
-	_start_stalk()
 
 
 func _attack(what: Attack, windup: float) -> void:
@@ -846,8 +840,6 @@ func _in_wall() -> bool:
 ## nearest one.
 func _give_up() -> void:
 	var inside := _in_wall()
-	if is_instance_valid(_prey):
-		_prey.hunted = false
 	_enter(State.FLEEING)
 	attack = Attack.NONE
 	_player.let_go()
@@ -856,19 +848,17 @@ func _give_up() -> void:
 		_route(hole.mouth())
 	_length = 1.0 if inside else 0.0  # (see _leave)
 	_shake(10.0)
-	_drop_snacks()
+	Crawler.scatter_snacks(get_parent(), head.global_position, SNACKS_DROPPED)
 
 
 ## The end, after the rematch: goes to pieces from the tail to the head.
 func _die() -> void:
-	if is_instance_valid(_prey):
-		_prey.hunted = false
 	_enter(State.DYING)
 	attack = Attack.NONE
 	_pieces_left = _parts.size()
 	_player.let_go()
 	_shake(10.0)
-	_drop_snacks()
+	Crawler.scatter_snacks(get_parent(), head.global_position, SNACKS_DROPPED)
 
 
 func _fall_apart() -> void:
@@ -897,20 +887,9 @@ func _flee(delta: float) -> void:
 		defeated.emit(hole)
 
 
-func _drop_snacks() -> void:
-	for i in 6:
-		var snack := (load(Crawler.SNACK_PATH) as PackedScene).instantiate() as Snack
-		snack.ink_value = Crawler.DROPPED_SNACK_INK
-		snack.position = head.global_position
-		snack.pop_out(Vector2(lerpf(-140.0, 140.0, i / 5.0), randf_range(-150.0, -90.0)))
-		get_parent().add_child.call_deferred(snack)
-
-
 func _bite() -> void:
-	_bite_query.transform = bite.global_transform
-	for hit in get_world_2d().direct_space_state.intersect_shape(_bite_query, 2):
-		if hit["collider"] is Player:
-			(hit["collider"] as Player).take_damage(dash_damage if attack == Attack.DASH else attack_damage, head.global_position, self)
+	if Hitbox.of(bite).hits(_player):
+		_player.take_damage(dash_damage if attack == Attack.DASH else attack_damage, head.global_position, self)
 
 
 ## What hurts right now, see Hitbox.
@@ -921,23 +900,19 @@ func hitboxes() -> Array[Hitbox]:
 	if touch_hurts():
 		for part in _parts:
 			if part.out:
-				live.append(Hitbox.new(part.shape.shape, _touch_place(part)))
+				live.append(_touch_box(part))
 	return live
 
 
 ## Touching it hurts a little further in than it looks.
-func _touch_place(part: EelSegment) -> Transform2D:
-	return part.shape.global_transform.scaled_local(Vector2(0.85, 0.75))
+func _touch_box(part: EelSegment) -> Hitbox:
+	return Hitbox.new(part.shape.shape, part.shape.global_transform.scaled_local(Vector2(0.85, 0.75)))
 
 
 ## Bumping into any part of it. (No attacker: a shield stops it, but doesn't daze it.)
 func _touch() -> void:
 	for part in _parts:
-		if not part.out:
-			continue
-		_touch_query.shape = part.shape.shape
-		_touch_query.transform = _touch_place(part)
-		if not get_world_2d().direct_space_state.intersect_shape(_touch_query, 1).is_empty():
+		if part.out and _touch_box(part).hits(_player):
 			_player.take_damage(touch_damage, part.global_position)
 			return
 
@@ -1088,7 +1063,7 @@ func _on_trail(distance: float) -> Vector2:
 
 
 func _place(delta: float) -> void:
-	if _trail.is_empty() or state in [State.ASLEEP, State.HIDDEN, State.LURK, State.GONE]:
+	if _trail.is_empty() or state in [State.HIDDEN, State.LURK, State.GONE]:
 		return
 	var length := 0.0  # what isn't still inside the hole it's coming out of
 	for i in range(1, _trail.size()):
@@ -1189,10 +1164,7 @@ func _animate(delta: float) -> void:
 
 	_glint.visible = telling
 	if telling:
-		var t := 1.0 - left / _lock_time()
-		_glint.global_position = head.global_position + aim() * 30.0
-		_glint.rotation = t * 1.2
-		_glint.scale = Vector2.ONE * sin(minf(t * 1.3, 1.0) * PI * 0.75) * 1.3
+		Attacker.twinkle(_glint, head.global_position + aim() * 30.0, 1.0 - left / _lock_time(), 1.3)
 	_line.visible = state == State.WINDUP and attack == Attack.DASH and not angry
 	if _line.visible:
 		_ray.from = head.global_position

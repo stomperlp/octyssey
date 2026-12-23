@@ -19,7 +19,7 @@ It weighs nothing, so everything pushes it around:
 - The [[Shell shield]] bounces it off and lets the air out.
 
 # Where
-- [[The reef]]: one, above the first part
+- [[The reef]]: two, in the open water
 - [[The arena]]: two
 
 # See also

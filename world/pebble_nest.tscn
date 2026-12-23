@@ -1,15 +1,15 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://5rnjqvmsjqle"]
 
-[ext_resource type="Script" path="res://world/pebble_nest.gd" id="1_nest"]
+[ext_resource type="Script" uid="uid://bmvigc7qyq143" path="res://world/pebble_nest.gd" id="1_nest"]
 
-[node name="PebbleNest" type="Node2D"]
+[node name="PebbleNest" type="Node2D" unique_id=1044997653]
 z_index = -1
 script = ExtResource("1_nest")
 
-[node name="Bowl" type="Polygon2D" parent="."]
+[node name="Bowl" type="Polygon2D" parent="." unique_id=41157568]
 color = Color(0.36, 0.33, 0.38, 1)
 polygon = PackedVector2Array(-26, 0, -20, -9, -10, -5, 10, -5, 20, -9, 26, 0)
 
-[node name="Inside" type="Polygon2D" parent="."]
+[node name="Inside" type="Polygon2D" parent="." unique_id=141982063]
 color = Color(0.1, 0.1, 0.14, 1)
 polygon = PackedVector2Array(-12, -1, -9, -5, 9, -5, 12, -1)

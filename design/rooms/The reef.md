@@ -1,30 +1,38 @@
 ---
 tags: [room]
 ---
-The first room after [[The way out]] of [[Mother's Cave]]. One big test room with a spot for every way of getting around.
+The first room outside the cave, right behind [[The mouth of the cave]]. Large and open: rocks and [[Coral]] to jump around on, climb and explore. Most of it takes only [[Suckers]].
 
-**Leads to:** [[The way out]] (at the start), [[The arena]] (left of the start), [[The hoops]] (small ledge above the start)
-**Rest:** a big [[Save holes|save hole]] at the start, a small one at the far end
+**Leads to:** [[The mouth of the cave]] (on the ledge at the start), [[The hoops]] (one step below it), [[The arena]] (far right)
+**Rest:** big [[Save holes|save holes]] at the start and past the trench, a small one in the nook
 
-# What's where
-- **Start:** running and jumping onto ledges.
-- **[[Spikes|Spike]] pit:** too wide to jump. Bounce across with the [[Slash]], or use the [[Ink dash]].
-- **Tall shaft:** climb it with [[Suckers]].
-- **Upper path, back to the left:** a wide gap for a held [[Ink dash]] or [[Float]].
-- **Top right:** spikes under a low ceiling. Crawl along the ceiling.
-- **Chamber off the shaft:** swing across on the [[Rings]].
-- **[[Slick walls|Slick]] shaft:** climb it with two [[Tentacles]].
-- **Arena at the far right:** one enemy of every [[Weight classes|weight class]].
-- **Nook at the top right:** closed off, only for those who can [[Squeeze]].
+# From left to right
+- **The cliff:** where you come out. Steps lead down to the sea floor.
+- **The coral garden:** the first things to climb, with weak enemies.
+- **The arch:** go over the top, or crawl along its underside above the [[Spikes]]. There's something in its belly.
+- **The needle:** a tall rock in the middle. Climb it with [[Suckers]]: under each ledge, plant a [[Tentacles|tentacle]] and it carries you around the edge. The [[Ink dash]] is at the top.
+- **The trench:** deep, with [[Urchin|urchins]] at the bottom.
+- **The far side:** plates of rock above each other, to crawl around. [[Slick walls|Slick]] in one spot.
 
-# What you find
-| | Where |
-|---|---|
-| [[Ink dash]] | past the spike pit |
-| [[Float]] | far end of the upper path |
-| [[Shell shield]] | in the nook |
+# What takes an ability
+| Where | You need | What's there |
+|---|---|---|
+| Island east of the needle | [[Ink dash]] or [[Float]] | [[Float]] |
+| Islands west of the needle | [[Ink dash]] or [[Float]] | a [[Tunnels\|tunnel]], and the way to the shelf |
+| High shelf above the cave | [[Float]] | 25 [[Pearls]] |
+| Nook inside the needle | [[Squeeze]] | [[Shell shield]] and the small save hole |
+| [[Tunnels]]: start, west island, far right | [[Squeeze]] | a quick way through the room |
 
-**[[Tunnels]]:** one between the start, the upper path and the arena, and one into the nook.
+> [!warning]- Secrets
+> - In the belly of the arch: 12 [[Pearls]].
+> - At the left foot of the needle, a normal [[Breakable walls|wall]] that looks like rock: 15 pearls.
+> - In the trench, a strong wall: [[Scrap metal]]. A boulder lies nearby, and another one grows back when it breaks.
+> - On the high ledge at the far right: one of the [[Lore notes]].
 
 # Who lives here
-[[Crawler]] (2), [[Puffer]], [[Waddler]], [[Mite]] (2), [[Brute]], [[Shellback]], [[Leviathan]]. [[Plankton]] and [[Pebbles and rocks|pebbles]] all over.
+**With attacks:** [[Rock thrower]] (3), [[Urchin]] (5), [[Puffer]] (2), [[Snapper]] (2), [[Lancer]]
+**Without:** [[Guppy]] (2), [[Mite]] (3), [[Crawler]] (3), [[Waddler]] (2), [[Sea slug]], [[Jellyfish]], [[Brute]]
+
+[[Plankton]] and [[Pebbles and rocks|pebbles]] all over.
+
+The room that used to be here, with a spot for every way of getting around, is now only for [[Testing]].

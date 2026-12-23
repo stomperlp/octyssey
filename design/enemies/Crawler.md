@@ -15,7 +15,7 @@ Three [[Slash|slashes]] kill it. After two it's weak enough to eat, which is wor
 # Where
 - [[Mother's Cave]]: two, near the end
 - [[The way out]]: three in the fight
-- [[The reef]]: one near the start, one on the upper path
+- [[The reef]]: three
 
 # See also
-[[Waddler]] follows you. [[Brute]], [[Shellback]] and [[Leviathan]] walk the same way, but are heavier.
+[[Waddler]] follows you, [[Sea slug]] also crawls on walls. [[Brute]], [[Shellback]] and [[Leviathan]] walk the same way, but are heavier.

@@ -7,7 +7,6 @@ const ARENA := "res://levels/combat_room.tscn"
 const BOSS := "res://levels/eel_den.tscn"
 
 
-
 func _ready() -> void:
 	# Step out of the current scene, so changing levels doesn't free the test
 	if get_tree().current_scene == self:
@@ -17,15 +16,16 @@ func _ready() -> void:
 	await get_tree().scene_changed
 	await frames(30)
 	var spawn := _player().global_position
-	check("a fresh start uses the Player node's spot", spawn.distance_to(Vector2(112, 715.5)) < 5.0)
+	check("a fresh start uses the Player node's spot", spawn.distance_to(Vector2(224, 1163.5)) < 5.0)
 
 	# --- up does nothing away from the door
 	await _tap_up()
 	check("pressing up elsewhere does nothing", _level() == MAIN)
 
 	# --- walk to the door, prompt shows, go through
-	await _walk_to("GateToArena")
 	var gate := get_tree().current_scene.get_node("GateToArena") as Gate
+	_player().global_position = gate.global_position + Vector2(-60, -21)
+	await _walk_to("GateToArena")
 	check("standing at the door shows the prompt (%s)" % gate._prompt.text, gate._prompt.visible)
 	_player().health = 3
 	_player().ink = 40.0

@@ -1,23 +1,24 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://dk8wybv3h2ywk"]
 
-[ext_resource type="Script" path="res://world/pearls.gd" id="1_pearls"]
+[ext_resource type="Script" uid="uid://bi16y3d66ekom" path="res://world/pearls.gd" id="1_pearls"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_heap"]
 size = Vector2(44, 18)
 
-[node name="Pearls" type="StaticBody2D"]
+[node name="Pearls" type="StaticBody2D" unique_id=25872182]
 script = ExtResource("1_pearls")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=286113888]
 shape = SubResource("RectangleShape2D_heap")
+debug_color = Color(0, 0.6, 0.7, 0.12)
 
-[node name="Visual" type="Node2D" parent="."]
+[node name="Visual" type="Node2D" parent="." unique_id=96937114]
 
-[node name="Heap" type="Polygon2D" parent="Visual"]
+[node name="Heap" type="Polygon2D" parent="Visual" unique_id=927127511]
 color = Color(0.7, 0.66, 0.85, 1)
 polygon = PackedVector2Array(-22, 9, -17, 3, -11, 2, -8, -4, -3, -5, 0, -9, 5, -5, 9, -3, 12, 2, 18, 4, 22, 9)
 
-[node name="Shine" type="Polygon2D" parent="Visual"]
+[node name="Shine" type="Polygon2D" parent="Visual" unique_id=16019794]
 position = Vector2(0, -4)
 color = Color(0.95, 0.92, 1, 1)
 polygon = PackedVector2Array(6, 0, 4.2, 4.2, 0, 6, -4.2, 4.2, -6, 0, -4.2, -4.2, 0, -6, 4.2, -4.2)

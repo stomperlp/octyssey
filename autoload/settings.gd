@@ -9,10 +9,11 @@ const PROJECT_PATH := "res://settings.cfg"
 
 const GAMEPLAY_ACTIONS: Array[StringName] = [
 	&"move_left", &"move_right", &"move_up", &"move_down",
-	&"jump", &"dash", &"arm_1", &"arm_2", &"arm_3", &"arm_4", &"heal", &"menu", &"bag", &"pause",
+	&"jump", &"dash", &"arm_1", &"arm_2", &"arm_3", &"arm_4", &"heal",
+	&"map", &"bag", &"menu", &"tab_left", &"tab_right", &"pause",
 ]
 const DEBUG_ACTIONS: Array[StringName] = [
-	&"debug_panel", &"debug_hitboxes", &"debug_reload", &"debug_restart",
+	&"debug_panel", &"debug_hitboxes", &"debug_invulnerable", &"debug_reload", &"debug_restart",
 ]
 
 const JOY_BUTTONS := {
@@ -131,7 +132,7 @@ func _flush() -> void:
 
 func _write() -> void:
 	_write_t = 0.0
-	var err := SafeFile.store(_user, user_path)
+	var err := SafeFile.store(_user.encode_to_text(), user_path)
 	if err != OK:
 		push_warning("Couldn't save the settings: %s" % error_string(err))
 

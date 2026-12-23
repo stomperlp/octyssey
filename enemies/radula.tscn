@@ -1,52 +1,53 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bmar4h28ayfkq"]
 
-[ext_resource type="Script" path="res://enemies/radula.gd" id="1_radula"]
+[ext_resource type="Script" uid="uid://m42iduna3fek" path="res://enemies/radula.gd" id="1_radula"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
 size = Vector2(44, 58)
 
-[node name="Radula" type="AnimatableBody2D"]
+[node name="Radula" type="AnimatableBody2D" unique_id=1550518233]
 script = ExtResource("1_radula")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1194060497]
 shape = SubResource("RectangleShape2D_body")
+debug_color = Color(0, 0.6, 0.7, 0.12)
 
-[node name="Visual" type="Node2D" parent="."]
+[node name="Visual" type="Node2D" parent="." unique_id=1860192807]
 
-[node name="Mantle" type="Polygon2D" parent="Visual"]
+[node name="Mantle" type="Polygon2D" parent="Visual" unique_id=584151242]
 color = Color(0.72, 0.2, 0.3, 1)
 polygon = PackedVector2Array(-9, -34, 0, -38, 9, -34, 17, -24, 19, -10, 16, 4, 18, 14, 10, 21, -10, 21, -18, 14, -16, 4, -19, -10, -17, -24)
 
-[node name="Spots" type="Polygon2D" parent="Visual"]
+[node name="Spots" type="Polygon2D" parent="Visual" unique_id=940033765]
 color = Color(0.58, 0.13, 0.25, 1)
 polygon = PackedVector2Array(-11, -24, -5, -28, 0, -23, -4, -17, -10, -18)
 
-[node name="Scar" type="Line2D" parent="Visual"]
+[node name="Scar" type="Line2D" parent="Visual" unique_id=877785668]
 points = PackedVector2Array(5, -27, 9, -19, 8, -12)
 width = 2.0
 default_color = Color(0.95, 0.62, 0.62, 1)
 
-[node name="Eyes" type="Node2D" parent="Visual"]
+[node name="Eyes" type="Node2D" parent="Visual" unique_id=1161511978]
 
-[node name="Eye1" type="Polygon2D" parent="Visual/Eyes"]
+[node name="Eye1" type="Polygon2D" parent="Visual/Eyes" unique_id=722605871]
 position = Vector2(-7, 4)
 color = Color(1, 0.86, 0.5, 1)
 polygon = PackedVector2Array(-5, -2, 5, 1, 4, 4, -4, 4)
 
-[node name="Eye2" type="Polygon2D" parent="Visual/Eyes"]
+[node name="Eye2" type="Polygon2D" parent="Visual/Eyes" unique_id=646053599]
 position = Vector2(7, 4)
 color = Color(1, 0.86, 0.5, 1)
 polygon = PackedVector2Array(5, -2, -5, 1, -4, 4, 4, 4)
 
-[node name="Pupil1" type="Polygon2D" parent="Visual/Eyes"]
+[node name="Pupil1" type="Polygon2D" parent="Visual/Eyes" unique_id=172942395]
 position = Vector2(-7, 5)
 color = Color(0.12, 0.03, 0.08, 1)
 polygon = PackedVector2Array(-3, -1, 3, 0, 3, 2, -3, 2)
 
-[node name="Pupil2" type="Polygon2D" parent="Visual/Eyes"]
+[node name="Pupil2" type="Polygon2D" parent="Visual/Eyes" unique_id=2065332472]
 position = Vector2(7, 5)
 color = Color(0.12, 0.03, 0.08, 1)
 polygon = PackedVector2Array(3, -1, -3, 0, -3, 2, 3, 2)
 
-[node name="Signs" type="Node2D" parent="."]
+[node name="Signs" type="Node2D" parent="." unique_id=578632701]
 z_index = 2

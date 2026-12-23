@@ -8,9 +8,9 @@ extends Node2D
 const PEBBLE := preload("res://world/pebble.tscn")
 const NEAR := 110.0  # pebbles this close are still here for the taking
 
-@export var ready_pebbles := 2
-@export var most_pebbles := 6
-@export var grow_time := 0.9
+@export var ready_pebbles := 2  ## how many always lie around it
+@export var most_pebbles := 6  ## more of its own than this, and old ones go
+@export var grow_time := 0.9  ## seconds until the next one
 
 var _grown: Array[Pebble] = []
 var _t := 0.0

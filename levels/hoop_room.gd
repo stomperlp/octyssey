@@ -6,12 +6,15 @@ extends Level
 ##   the challenge   the hoops under the Challenge node, in that order. Hit them all to win.
 ##   for points      once you've won: hoops made up on the spot (see HoopMaker), without
 ##                   end. First there's Shelby's score to beat, then Pia's.
-## You're paid in pearls: for trying, for several in a row without a miss, for reaching a
-## target and for a new record. At SECRET_AT hoops in one go, something opens.
+## A try at the challenge costs pearls. Winning it pays once, and then it's over: from there
+## on you play for points, for free and for nothing but the board. At SECRET_AT hoops in one
+## go, something opens.
 
 enum Mode { NONE, CHALLENGE, POINTS }
 
 const CHANCES := 3
+const PRICE := 10  # pearls for a try
+const PRIZE := 33  # for winning, once
 const SECRET_AT := 100
 const MISS_COSTS := 1.0  # seconds
 const BREAK_TIME := 0.7  # between two hoops
@@ -25,9 +28,11 @@ const PLACEHOLDER_LINES := {
 	"hello": ["Oh! Look at all those arms. You must be a thrower.",
 		"I hang up hoops, you throw pebbles through them. Each one's a bit meaner than the last.",
 		"They don't stay open for long, and every miss makes it shorter. Three of them close and it's over.",
-		"I pay pearls just for trying. More if you don't miss!"],
-	"again": ["Back for my hoops?"],
-	"won": ["Twenty wasn't luck. But my best is %d. Think you can beat me? I'll make them up as we go." % NPC_SCORE],
+		"%d pearls a try. Get all twenty and I pay you %d, and you never pay again." % [PRICE, PRIZE]],
+	"again": ["Back for my hoops? It's %d pearls." % PRICE],
+	"poor": ["That's not %d pearls. Come back when you have them." % PRICE,
+		"The nasty ones out in the reef are full of them."],
+	"won": ["Twenty wasn't luck. No more paying for you. But my best is %d. Think you can beat me? I'll make them up as we go." % NPC_SCORE],
 	"beat_shelby": ["You beat me. Fair and square. That leaves %s, with %d." % [PIA, PLACEHOLDER_SCORES[PIA]], "Want to try?"],
 	"about_pia": ["You beat Pia. Nobody beats Pia.", "(Placeholder: Shelby talks about Pia.)", "(Placeholder: who she was, and where she might be now.)"],
 	"beat_pia": ["There's nobody left on the board for you to beat.", "They say the wall likes people who get to a hundred. In one go, mind you."],
@@ -47,14 +52,7 @@ const PLACEHOLDER_BARKS := {
 }
 
 @export_group("Pearls")
-@export var pay_for_trying := 3
-@export var row_length := 3  ## this many in a row without a miss, and again...
-@export var pay_for_row := 2  ## ...pays this, and that much more each time
-@export var most_for_row := 10
-@export var first_prize := 30  ## the first time you reach a target: hit them all, beat Shelby, beat Pia
-@export var pay_for_winning := 8  ## after that
-@export var pay_for_record := 10
-@export var secret_prize := 300
+@export var secret_prize := 300  ## behind the wall
 
 var mode := Mode.NONE
 var hits := 0
@@ -63,7 +61,6 @@ var chances := 0
 var hoop: Hoop  # the one to hit now
 var maker: HoopMaker
 var _wait := 0.0
-var _threw := false
 var _aimed_at := {}  # flying pebble -> the hoop that was there when it was thrown
 var _last_place := Vector2.INF
 var _counter := Label.new()
@@ -85,7 +82,7 @@ func _ready() -> void:
 	npc.talked.connect(_talk)
 	treasure.amount = secret_prize
 	treasure.taken.connect(_on_treasure_taken)
-	treasure.reachable = false
+	treasure.kept = true
 	if Game.recall(&"hoop_secret", false):
 		_open_secret(true)
 	_add_counter()
@@ -120,14 +117,13 @@ func _talk() -> void:
 		what = "won"
 	Game.remember(&"hoops_met", true)
 	if not Game.recall(&"hoops_won", false):
-		if await Dialog.say(self, npc.npc_name, PLACEHOLDER_LINES[what], ["Let's go", "Not now"]) == 0:
-			start(Mode.CHALLENGE)
-		return
-	match await Dialog.say(self, npc.npc_name, PLACEHOLDER_LINES[what], ["For points", "The twenty hoops", "Not now"]):
-		0:
-			start(Mode.POINTS)
-		1:
-			start(Mode.CHALLENGE)
+		if await Dialog.say(self, npc.npc_name, PLACEHOLDER_LINES[what], ["Pay %d pearls" % PRICE, "Not now"]) == 0:
+			if Game.spend_pearls(PRICE):
+				start(Mode.CHALLENGE)
+			else:
+				await Dialog.say(self, npc.npc_name, PLACEHOLDER_LINES["poor"])
+	elif await Dialog.say(self, npc.npc_name, PLACEHOLDER_LINES[what], ["Play for points", "Not now"]) == 0:
+		start(Mode.POINTS)
 
 
 # ---------------------------------------------------------------- the game
@@ -138,7 +134,6 @@ func start(how: Mode) -> void:
 	hits = 0
 	row = 0
 	chances = CHANCES
-	_threw = false
 	_aimed_at.clear()
 	_last_place = Vector2.INF
 	_wait = BREAK_TIME
@@ -173,29 +168,25 @@ func _on_scored(rock: Pebble) -> void:
 	if hoop == null:
 		return
 	_aimed_at[rock] = null  # that wasn't a miss
-	var at := hoop.global_position
 	_put_away()
 	hits += 1
 	row += 1
-	if row % row_length == 0:
-		var pay := mini(pay_for_row * (row / row_length), most_for_row)
-		PearlShower.pay(player, at, pay)
+	if row % 3 == 0:
 		npc.bark("%d in a row!" % row)
 	elif hits % 2 == 1:
 		npc.bark_any(PLACEHOLDER_BARKS["hit"])
 	if mode == Mode.POINTS:
-		_check_targets(at)
+		_check_targets()
 	if mode == Mode.CHALLENGE and hits == _challenge.size():
 		_finish(true)
 	_update_counter()
 
 
 ## Did this one beat somebody for the first time, or get you to the secret?
-func _check_targets(at: Vector2) -> void:
+func _check_targets() -> void:
 	var best: int = Game.recall(&"hoop_record", 0)
 	for target: Array in [[NPC_SCORE, "beat_shelby"], [PLACEHOLDER_SCORES[PIA], "beat_pia"]]:
 		if hits == target[0] + 1 and best <= target[0]:
-			PearlShower.pay(player, at, first_prize)
 			npc.bark_any(PLACEHOLDER_BARKS[target[1]])
 	if hits == SECRET_AT:
 		Game.remember(&"hoop_secret", true)
@@ -233,7 +224,6 @@ func _watch_throws() -> void:
 	for rock: Pebble in get_tree().get_nodes_in_group("pebbles"):
 		if rock.is_flying() and not _aimed_at.has(rock):
 			_aimed_at[rock] = hoop
-			_threw = true
 		elif not rock.is_flying() and _aimed_at.has(rock):
 			var target: Variant = _aimed_at[rock]
 			_aimed_at.erase(rock)
@@ -255,27 +245,20 @@ func _finish(won: bool) -> void:
 		_put_away()
 	mode = Mode.NONE
 	_lock(false)
-	var pay := pay_for_trying if _threw else 0
 	var bark: Array = PLACEHOLDER_BARKS["lost"]
 	var note := "%d %s" % [hits, "hoop" if hits == 1 else "hoops"]
 	if won:
-		pay += pay_for_winning if Game.recall(&"hoops_won", false) else first_prize
-		note = "All %d hoops!" % hits
-		if not Game.recall(&"hoops_won", false):
-			note += "\nYou can play for points now"
+		note = "All %d hoops! +%d pearls\nYou can play for points now, for free" % [hits, PRIZE]
+		PearlShower.pay(player, npc.global_position + Vector2(0, -30), PRIZE)
 		Game.remember(&"hoops_won", true)
 		bark = PLACEHOLDER_BARKS["won"]
 	elif played == Mode.POINTS:
 		var best: int = Game.recall(&"hoop_record", 0)
 		if hits > best:
-			pay += pay_for_record
 			note += "\nYour best so far!"
 			bark = PLACEHOLDER_BARKS["record"]
 			Game.remember(&"hoop_record", hits)
 			_show_scores()
-	if pay > 0:
-		PearlShower.pay(player, npc.global_position + Vector2(0, -30), pay)
-		note += "\n+%d pearls" % pay
 	npc.bark_any(bark)
 	Game.said.emit(note)
 	_update_counter()
@@ -328,9 +311,9 @@ func _secret_room() -> Rect2:
 
 
 func _open_secret(quietly := false) -> void:
-	secret_door.open_up()
+	secret_door.open_up(quietly)
 	if is_instance_valid(treasure):
-		treasure.reachable = not Game.recall(&"hoop_treasure", false)
+		treasure.kept = false
 	if quietly:
 		secret_cover.visible = false
 		return

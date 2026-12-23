@@ -11,9 +11,9 @@ const WALK_SPEED := 180.0
 const CLIMB_SPEED := 140.0
 const SIZE := 1.2  # you're the smallest of them all
 
-@export var lines: Array[String] = ["[Placeholder] ..."]
+@export var lines: Array[String] = ["[Placeholder] ..."]  ## what it says when you talk to it, one text after the other
 @export var goodbye := ""  ## said when it sets off
-@export var tint := Color(0.85, 0.5, 0.75)
+@export var tint := Color(0.85, 0.5, 0.75)  ## the colour of its skin
 
 var leaving := false
 var scared := false

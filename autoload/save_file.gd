@@ -54,13 +54,12 @@ static func adopt_old() -> void:
 
 
 static func write(data: Dictionary) -> Error:
-	var game := ConfigFile.new()
-	for key: String in data:
-		game.set_value("game", key, data[key])
 	var file := ConfigFile.new()
-	file.parse(_header(game.encode_to_text()) + game.encode_to_text())
+	for key: String in data:
+		file.set_value("game", key, data[key])
+	var game := file.encode_to_text()
 	# Only a good save is worth keeping as the spare
-	var err := SafeFile.store(file, path, not _read_one(path).is_empty())
+	var err := SafeFile.store(_header(game) + game, path, not _read_one(path).is_empty())
 	if err != OK:
 		push_warning("Couldn't save the game: %s" % error_string(err))
 	return err

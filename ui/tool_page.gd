@@ -1,11 +1,11 @@
-class_name ToolMenu
-extends CanvasLayer
-## Pauses the game and shows the octopus with a slot on each limb, next to the tools
-## and abilities you have and the controls. Two ways to equip:
+class_name ToolPage
+extends MenuPage
+## The octopus with a slot on each limb, next to the tools and abilities you have and the
+## controls. A page of the GameMenu. Two ways to equip:
 ##   - highlight a tool and press the button of the arm that should get it
 ##   - pick a slot, then pick a tool (mouse, or move + Enter)
 ## The legs show the trinkets you've found (see Trinkets); they can't be moved around yet.
-## Layout and textures are in tool_menu.tscn and ui/textures/.
+## Layout and textures are in tool_page.tscn and ui/textures/.
 
 const NORMAL := Color(0.8, 0.85, 0.9)
 const FOCUSED := Color(1.35, 1.35, 1.35)
@@ -22,11 +22,9 @@ var _picked := 0  # the slot a clicked tool goes into
 @onready var _info: Label = $Info
 @onready var _abilities: RichTextLabel = $Abilities
 @onready var _controls: Label = $Controls
-@onready var _hint: Label = $Hint
 
 
 func _ready() -> void:
-	visible = false
 	for i in Tools.ARM_SLOTS + Tools.LEG_SLOTS:
 		var slot := get_node("Octopus/Slot%d" % (i + 1)) as TextureButton
 		_slots.append(slot)
@@ -59,14 +57,9 @@ func _ready() -> void:
 	Game.loadout_changed.connect(_refresh)
 	Game.unlocks_changed.connect(_refresh)
 	Settings.reloaded.connect(_refresh)
-	Game.leaving.connect(close)
 
 
-func open() -> void:
-	if visible or get_tree().paused or not Game.is_playing() or Game.is_travelling():
-		return
-	visible = true
-	get_tree().paused = true
+func opened() -> void:
 	_refresh()
 	for button in _tools:
 		if button.visible:
@@ -74,27 +67,12 @@ func open() -> void:
 			break
 
 
-func close() -> void:
-	if visible:
-		visible = false
-		get_tree().paused = false
+func hint() -> String:
+	return "Highlight a tool and press the arm that should get it, or pick a slot and then a tool."
 
 
 func _process(_delta: float) -> void:
-	if Input.is_action_just_pressed("menu"):
-		if visible:
-			close()
-		else:
-			open()
-		return
-	if not visible:
-		return
-	if Input.is_action_just_pressed("ui_cancel"):
-		close()
-		return
-	if Input.is_action_just_pressed("bag"):
-		close()
-		(Game.get_node("BagMenu") as BagMenu).open.call_deferred()
+	if not is_visible_in_tree():
 		return
 	var focused := get_viewport().gui_get_focus_owner()
 	for action: StringName in DIRECTIONS:
@@ -115,7 +93,7 @@ func _process(_delta: float) -> void:
 ## Movement keys are handled above; stop Godot's own menu navigation from also
 ## reacting to the arrow keys and stick.
 func _input(event: InputEvent) -> void:
-	if not visible:
+	if not is_visible_in_tree():
 		return
 	for action: StringName in DIRECTIONS:
 		if event.is_action(action):
@@ -131,7 +109,7 @@ func _pick_slot(i: int) -> void:
 
 
 func _refresh() -> void:
-	if not visible:
+	if not is_visible_in_tree():
 		return
 	for button in _tools:
 		var tool: StringName = button.get_meta("tool")
@@ -153,7 +131,6 @@ func _refresh() -> void:
 	elif focused is TextureButton and focused in _slots:
 		var i := _slots.find(focused)
 		_info.text = _tool_text(Game.loadout[i]) if i < Tools.ARM_SLOTS else _leg_text(i - Tools.ARM_SLOTS)
-	_hint.text = "Highlight a tool and press the arm that should get it, or pick a slot and then a tool.   %s: close   %s: bag" % [Settings.keys_text("menu"), Settings.keys_text("bag")]
 	_controls.text = _controls_text()
 	_abilities.text = "\n[font_size=6] [/font_size]\n".join(Abilities.INFO.keys().filter(Game.has).map(func(a: StringName) -> String:
 		return "[color=%s]%s[/color]\n%s" % [ABILITY_COLOR, Unlocks.title(a), Unlocks.how_to(a)]))

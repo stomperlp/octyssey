@@ -95,7 +95,7 @@ func _around_corners() -> void:
 			rock.position = _player().global_position
 			_level().add_child(rock)
 			await frames(1)
-			_player()._attach(_player()._arms[0], rock)
+			_player().carrying.attach(_player()._arms[0], rock)
 			rock.grab()
 			var way := "move_right" if side < 0.0 else "move_left"
 			for i in 260:
@@ -111,7 +111,7 @@ func _around_corners() -> void:
 			Input.action_release(way)
 			lost += int(_player().grabbed_by(0) != rock)
 			if _player().grabbed_by(0) == rock:
-				_player()._release_held(_player()._arms[0])
+				_player().carrying.release(_player()._arms[0])
 			rock.queue_free()
 			await frames(30)
 		check("a %s you carry doesn't get stuck on corners (%d frames behind, %d lost)" % [kind, behind, lost], behind < 8 and lost == 0)
@@ -141,8 +141,8 @@ func _guppies() -> void:
 		await tap("arm_1")
 		Input.action_release(way)
 		await frames(6)
-		if _player()._arms[0].state == Player.Tentacle.HOLD:
-			await until(func() -> bool: return _player()._arms[0].state != Player.Tentacle.HOLD, 120)
+		if _player()._arms[0].state == Arm.State.HOLD:
+			await until(func() -> bool: return _player()._arms[0].state != Arm.State.HOLD, 120)
 	check("eating one heals", not is_instance_valid(guppy) and _player().health == hurt + 1 and _player().ink > 0.0)
 	_player()._invuln_t = 0.0
 
@@ -175,7 +175,7 @@ func _weak_walls() -> void:
 	await _throw_at("WeakWall1", 91.6, 96.5)
 	check("three pebbles do", not _level().has_node("WeakWall1"))
 	# Healing works with something in your arm
-	var pebble := _level().get_node("Pebble4") as Pebble
+	var pebble := _level().get_node("Pebbles/Pebble4") as Pebble
 	_player().global_position = pebble.global_position + Vector2(-50, -14)
 	await frames(20)
 	Input.action_press("move_right")
@@ -292,7 +292,7 @@ func _swing(edge: float, to: float) -> bool:
 		if _player().is_on_floor() and i > 20:
 			break
 		var hook := _player().marker.grab_target
-		var ahead := hook != null and _player()._is_hook(hook) and hook.global_position.x > _player().global_position.x + 8.0
+		var ahead := hook != null and _player().tentacles.is_hook(hook) and hook.global_position.x > _player().global_position.x + 8.0
 		if _player().state == Player.State.HANG and not ahead:
 			await frames(6)
 			await hold("jump", 25)
@@ -412,8 +412,8 @@ func _first_enemies() -> void:
 	_player().heal(3)
 	var where := func(enemy: String) -> float: return _spot(enemy).global_position.x / TILE
 	await frames(400)
-	check("a crawler, then a waddler and another crawler, each in their own bit", where.call("Crawler1") > 147.5 and where.call("Crawler1") < 164.5
-		and where.call("Waddler1") > 126.5 and where.call("Waddler1") < 146.5 and where.call("Crawler2") > 126.5 and where.call("Crawler2") < 146.5)
+	check("a crawler, then a waddler and another crawler, each in their own bit", where.call("Creatures/Crawler1") > 147.5 and where.call("Creatures/Crawler1") < 164.5
+		and where.call("Creatures/Waddler1") > 126.5 and where.call("Creatures/Waddler1") < 146.5 and where.call("Creatures/Crawler2") > 126.5 and where.call("Creatures/Crawler2") < 146.5)
 	_player()._invuln_t = 60.0
 	for stop: Array in [[166.8, 163.2], [148.8, 145.0], [127.6, 123.8]]:
 		await _walk_to(stop[0])

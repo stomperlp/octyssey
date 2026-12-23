@@ -22,6 +22,7 @@ func _ready() -> void:
 	_old_name()
 	await _materials()
 	await _small_hole()
+	await _nothing_leaks()
 	finish()
 
 
@@ -174,6 +175,15 @@ func _cut_off() -> void:
 		if data.get("number") not in [1, 2] or (data["number"] == 2 and data["owned"] != [&"tentacle", &"dash"]):
 			wrong += 1
 	check("a wrong byte anywhere never gets through", wrong == 0)
+	var lost := 0
+	var time := 0.0
+	for i in 500:
+		time += 0.7 + 1.0 / 60.0
+		SaveFile.write({"number": i, "facts": {&"since": time}})
+		lost += int(SaveFile.read().get("number") != i)
+	check("whatever the time is, what's written can be read again (%d of 500 lost)" % lost, lost == 0)
+	SaveFile.write({"number": 1, "owned": [&"tentacle"]})
+	SaveFile.write({"number": 2, "owned": [&"tentacle", &"dash"]})
 	# Closed between putting the old one aside and the new one in place
 	_put(SaveFile.path + ".new", whole)
 	DirAccess.remove_absolute(SaveFile.path)
@@ -232,6 +242,7 @@ func _hole_is_gone() -> void:
 	await frames(60)
 	Engine.print_error_messages = true
 	check("its save hole is gone: you start at the beginning of that room", _path() == FIRST and _player().hole() == (_level() as Level).starts_in)
+	check("...healed, like after any rest", _player().health == _player().max_health)
 	SaveFile.erase(1)
 	Game.to_title()
 	await frames(60)
@@ -310,7 +321,65 @@ func _nowhere_to_write() -> void:
 	Engine.print_error_messages = true
 	check("if it can't be written you're told (%s)" % _note(), _note().begins_with("Couldn't save"))
 	check("...and it doesn't count as saved", Game.last_saved_text() == "Not saved yet.")
+	Game.said.emit("")
+	Engine.print_error_messages = false
+	Game.set_fate(Eel.KRESNEK, Eel.Fate.BEATEN)
+	Engine.print_error_messages = true
+	check("...nor when the game saves by itself", _note().begins_with("Couldn't save"))
 	SaveFile.path = usual
+
+
+## Each saved game only knows its own story.
+func _nothing_leaks() -> void:
+	for slot in range(1, SaveFile.SLOTS + 1):
+		SaveFile.erase(slot)
+	Game.new_game(1)
+	await frames(60)
+	await _fill_up()
+	Game.travel(REEF, "GateToCave", _player())
+	await frames(60)
+	_player().health = 1
+	await _rest("SaveStart")
+	var first := _everything()
+	Game.slow_motion(0.2, 0.1)
+	Game.to_title()
+	await frames(90)
+	Game.new_game(2)
+	await frames(60)
+	check("a new game after another knows nothing of it", Game.pearls == 0 and Game.materials.is_empty() and Game._facts.keys() == [WorldMap.FACT] and WorldMap.rooms().size() == 1 and Game._fates.is_empty()
+		and Game._owned == [Abilities.TENTACLE] and Game.loadout.all(func(t: StringName) -> bool: return t == Tools.NONE))
+	check("...isn't slowed down or paused, and starts at the very start", Engine.time_scale == 1.0 and not get_tree().paused and Game.played() < 2.0
+		and Game.rest_level == "" and Game.arrival_gate == "" and _path() == FIRST and _player().health == 1)
+	var scrap := _level().find_children("*", "Scrap", true, false)
+	check("...and what the other one took is there again (%d)" % scrap.size(), scrap.any(func(s: Scrap) -> bool: return s.reachable))
+	Game.travel(REEF, "GateToCave", _player())
+	await frames(60)
+	Game.earn_pearls(3)
+	await _rest("SaveStart")
+	var second := _everything()
+	for slot: int in [1, 2, 1]:
+		Game.to_title()
+		await frames(60)
+		Game.continue_game(slot)
+		await frames(60)
+		check("on to save %d: exactly what was in it" % slot, _everything() == (first if slot == 1 else second))
+
+
+func _fill_up() -> void:
+	for scrap: Scrap in _level().find_children("*", "Scrap", true, false):
+		scrap.take(_player())
+	Game.unlock_everything()
+	Game.earn_pearls(50)
+	Game.remember(&"something", 5)
+	Trinkets.find(Trinkets.SHELL)
+	Game.set_fate(Radula.RADULA, Radula.Fate.GRUDGE)
+
+
+func _everything() -> Dictionary:
+	var owned := Game._owned.duplicate()
+	owned.sort()
+	return {"owned": owned, "arms": Game.loadout.duplicate(), "fates": Game._fates.duplicate(), "facts": Game._facts.duplicate(),
+		"materials": Game.materials.duplicate(), "pearls": Game.pearls, "at": Game.rest_level + Game.rest_gate}
 
 
 func _rest(spot: String) -> void:

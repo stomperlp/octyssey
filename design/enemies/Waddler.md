@@ -12,7 +12,7 @@ A [[Crawler]] that waddles after you once it sees you. It won't follow you off l
 
 # Where
 - [[Mother's Cave]]: one, near the end
-- [[The reef]]: one, at the start of the arena
+- [[The reef]]: two
 
 # See also
 [[Crawler]]

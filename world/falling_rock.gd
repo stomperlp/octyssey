@@ -9,8 +9,8 @@ const RADIUS := 16.0
 const ROCK_SCENE := preload("res://world/rock.tscn")
 
 @export var warn_time := 0.85
-@export var fall_gravity := 850.0
-@export var top_speed := 430.0
+@export var top_speed := 430.0  ## it sinks this fast in the end...
+@export var fall_gravity := 1700.0  ## ...and this is how quickly it gets there (see Water)
 @export var damage := 1
 @export var throw_damage := 12  ## what it does to enemies when you throw it afterwards
 
@@ -20,20 +20,18 @@ var falling := false
 var _t := 0.0
 var _speed := 0.0
 var _land_y := 0.0
-var _query := PhysicsShapeQueryParameters2D.new()
+var _shape := CircleShape2D.new()
 
 @onready var _visual: Node2D = $Visual
 @onready var _shadow: Node2D = $Shadow
 @onready var _dust: CPUParticles2D = $Dust
+@onready var _bubbles := Puff.trail(self)  # behind it, on the way down
 
 
 func _ready() -> void:
 	add_to_group("falling_rocks")
 	add_to_group(Hitbox.GROUP)
-	var circle := CircleShape2D.new()
-	circle.radius = RADIUS
-	_query.shape = circle
-	_query.collision_mask = Player.LAYER_PLAYER
+	_shape.radius = RADIUS
 	_visual.visible = false
 	_shadow.visible = false
 	_dust.emitting = false
@@ -41,7 +39,7 @@ func _ready() -> void:
 
 ## What hits right now, see Hitbox.
 func hitboxes() -> Array[Hitbox]:
-	return [Hitbox.new(_query.shape, _query.transform)] if falling else []
+	return [Hitbox.new(_shape, Transform2D(0.0, global_position))] if falling else []
 
 
 func _physics_process(delta: float) -> void:
@@ -61,17 +59,17 @@ func _physics_process(delta: float) -> void:
 		if _t >= warn_time:
 			falling = true
 			_dust.emitting = false
+			_bubbles.emitting = true
 		return
-	_speed = minf(_speed + fall_gravity * delta, top_speed)
+	_speed = Water.sink(_speed, top_speed, fall_gravity, delta)
 	position.y += _speed * delta
-	_visual.rotation += 3.0 * delta
+	_visual.rotation = 0.35 * sin((_t - warn_time) * 6.0)  # rocks from side to side
 	_shadow.global_position.y = _land_y
-	_query.transform = Transform2D(0.0, global_position)
-	for hit in get_world_2d().direct_space_state.intersect_shape(_query, 1):
-		if hit["collider"] is Player:
-			(hit["collider"] as Player).take_damage(damage, global_position + Vector2(0.0, -20.0))
-			_shatter()
-			return
+	var player := get_tree().get_first_node_in_group("player") as Player
+	if hitboxes()[0].hits(player):
+		player.take_damage(damage, global_position + Vector2(0.0, -20.0))
+		_shatter()
+		return
 	if global_position.y + RADIUS >= _land_y:
 		_land()
 
@@ -85,6 +83,9 @@ func _find_landing() -> void:
 
 
 func _land() -> void:
+	Water.stir(self, 90.0, 110.0)
+	Puff.bubbles(get_parent(), global_position, 8, Vector2(RADIUS, RADIUS))
+	Puff.silt(get_parent(), global_position + Vector2(0.0, RADIUS), 12, Vector2(RADIUS, 2))
 	var lying := get_tree().get_nodes_in_group("rocks").filter(func(n: Node) -> bool: return not n.is_queued_for_deletion())
 	if lying.size() >= most_rocks:
 		_shatter()

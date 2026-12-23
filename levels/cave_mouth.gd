@@ -64,9 +64,7 @@ func _ready() -> void:
 	for gate in gates:
 		gate.used.connect(_on_leaving)
 	var fate := _fate()
-	if fate not in [Radula.Fate.HURT, Radula.Fate.GRUDGE, Radula.Fate.DEAD]:
-		tentacle.reachable = false
-		tentacle.visible = false
+	tentacle.kept = fate not in [Radula.Fate.HURT, Radula.Fate.GRUDGE, Radula.Fate.DEAD]
 	match fate:
 		Radula.Fate.UNMET, Radula.Fate.STAYED:
 			radula.wait_at(talk.global_position.x)
@@ -82,7 +80,7 @@ func _ready() -> void:
 		_:
 			radula.go_away()
 	if fate not in [Radula.Fate.UNMET, Radula.Fate.STAYED] or _outside:
-		door_out.open_up()
+		door_out.open_up(true)
 
 
 func _fate() -> int:
@@ -127,11 +125,17 @@ func _talk() -> void:
 		if not _lost_before():  # (or you want to get on with it)
 			await Dialog.say(self, Radula.NAME, LINES_FIGHT)
 		talk.on = false
-		Game.wake_up_at(save)  # (whether you rested or not)
-		player.died.connect(func() -> void: Game.remember(LOST_BEFORE, true))
+		if Game.save_at(save) == OK:  # (whether you rested or not)
+			Game.said.emit("Saved")
+		player.died.connect(_on_died)
 		_shut(true)
 		radula.test()
 	_busy = false
+
+
+func _on_died() -> void:
+	Game.remember(LOST_BEFORE, true)
+	Game.save_progress()
 
 
 func _on_beaten() -> void:
@@ -141,11 +145,12 @@ func _on_beaten() -> void:
 	_clear_attacks()
 	Game.slow_motion(0.2, 0.5)
 	player.shake(8.0)
+	# (What came of it counts from now on, even if you quit before she's done talking)
 	if radula.mood == Radula.Mood.TEST:
+		_set_fate(Radula.Fate.LET_GO)
 		radula.catch_breath()
 		await _after(1.1)
 		await Dialog.say(self, Radula.NAME, LINES_WON)
-		_set_fate(Radula.Fate.LET_GO)
 		radula.calm()
 	else:
 		var from := radula.lose_arm()
@@ -180,11 +185,11 @@ func _on_provoked() -> void:
 ## She won: out with you. You don't die, but you don't look good either.
 func _on_knocked_out() -> void:
 	_busy = true
+	_set_fate(Radula.Fate.THROWN_OUT)  # there's only this one try, so quitting now doesn't help
 	_clear_attacks()
 	radula.catch_breath()
 	await _after(1.2)
 	await Dialog.say(self, Radula.NAME, LINES_THROWN_OUT)
-	_set_fate(Radula.Fate.THROWN_OUT)
 	player.health = 1
 	Game.travel(REEF, REEF_GATE, player)
 
@@ -194,8 +199,7 @@ func _drop_tentacle(from: Vector2) -> void:
 	if not is_instance_valid(tentacle):
 		return
 	tentacle.position.x = clampf(from.x + (60.0 if from.x < arena.get_center().x else -60.0), arena.position.x + 40.0, arena.end.x - 40.0)
-	tentacle.visible = true
-	tentacle.fly_from(from)
+	tentacle.give_up(from)
 
 
 ## You just leave her lying there. She won't forget it.

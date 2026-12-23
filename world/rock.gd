@@ -14,8 +14,6 @@ const BREAK_SPEED := 90.0  # a thrown one breaks when it runs into something thi
 
 var _kicked := false
 var _kick_t := 0.0
-var _broken := false
-var _player_query := PhysicsShapeQueryParameters2D.new()
 
 
 func _ready() -> void:
@@ -23,8 +21,6 @@ func _ready() -> void:
 	add_to_group("rocks")
 	mass = 2.0
 	_set_thrown(false)
-	_player_query.shape = ($CollisionShape2D as CollisionShape2D).shape
-	_player_query.collision_mask = Player.LAYER_PLAYER
 
 
 func hitboxes() -> Array[Hitbox]:
@@ -62,6 +58,8 @@ func kick(velocity: Vector2) -> void:
 
 func _set_thrown(on: bool) -> void:
 	super(on)
+	if on:
+		_kicked = false  # it's yours now
 	# Flies flat, and scraping along the floor doesn't stop it. Too heavy for the water to
 	# slow it much
 	gravity_scale = 0.3 if on else 0.55
@@ -79,11 +77,10 @@ func _physics_process(delta: float) -> void:
 		if linear_velocity.length() < HURT_SPEED:
 			_kicked = _kick_t > 0.0
 			return
-		_player_query.transform = global_transform
-		for hit in get_world_2d().direct_space_state.intersect_shape(_player_query, 1):
-			if hit["collider"] is Player:
-				(hit["collider"] as Player).take_damage(damage, global_position)
-				shatter()
+		var player := get_tree().get_first_node_in_group("player") as Player
+		if Hitbox.of($CollisionShape2D as CollisionShape2D).hits(player):
+			player.take_damage(damage, global_position)
+			shatter()
 
 
 func _integrate_forces(body: PhysicsDirectBodyState2D) -> void:
@@ -102,9 +99,5 @@ func _on_body_entered(body: Node) -> void:
 		shatter.call_deferred()
 
 
-func shatter() -> void:
-	if _broken:
-		return
-	_broken = true
+func _show_bits() -> void:
 	Puff.scatter($Bits)
-	queue_free()

@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://ci4bjmbsy5ikl"]
 
-[ext_resource type="Script" path="res://tests/radula_sim.gd" id="1"]
+[ext_resource type="Script" uid="uid://ctnmj5y6nq0ij" path="res://tests/radula_sim.gd" id="1"]
 
-[node name="RadulaSim" type="Node"]
+[node name="RadulaSim" type="Node" unique_id=339270802]
 script = ExtResource("1")

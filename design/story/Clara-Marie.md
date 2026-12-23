@@ -29,3 +29,4 @@ The octopus you play. Her name isn't said anywhere in the game yet.
 - You wake up in a hole in [[Mother's Cave]], with two bare [[Tentacles]].
 - You make the [[Slash]] at the [[Rock bench]] yourself. That's the only hint of all this.
 - [[Radula]] stops you at [[The mouth of the cave]], because she thinks you're too weak.
+- Your [[Siblings]] leave you behind in [[The way out]].

@@ -70,6 +70,19 @@ func take_hit(damage: int, dir: Vector2) -> void:
 		_batted.clear()
 
 
+## Whatever comes after it only counts for the next attack.
+func _end_strike(rest: float) -> void:
+	_batted_t = 0.0
+	super(rest)
+
+
+func hitboxes() -> Array[Hitbox]:
+	var live := super()
+	if phase == Phase.STRIKE and _batted_t > 0.0:
+		live.append(Hitbox.of(hitbox, Hitbox.Kind.YOURS))
+	return live
+
+
 func _strike_hits() -> void:
 	super()
 	_batted_t -= get_physics_process_delta_time()

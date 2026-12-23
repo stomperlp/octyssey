@@ -1,50 +1,52 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://dtixtci0ejs2g"]
 
-[ext_resource type="Script" path="res://world/gate.gd" id="1_spot"]
+[ext_resource type="Script" uid="uid://cspkamuy4e1nw" path="res://world/gate.gd" id="1_spot"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_spot"]
 size = Vector2(32, 56)
 
-[node name="Gate" type="Area2D"]
+[node name="Gate" type="Area2D" unique_id=220208295]
 z_index = -1
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("1_spot")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1325026384]
 position = Vector2(0, -28)
 shape = SubResource("RectangleShape2D_spot")
+debug_color = Color(0, 0.6, 0.7, 0.12)
 
-[node name="Visual" type="Node2D" parent="."]
+[node name="Visual" type="Node2D" parent="." unique_id=582536330]
 position = Vector2(0, -32)
 
-[node name="Dot" type="Polygon2D" parent="Visual"]
+[node name="Dot" type="Polygon2D" parent="Visual" unique_id=957615127]
 color = Color(0.02, 0.03, 0.05, 1)
-polygon = PackedVector2Array(26.0, 0.0, 25.3, 5.8, 23.4, 11.3, 20.3, 16.2, 16.2, 20.3, 11.3, 23.4, 5.8, 25.3, 0.0, 26.0, -5.8, 25.3, -11.3, 23.4, -16.2, 20.3, -20.3, 16.2, -23.4, 11.3, -25.3, 5.8, -26.0, 0.0, -25.3, -5.8, -23.4, -11.3, -20.3, -16.2, -16.2, -20.3, -11.3, -23.4, -5.8, -25.3, -0.0, -26.0, 5.8, -25.3, 11.3, -23.4, 16.2, -20.3, 20.3, -16.2, 23.4, -11.3, 25.3, -5.8)
+polygon = PackedVector2Array(26, 0, 25.3, 5.8, 23.4, 11.3, 20.3, 16.2, 16.2, 20.3, 11.3, 23.4, 5.8, 25.3, 0, 26, -5.8, 25.3, -11.3, 23.4, -16.2, 20.3, -20.3, 16.2, -23.4, 11.3, -25.3, 5.8, -26, 0, -25.3, -5.8, -23.4, -11.3, -20.3, -16.2, -16.2, -20.3, -11.3, -23.4, -5.8, -25.3, 0, -26, 5.8, -25.3, 11.3, -23.4, 16.2, -20.3, 20.3, -16.2, 23.4, -11.3, 25.3, -5.8)
 
-[node name="Art" type="Sprite2D" parent="Visual"]
+[node name="Art" type="Sprite2D" parent="Visual" unique_id=926550029]
 
-[node name="Glow" type="Node2D" parent="Visual"]
+[node name="Glow" type="Node2D" parent="Visual" unique_id=2115939898]
 
-[node name="Rim" type="Line2D" parent="Visual/Glow"]
-points = PackedVector2Array(27.0, 0.0, 26.5, 5.3, 24.9, 10.3, 22.4, 15.0, 19.1, 19.1, 15.0, 22.4, 10.3, 24.9, 5.3, 26.5, 0.0, 27.0, -5.3, 26.5, -10.3, 24.9, -15.0, 22.4, -19.1, 19.1, -22.4, 15.0, -24.9, 10.3, -26.5, 5.3, -27.0, 0.0, -26.5, -5.3, -24.9, -10.3, -22.4, -15.0, -19.1, -19.1, -15.0, -22.4, -10.3, -24.9, -5.3, -26.5, -0.0, -27.0, 5.3, -26.5, 10.3, -24.9, 15.0, -22.4, 19.1, -19.1, 22.4, -15.0, 24.9, -10.3, 26.5, -5.3)
+[node name="Rim" type="Line2D" parent="Visual/Glow" unique_id=1385843347]
+points = PackedVector2Array(27, 0, 26.5, 5.3, 24.9, 10.3, 22.4, 15, 19.1, 19.1, 15, 22.4, 10.3, 24.9, 5.3, 26.5, 0, 27, -5.3, 26.5, -10.3, 24.9, -15, 22.4, -19.1, 19.1, -22.4, 15, -24.9, 10.3, -26.5, 5.3, -27, 0, -26.5, -5.3, -24.9, -10.3, -22.4, -15, -19.1, -19.1, -15, -22.4, -10.3, -24.9, -5.3, -26.5, 0, -27, 5.3, -26.5, 10.3, -24.9, 15, -22.4, 19.1, -19.1, 22.4, -15, 24.9, -10.3, 26.5, -5.3)
 closed = true
 width = 4.0
 default_color = Color(0.35, 0.9, 0.85, 1)
 
-[node name="Arrow" type="Node2D" parent="Visual/Glow"]
+[node name="Arrow" type="Node2D" parent="Visual/Glow" unique_id=984857457]
 
-[node name="Chevron1" type="Line2D" parent="Visual/Glow/Arrow"]
+[node name="Chevron1" type="Line2D" parent="Visual/Glow/Arrow" unique_id=2132958478]
 points = PackedVector2Array(-9, 2, 0, -7, 9, 2)
 width = 3.5
 default_color = Color(0.35, 0.9, 0.85, 1)
 
-[node name="Chevron2" type="Line2D" parent="Visual/Glow/Arrow"]
+[node name="Chevron2" type="Line2D" parent="Visual/Glow/Arrow" unique_id=1322891964]
 points = PackedVector2Array(-9, 12, 0, 3, 9, 12)
 width = 3.5
 default_color = Color(0.35, 0.9, 0.85, 1)
 
-[node name="Prompt" type="Label" parent="."]
+[node name="Prompt" type="Label" parent="." unique_id=816715372]
+visible = false
 z_index = 20
 offset_left = -160.0
 offset_top = -92.0

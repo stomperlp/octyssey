@@ -3,9 +3,11 @@ class_name Arm
 ## several things at once, grapple with one arm while carrying with another, and
 ## so on. Two arms can grapple at once: hook onto two points and you hang between
 ## them (Terraria-style). Several arms can hold the same creature: bigger ones
-## need more (see Player._grab_creature). Any number can be planted on the surface
-## you're on (Player._grips), each making you faster along it.
-## This keeps track of one arm and draws it; Player decides what it does.
+## need more (see Carrying). Any number can be planted on the surface you're on (see
+## Grips), each making you faster along it.
+## This keeps track of one arm and draws it; Tentacles decides what it does.
+
+enum State { IDLE, EXTEND, ATTACHED, HOLD, RETRACT }
 
 const LINE_STEPS := 12
 const WIND_STEPS := 14
@@ -14,7 +16,7 @@ const WIND_TIME := 0.16  # to wrap itself around something
 var index := 0
 var action: StringName
 var tool := Tools.NONE
-var state: Player.Tentacle = Player.Tentacle.IDLE
+var state := State.IDLE
 var cd := 0.0
 var buffer_t := 0.0
 
@@ -64,7 +66,7 @@ func move_foot(step: float, lift: float) -> void:
 
 ## Gone at once, without reeling in first.
 func vanish() -> void:
-	state = Player.Tentacle.IDLE
+	state = State.IDLE
 	length = 0.0
 	tip = Vector2.ZERO
 	line.visible = false
@@ -78,9 +80,9 @@ func draw(from: Vector2, longest: float, latched: bool, delta: float) -> void:
 	line.visible = length > 0.0
 	var end := dir * length
 	var thing: Node2D = null
-	if latched or state == Player.Tentacle.ATTACHED:
+	if latched or state == State.ATTACHED:
 		end = anchor - from
-	elif state == Player.Tentacle.HOLD and is_instance_valid(held):
+	elif state == State.HOLD and is_instance_valid(held):
 		thing = held
 		end = thing.global_position - from
 	var moved := end - tip
@@ -91,9 +93,9 @@ func draw(from: Vector2, longest: float, latched: bool, delta: float) -> void:
 	var side := along.orthogonal() * _spin()
 	var slack := clampf(1.0 - end.length() / longest, 0.0, 1.0)
 	var rest := side * slack * 16.0
-	if state == Player.Tentacle.EXTEND:
+	if state == State.EXTEND:
 		rest = side * 14.0
-	elif latched or (grappling and state == Player.Tentacle.ATTACHED):
+	elif latched or (grappling and state == State.ATTACHED):
 		rest = Vector2.ZERO
 	bend_v += ((rest - bend) * 420.0 - bend_v * 20.0) * delta - moved.limit_length(20.0) * 6.0
 	bend = (bend + bend_v * delta).limit_length(26.0)
@@ -107,7 +109,7 @@ func draw(from: Vector2, longest: float, latched: bool, delta: float) -> void:
 	if thing != null and not thing is Snack:
 		wrap = minf(1.0, wrap + delta / WIND_TIME)
 		_wind_around(points, thing, end)
-	elif state == Player.Tentacle.ATTACHED and normal != Vector2.ZERO and not on_hook and not latched:
+	elif state == State.ATTACHED and normal != Vector2.ZERO and not on_hook and not latched:
 		var flat := normal.orthogonal() * signf(side.dot(normal.orthogonal()) + 0.01)
 		points.append(end + flat * 7.0 + normal * 1.0)  # sucker pressed on the wall
 		points.append(end + flat * 12.0 + normal * 4.0)
