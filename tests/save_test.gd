@@ -17,6 +17,7 @@ func _ready() -> void:
 	await _picking_it_up()
 	_cut_off()
 	await _slots()
+	await _hole_is_gone()
 	await _nowhere_to_write()
 	finish()
 
@@ -52,6 +53,16 @@ func _save_holes() -> void:
 	check("resting heals and fills up your ink", _player().health == _player().max_health and _player().ink == _player().max_ink)
 	check("...saves", not SaveFile.read().is_empty() and spot.is_yours())
 	check("...and says so", _note() == "Saved")
+	var inside := _player().hole()
+	check("you're in the hole, out of sight", inside == spot.get_node("Hole") and not _player().visual.visible and not spot._pearl.visible)
+	await tap("jump")
+	await frames(200)
+	check("...for as long as you like", _player().hole() == inside)
+	Input.action_press("move_right")
+	await frames(3)
+	check("...until you move", _player().hole() == null and _player().visual.visible and spot._pearl.visible)
+	Input.action_release("move_right")
+	await frames(60)
 	_player()._invuln_t = 0.0
 	_player().global_position = Vector2(500, 600)
 	_player().take_damage(99, Vector2.ZERO)
@@ -209,11 +220,25 @@ func _slots() -> void:
 	await frames(60)
 
 
+## A save hole that isn't there any more, like the ones Mother's Cave once had.
+func _hole_is_gone() -> void:
+	SaveFile.use(1)
+	SaveFile.write({"format": 2, "owned": [&"tentacle"], "level": FIRST, "gate": "SaveTop", "room": "Mother's Cave", "played": 60})
+	Engine.print_error_messages = false
+	Game.continue_game()
+	await frames(60)
+	Engine.print_error_messages = true
+	check("its save hole is gone: you start at the beginning of that room", _path() == FIRST and _player().hole() == (_level() as Level).starts_in)
+	SaveFile.erase(1)
+	Game.to_title()
+	await frames(60)
+
+
 func _nowhere_to_write() -> void:
 	Game.new_game()
 	await frames(60)
-	await tap("move_right")
-	await frames(90)
+	Game.travel(REEF, "GateToCave", _player())
+	await frames(60)
 	var usual := SaveFile.path
 	SaveFile.path = "user://no_such_folder/save.cfg"
 	Engine.print_error_messages = false
@@ -229,6 +254,8 @@ func _rest(spot: String) -> void:
 	await frames(10)
 	await tap("move_up")
 	await frames(5)
+	await tap("move_left")
+	await frames(40)
 
 
 func _put(path: String, bytes: PackedByteArray) -> void:

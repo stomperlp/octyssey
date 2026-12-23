@@ -22,7 +22,7 @@ A new game brings no [[Slash]], so the way over the spike pit stays shut until t
 
 | | Where |
 |---|---|
-| [[Suckers]] | ledge above the start (you have them already, from [[Mother's Cave]]) |
+| [[Suckers]] | ledge above the start |
 | [[Ink dash]] | past the spike pit |
 | [[Float]] | far end of the upper path |
 | [[Shell shield]] | in the nook |

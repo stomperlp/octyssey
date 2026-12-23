@@ -301,7 +301,7 @@ func arrive(level: Node, player: Player) -> bool:
 	if arrival_gate == "" or level.scene_file_path != arrival_level:
 		return false
 	var gate := level.find_child(arrival_gate) as Spot
-	if gate == null:
+	if gate == null:  # (or a save hole that's gone by now: start at the beginning of the room)
 		push_error("%s has no Gate or SavePoint called \"%s\"" % [arrival_level, arrival_gate])
 	else:
 		player.arrive_at(gate.arrival_position(player.body_size.y))
@@ -309,7 +309,7 @@ func arrive(level: Node, player: Player) -> bool:
 		player.health = mini(_carry["health"], player.max_health)
 		player.ink = _carry["ink"]
 		_carry.clear()
-	return true
+	return gate != null
 
 
 func _fade_to(alpha: float) -> void:

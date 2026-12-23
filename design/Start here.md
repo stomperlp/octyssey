@@ -24,6 +24,6 @@ How they work: [[Weight classes]], [[Attacks and openings]]
 **Things in the world:** [[Pebbles and rocks]], [[Breakable walls]], [[Hoops]], [[Rings]], [[Slick walls]], [[Spikes]], [[Fish]], [[Plankton]]
 **Holes:** [[Save holes]], [[Transition holes]], [[Tunnels]]
 
-**Rules:** [[Health]], [[Ink]], [[Eating]], [[Pearls]], [[Achievements]]
+**Rules:** [[Water]], [[Health]], [[Ink]], [[Eating]], [[Pearls]], [[Achievements]]
 
 Notes tagged `#idea` aren't really in the game yet.

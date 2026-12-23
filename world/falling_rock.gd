@@ -9,8 +9,8 @@ const RADIUS := 16.0
 const ROCK_SCENE := preload("res://world/rock.tscn")
 
 @export var warn_time := 0.85
-@export var fall_gravity := 1000.0
-@export var top_speed := 520.0
+@export var fall_gravity := 850.0
+@export var top_speed := 430.0
 @export var damage := 1
 @export var throw_damage := 12  ## what it does to enemies when you throw it afterwards
 

@@ -77,6 +77,10 @@ func _always_possible() -> void:
 	var room := _level()
 	var maker := room.maker
 	check("pebbles fly the way it thinks they do (%.1f px off)" % await _path_error(maker), await _path_error(maker) < 6.0)
+	var sinking := _pebble(Vector2(640, 200))
+	await frames(70)
+	check("in the water they sink slowly (%.0f px/s)" % sinking.linear_velocity.y, sinking.linear_velocity.y > 60.0 and sinking.linear_velocity.y < 160.0)
+	sinking.queue_free()
 	var bad: Array[String] = []
 	for hoop: Hoop in room._challenge:
 		var best := 0.0
@@ -125,7 +129,7 @@ func _hit_share(hoop: Hoop, flight: PackedVector2Array) -> float:
 func _path_error(maker: HoopMaker) -> float:
 	var flight := maker.path(Vector2(400, 300), Vector2(1, -1))
 	var pebble := _pebble(flight[0])
-	pebble.throw(Vector2(1, -1).normalized() * 720.0 + Vector2(0, -60))
+	pebble.throw(Vector2(1, -1).normalized() * 720.0 * Pebble.THROW_BOOST + Vector2(0, -60))
 	await frames(30)
 	var off := INF
 	for at in flight:

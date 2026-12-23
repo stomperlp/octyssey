@@ -56,7 +56,8 @@ All of that is in the settings too, on the tab "Debug".
 
 ## Saving
 
-Press up at a hole with a golden rim and a pearl in it: heals you and saves. Continue on
+Press up at a hole with a golden rim and a pearl in it: you slip in, which heals you and
+saves, and come out again when you press a direction. Continue on
 the title screen brings you back there. Nothing else saves, so what you did since is lost
 when you quit. Dying brings you back there too, but you keep what you've found since.
 

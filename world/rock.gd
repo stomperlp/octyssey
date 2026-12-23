@@ -26,6 +26,10 @@ func _ready() -> void:
 	_player_query.collision_mask = Player.LAYER_PLAYER
 
 
+func throw_speed_mult() -> float:
+	return 1.1
+
+
 func half_size() -> Vector2:
 	return Vector2(SIZE, SIZE)
 
@@ -51,9 +55,10 @@ func kick(velocity: Vector2) -> void:
 
 func _set_thrown(on: bool) -> void:
 	super(on)
-	# Flies flat, and scraping along the floor doesn't stop it
-	gravity_scale = 0.4 if on else 0.9
-	linear_damp = 0.3 if on else 0.8
+	# Flies flat, and scraping along the floor doesn't stop it. Too heavy for the water to
+	# slow it much
+	gravity_scale = 0.3 if on else 0.55
+	linear_damp = 0.6 if on else 1.7
 	physics_material_override.friction = 0.0 if on else 0.8
 
 

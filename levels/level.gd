@@ -57,7 +57,7 @@ func _ready() -> void:
 	player.camera.limit_right = int(bounds.end.x)
 	player.camera.limit_bottom = int(bounds.end.y)
 	if not Game.arrive(self, player) and starts_in != null:
-		player.hatch_from.call_deferred(starts_in)
+		player.wait_in.call_deferred(starts_in)
 	hud.bind(player)
 	if darkness > 0.0:
 		_make_dark()

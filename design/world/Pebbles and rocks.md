@@ -1,7 +1,7 @@
 ---
 tags: [object]
 ---
-**Pebbles** lie around everywhere. Pick them up with a [[Tentacles|tentacle]] and throw them, or [[Slash|slash]] them. 2 damage. They break weak [[Breakable walls|walls]]. In [[The hoops]], nests keep making new ones.
+**Pebbles** lie around everywhere. Pick them up with a [[Tentacles|tentacle]] and throw them, or [[Slash|slash]] them. 2 damage. In the [[Water]] they lose speed quickly, so throw from close by. They break weak [[Breakable walls|walls]]. In [[The hoops]], nests keep making new ones.
 
 **Rocks** are bigger. They come down when [[Kresnek the Devourer|Kresnek]] slaps the wall in [[Kresnek's den]].
 - Dust and a shadow show where one will land. Blocks and the [[Shell shield]] stop them.

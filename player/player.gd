@@ -51,28 +51,28 @@ const EAT_BITE_TIME := 0.22  # a chomp (squash + flash) this often while eating
 @export var run_speed := 190.0
 ## Water resistance: speed eases toward the target instead of snapping.
 ## Higher = snappier. (Roughly: 3 / response = seconds to reach full speed.)
-@export var ground_response := 9.0
-@export var ground_stop_response := 10.0
-@export var air_response := 4.0
-@export var air_stop_response := 2.5  ## low = glide further when you let go mid-air
+@export var ground_response := 8.5
+@export var ground_stop_response := 8.0
+@export var air_response := 3.8
+@export var air_stop_response := 2.0  ## low = glide further when you let go mid-air
 @export var overspeed_decel_ground := 350.0  ## how fast extra speed (from a dash, or tentacles that let go) fades while you keep running
 @export var overspeed_decel_air := 180.0
 
 @export_group("Jump (water)")
 @export var jump_height := 138.0  ## pixels at full hold
-@export var jump_time_to_apex := 0.55  ## seconds; higher = floatier
+@export var jump_time_to_apex := 0.6  ## seconds; higher = floatier
 @export var jump_push_time := 0.08  ## seconds to push off up to full speed; 0 = all of it at once
 @export_range(0.1, 1.0, 0.05) var jump_push_start := 0.5  ## share of the speed you leave the ground with
-@export var fall_gravity_mult := 1.3  ## full sinking gravity, reached after fall_ramp_time
+@export var fall_gravity_mult := 1.05  ## full sinking gravity, reached after fall_ramp_time
 @export var fall_start_mult := 0.25  ## gravity right as a fall begins: you start sinking slowly...
 @export var fall_ramp_time := 0.5  ## ...and it builds up to full over this many seconds
-@export var water_drag := 2.5  ## eases you into top sinking speed instead of a hard stop
+@export var water_drag := 3.1  ## eases you into top sinking speed instead of a hard stop
 @export var apex_gravity_mult := 0.6  ## floatier at the top while holding jump
 @export var apex_threshold := 70.0
 @export var rise_drag := 0.5  ## water slows you as you rise (jump strength is raised to compensate)
 @export var jump_cut_mult := 0.35  ## upward speed kept when jump is released early...
 @export var jump_cut_time := 0.1  ## ...eased off over this long
-@export var max_fall_speed := 380.0  ## hard cap on sinking speed
+@export var max_fall_speed := 300.0  ## hard cap on sinking speed
 @export var lifted_fall_speed := 80.0  ## sinking speed while carrying something buoyant (a pufferfish)
 @export var coyote_time := 0.1  ## can still jump this long after leaving a ledge
 @export var jump_buffer_time := 0.12  ## jump pressed slightly before landing still counts
@@ -284,8 +284,8 @@ var _room_query := PhysicsShapeQueryParameters2D.new()
 var _room_ray := PhysicsRayQueryParameters2D.new()
 var _has_pearl := false
 var _hole: Hole = null  # the one we're in
-var _hatching := false  # in there because the game starts there
-var _hatch_ready := false  # no direction held any more since then
+var _waiting := false  # in there until we move: resting, or where the game starts
+var _wait_ready := false  # no direction held any more since then
 var _hole_to: Hole = null  # the one we're squeezing through to
 var _hole_near: Hole = null  # we could go in there right now
 var _hole_t := 0.0
@@ -1470,12 +1470,12 @@ func _enter_hole(hole: Hole) -> void:
 		_squeeze_to(others[0])
 
 
-## The game starts in here: look out for as long as you like, a direction brings you out.
-## (Only one you press now, not one you still hold from the menu.)
-func hatch_from(hole: Hole) -> void:
+## Look out for as long as you like, a direction brings you out. (Only one you press from
+## now on, not one you're still holding.) For resting, and where the game starts.
+func wait_in(hole: Hole) -> void:
 	_enter_hole(hole)
-	_hatching = true
-	_hatch_ready = false
+	_waiting = true
+	_wait_ready = false
 
 
 func _arrive_in_hole(hole: Hole) -> void:
@@ -1507,11 +1507,10 @@ func _state_in_hole(delta: float) -> void:
 			_leave_hole()
 		return
 	var aim := Vector2(_key_x(), _key_y())
-	if _hatching:
+	if _waiting:
 		if aim == Vector2.ZERO:
-			_hatch_ready = not Game.is_travelling()
-		elif _hatch_ready:
-			_hatching = false
+			_wait_ready = not Game.is_travelling()
+		elif _wait_ready:
 			_leave_hole()
 		return
 	if _jump_buffer_t > 0.0 or _hole_t >= hole_max_time:
@@ -1539,6 +1538,7 @@ func _leave_hole() -> void:
 			break
 	_hole = null
 	_hole_to = null
+	_waiting = false
 	hole.peek(false)
 	for other in hole.connected():
 		other.hint(false)
@@ -1551,11 +1551,14 @@ func _leave_hole() -> void:
 	_invuln_t = maxf(_invuln_t, hole_exit_grace)
 	_can_cut_jump = false
 	velocity.x = out.x * hole_exit_speed if out.x != 0.0 else _key_x() * run_speed
-	if out.y <= 0.0 and _key_y() <= 0:
+	if hole.step_out:
+		velocity.x = 0.0
+		move_and_collide(Vector2(0, Hole.RADIUS))
+	elif out.y <= 0.0 and _key_y() <= 0:
 		_start_push(_jump_velocity * hook_jump_lift)
 	_jump_buffer_t = 0.0
-	if velocity.x != 0.0:
-		facing = 1 if velocity.x > 0.0 else -1
+	if velocity.x != 0.0 or _key_x() != 0:
+		facing = 1 if velocity.x + _key_x() > 0.0 else -1
 	Puff.pop(get_parent(), spot, INK_PUFF_COLOR, 12, body_size * 0.4)
 	_squash(Vector2(0.6, 1.4))
 
@@ -1585,6 +1588,7 @@ func _do_jump() -> void:
 	_jump_buffer_t = 0.0
 	_coyote_t = 0.0
 	_can_cut_jump = true
+	Puff.bubbles(get_parent(), global_position + Vector2(0, body_size.y * 0.5), 4, Vector2(8, 3))
 
 
 ## Every jump starts moving right away, but takes a moment to push off to full
@@ -3115,7 +3119,9 @@ func _after_move(delta: float) -> void:
 	if on_floor and not _was_on_floor:
 		_squash(Vector2(1.25, 0.8))
 		_can_cut_jump = false
-		if _last_air_speed > 260.0:
+		if _last_air_speed > 90.0:
+			Puff.bubbles(get_parent(), global_position + Vector2(0, body_size.y * 0.5), 5, Vector2(10, 2))
+		if _last_air_speed > 180.0:
 			_spawn_dust()  # hard landing: puff of silt
 	if not on_floor:
 		_last_air_speed = maxf(velocity.y, 0.0)
@@ -3347,6 +3353,7 @@ func _spawn_dust() -> void:
 
 ## A gust of ink sprayed out behind the dash.
 func _spawn_ink_burst(direction: Vector2) -> void:
+	Puff.bubbles(get_parent(), global_position, 8, body_size * 0.4)
 	var p := _make_ink_particles()
 	p.amount = 28
 	p.lifetime = 0.7

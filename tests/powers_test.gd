@@ -100,7 +100,7 @@ func _tunnels() -> void:
 	check("up at a hole slips you in", player.is_hidden() and not player.visual.visible)
 	await until(func() -> bool: return not player.is_hidden(), 120)
 	check("...and out of the other end", player.global_position.distance_to(inside.global_position) < 30.0 and player.visual.visible)
-	await frames(60)
+	await frames(100)
 	check("...on your feet in there", player.is_on_floor() and player.global_position.y < 5 * 32 and player.global_position.x > 118 * 32)
 
 	# --- with more, you choose

@@ -47,23 +47,27 @@ func make(n: float, last := Vector2.INF) -> Hoop:
 	hoop.size = lerpf(1.1, 0.55, hard)
 	var time := lerpf(18.0, 7.0, hard)
 	_set_moving(hoop, n, hard)
-	for i in TRIES:
-		var aim: Vector2 = AIMS[_rng.randi() % AIMS.size()]
-		var from: Vector2 = stands[_rng.randi() % stands.size()]
-		var lift := _rng.randf_range(40.0, 110.0) if _rng.randf() < hard else 0.0  # jumping
-		var flight := path(from - Vector2(0, lift), aim)
-		var far := lerpf(110.0, 300.0, hard) * _rng.randf_range(0.8, 1.5)
-		for step in range(1, flight.size()):
-			if flight[step].distance_to(from) < far:
-				continue
-			if (last == Vector2.INF or flight[step].distance_to(last) > 220.0 or i > TRIES / 2) and _fits(hoop, flight[step]):
-				hoop.position = flight[step]
-				hoop.rotation = (flight[step] - flight[step - 1]).angle() + _rng.randf_range(-0.6, 0.6) * hard
-				hoop.time_limit = maxf(time, _time_to_get_there(from))
-				_last_from = from
-				hoop.way = {"from": from, "aim": aim, "lift": lift}
-				return hoop
-			break
+	for calmer in 5:
+		for i in TRIES:
+			var aim: Vector2 = AIMS[_rng.randi() % AIMS.size()]
+			var from: Vector2 = stands[_rng.randi() % stands.size()]
+			var lift := _rng.randf_range(40.0, 110.0) if _rng.randf() < hard else 0.0  # jumping
+			var flight := path(from - Vector2(0, lift), aim)
+			var far := lerpf(110.0, 300.0, hard) * _rng.randf_range(0.8, 1.5)
+			for step in range(1, flight.size()):
+				if flight[step].distance_to(from) < far:
+					continue
+				if (last == Vector2.INF or flight[step].distance_to(last) > 220.0 or i > TRIES / 2) and _fits(hoop, flight[step]):
+					hoop.position = flight[step]
+					hoop.rotation = (flight[step] - flight[step - 1]).angle() + _rng.randf_range(-0.6, 0.6) * hard
+					hoop.time_limit = maxf(time, _time_to_get_there(from))
+					_last_from = from
+					hoop.way = {"from": from, "aim": aim, "lift": lift}
+					return hoop
+				break
+		# Nowhere to be found: moving less, it fits in more places
+		hoop.move_by *= 0.5
+		hoop.circle *= 0.5
 	push_error("No room for a hoop")
 	return hoop
 
@@ -78,15 +82,15 @@ func _time_to_get_there(from: Vector2) -> float:
 ## Where a pebble goes that's thrown from here, frame by frame, until it hits something.
 func path(from: Vector2, aim: Vector2) -> PackedVector2Array:
 	var at := from + aim.normalized() * HOLD_DISTANCE + (Vector2(0, 6) if aim.y == 0.0 else Vector2.ZERO)
-	var speed := aim.normalized() * 720.0 + Vector2(0, -60)
+	var speed := aim.normalized() * 720.0 * Pebble.THROW_BOOST + Vector2(0, -60)
 	var out := PackedVector2Array()
-	var gravity: float = ProjectSettings.get_setting("physics/2d/default_gravity") * 0.6  # (see Pebble)
+	var gravity: float = ProjectSettings.get_setting("physics/2d/default_gravity") * Pebble.SINK
 	for i in 80:
 		var kind := _terrain.kind_at(at)
 		if kind in ["solid", "slick", "spikes"] or (kind == "plank" and speed.y > 0.0):
 			break
 		out.append(at)
-		speed = speed * (1.0 - 1.2 * STEP) + Vector2(0, gravity * STEP)
+		speed = speed * (1.0 - Pebble.DRAG * STEP) + Vector2(0, gravity * STEP)
 		at += speed * STEP
 	return out
 

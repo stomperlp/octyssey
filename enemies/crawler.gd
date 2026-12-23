@@ -40,7 +40,8 @@ const BAR_BACK_COLOR := Color(0.05, 0.05, 0.08, 0.8)
 @export var weight := Weight.SMALL
 @export var speed := 70.0
 @export var max_health := 12
-@export var gravity := 1200.0
+@export var gravity := 700.0
+@export var max_sink_speed := 320.0  ## the fastest it falls through the water
 @export var contact_damage := 1
 @export var edible := true  ## can be eaten once weak enough
 @export var heal_value := 1  ## masks restored when eaten
@@ -132,7 +133,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		_flight_t -= delta
 		if _flight_t <= 0.0:
-			velocity.y = minf(velocity.y + gravity * delta, 900.0)
+			velocity.y = minf(velocity.y + gravity * delta, max_sink_speed)
 		if _thrown:
 			_update_thrown()
 		elif _stagger_t > 0.0:

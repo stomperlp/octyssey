@@ -7,6 +7,13 @@ extends RigidBody2D
 ## Place pebble.tscn in a level (the script alone has no shape or visuals).
 
 const RADIUS := 6.0  # matches the circle in pebble.tscn
+# In the water: thrown, it shoots off and is soon slowed down; then it sinks, swaying a
+# little, at about GRAVITY / DRAG. (HoopMaker works out throws with these too.)
+const DRAG := 2.2  # share of its speed lost per second
+const SINK := 0.3  # share of the normal gravity
+const THROW_BOOST := 1.25
+const SWAY := 70.0
+const SILT := Color(0.55, 0.6, 0.62, 0.5)
 const MIN_HIT_SPEED := 220.0  # thrown pebbles only hurt while moving at least this fast
 
 @export var icon: Texture2D  ## shown in the hotbar when grabbed; empty = drawn from its shapes
@@ -14,6 +21,8 @@ const MIN_HIT_SPEED := 220.0  # thrown pebbles only hurt while moving at least t
 
 var hold_point := Vector2.ZERO
 var _held := false
+var _trail: CPUParticles2D
+var _sway_t := randf() * TAU
 var _held_t := 0.0
 var _thrown := false
 var _carry_velocity := Vector2.ZERO
@@ -25,8 +34,9 @@ func _ready() -> void:
 	collision_mask = Player.LAYER_WORLD | Player.LAYER_ONEWAY | Player.LAYER_SLICK
 	add_to_group("pebbles")
 	mass = 0.5
-	gravity_scale = 0.6  # it sinks gently in the water
-	linear_damp = 1.2
+	gravity_scale = SINK
+	linear_damp = DRAG
+	_trail = _new_trail()
 	angular_damp = 2.0
 	var mat := PhysicsMaterial.new()
 	mat.bounce = 0.3
@@ -45,7 +55,7 @@ func _physics_process(delta: float) -> void:
 		var to := hold_point - global_position
 		_held_t += delta
 		var pull := lerpf(0.15, 1.0, smoothstep(0.0, 1.0, _held_t / 0.15))  # a tug, then it swings in
-		var step := (to * minf(1.0, 22.0 * delta) * pull).limit_length(900.0 * delta)
+		var step := (to * minf(1.0, 16.0 * delta) * pull).limit_length(900.0 * delta)
 		move_and_collide(step)
 		_carry_velocity = (global_position - before) / delta
 	elif _thrown:
@@ -53,6 +63,20 @@ func _physics_process(delta: float) -> void:
 			_set_thrown(false)
 		else:
 			_flight_velocity = linear_velocity
+	elif not sleeping and get_contact_count() == 0:
+		_sway_t += delta * 4.0
+		linear_velocity.x += sin(_sway_t) * SWAY * delta
+
+
+func _new_trail() -> CPUParticles2D:
+	var trail := CPUParticles2D.new()
+	Puff.style_bubbles(trail)
+	trail.amount = 14
+	trail.lifetime = 0.8
+	trail.local_coords = false
+	trail.emitting = false
+	add_child(trail)
+	return trail
 
 
 # ---------------------------------------------------------------- tentacle API
@@ -127,8 +151,14 @@ func slash_hit(launch_velocity: Vector2) -> void:
 	throw(launch_velocity)
 
 
+## How much harder than other things you throw it.
+func throw_speed_mult() -> float:
+	return THROW_BOOST
+
+
 func _set_thrown(on: bool) -> void:
 	_thrown = on
+	_trail.emitting = on
 	# While flying it collides with enemies so it can hit them
 	if on:
 		collision_mask |= Player.LAYER_ENEMIES
@@ -139,6 +169,8 @@ func _set_thrown(on: bool) -> void:
 func _on_body_entered(body: Node) -> void:
 	# Use the speed it hit with (the solver may already have bounced it back)
 	var v := _flight_velocity if _flight_velocity.length() > linear_velocity.length() else linear_velocity
+	if v.length() > 60.0 and not _held:
+		Puff.pop(get_parent(), global_position, SILT, 4, half_size() * 0.5)
 	if _thrown and body is Breakable and v.length() >= MIN_HIT_SPEED:
 		(body as Breakable).strike(Breakable.Kind.WEAK)
 	elif _thrown and body.has_method("take_hit") and v.length() >= MIN_HIT_SPEED:

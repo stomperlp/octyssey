@@ -168,7 +168,7 @@ func _run() -> void:
 	var bounced := false
 	for i in 10:
 		await get_tree().physics_frame
-		if player.velocity.y < -300.0:
+		if player.velocity.y < -230.0:
 			bounced = true
 	check("down-slash pogos off spikes", bounced)
 	await frames(60)
@@ -197,7 +197,7 @@ func _run_octopus() -> void:
 	await frames(45)
 	var sink_speed := player.velocity.y
 	check("first quarter-second of a fall is gentle (%.0f px)" % early_drop, early_drop > 2.0 and early_drop < 25.0)
-	check("then settles into a steady sink (%.0f px/s)" % sink_speed, sink_speed > 300.0 and sink_speed <= player.max_fall_speed)
+	check("then settles into a steady sink (%.0f px/s)" % sink_speed, sink_speed > 180.0 and sink_speed <= player.max_fall_speed)
 	await frames(60)
 
 	# --- 8-way dash
@@ -486,7 +486,7 @@ func _run_octopus() -> void:
 
 	# --- can't stand on a hook: fall straight through it
 	_teleport(Vector2(54 * TILE + 16, 14 * TILE))
-	await frames(40)
+	await frames(60)
 	check("hooks aren't solid (fell to y=%.0f)" % player.global_position.y, player.global_position.y > 16 * TILE)
 	await frames(60)
 

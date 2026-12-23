@@ -36,9 +36,7 @@ func _play() -> void:
 	(get_tree().current_scene.get_node("Buttons/NewGame") as Button).pressed.emit()
 	(get_tree().current_scene.get_node("Slots/Slot1") as Button).pressed.emit()
 	await _frames(50)
-	Input.action_press("move_right")  # out of the hole it starts in
-	await _frames(3)
-	Input.action_release("move_right")
+	Game.travel("res://levels/reef.tscn", "GateToCave", _player())  # the first room with a save hole
 	await _frames(60)
 	Game.unlock(Tools.SLASH)
 	Game.unlock(Abilities.DASH)
@@ -121,6 +119,10 @@ func _save() -> void:
 	Input.action_release("move_up")
 	await _frames(2)
 	_confirm()
+	Input.action_press("move_left")  # out of the hole again
+	await _frames(3)
+	Input.action_release("move_left")
+	await _frames(20)
 
 
 func _save_now() -> void:

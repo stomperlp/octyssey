@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://world/save_point.gd" id="1_spot"]
+[ext_resource type="PackedScene" path="res://world/hole.tscn" id="2_hole"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_spot"]
 size = Vector2(44, 56)
@@ -46,6 +47,11 @@ polygon = PackedVector2Array(8.0, 0.0, 7.5, 2.7, 6.1, 5.1, 4.0, 6.9, 1.4, 7.9, -
 [node name="Glint" type="Polygon2D" parent="Visual/Glow/Pearl"]
 color = Color(1, 1, 1, 1)
 polygon = PackedVector2Array(-0.3, -3.0, -0.9, -1.4, -2.5, -0.8, -4.1, -1.4, -4.7, -3.0, -4.1, -4.6, -2.5, -5.2, -0.9, -4.6)
+
+[node name="Hole" parent="." instance=ExtResource("2_hole")]
+z_index = 1
+position = Vector2(0, -32)
+step_out = true
 
 [node name="Prompt" type="Label" parent="."]
 z_index = 20

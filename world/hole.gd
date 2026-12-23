@@ -15,6 +15,7 @@ const RIM_COLOR := Color(1.0, 0.66, 0.88)
 
 @export var out := Vector2.ZERO
 @export var tunnel := &""
+@export var step_out := false  ## you walk out onto the floor below it, without a hop
 @export_file("*.tscn") var target_level := "":  ## leads to another level instead...
 	set(value):
 		target_level = value
