@@ -5,7 +5,7 @@ extends TestCase
 
 const CAVE := "res://levels/mothers_cave.tscn"
 const EXIT := "res://levels/cave_exit.tscn"
-const REEF := "res://levels/reef.tscn"
+const MOUTH := "res://levels/cave_mouth.tscn"
 const TILE := 32.0
 
 
@@ -152,9 +152,8 @@ func _coming_back() -> void:
 	await _stand((_room().get_node("GateToReef") as Node2D).global_position)
 	await tap("move_up")
 	await frames(60)
-	check("the way on is the reef", _path() == REEF)
-	check("no Suckers there any more", not get_tree().current_scene.has_node("PickupWallCling"))
-	await _stand((get_tree().current_scene.get_node("GateToCave") as Node2D).global_position)
+	check("the way on is the mouth of the cave", _path() == MOUTH)
+	await _stand((get_tree().current_scene.get_node("GateToTunnel") as Node2D).global_position)
 	await tap("move_up")
 	await frames(60)
 	var now := _room().siblings_out()

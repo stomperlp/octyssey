@@ -64,12 +64,17 @@ func _is_inside() -> bool:
 	return is_instance_valid(_guest) and _guest.hole() == _hole
 
 
+## You wake up in here.
+func take_in(by: Player) -> void:
+	_guest = by
+	by.wait_in(_hole)
+
+
 func _use(by: Player) -> void:
 	if not fits():
 		Game.said.emit("Too tight for you")
 		return
-	_guest = by
-	by.wait_in(_hole)
+	take_in(by)
 	by.heal(by.max_health)
 	by.add_ink(by.max_ink)
 	_flare = 1.0

@@ -109,6 +109,11 @@ func _play() -> void:
 
 ## At the save hole, with the up key.
 func _save() -> void:
+	if _player().hole() != null:  # you wake up inside
+		Input.action_press("move_left")
+		await _frames(3)
+		Input.action_release("move_left")
+		await _frames(20)
 	var spot := get_tree().current_scene.get_node("SaveStart") as SavePoint
 	_player().global_position = spot.arrival_position(_player().body_size.y)
 	await _frames(6)

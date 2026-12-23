@@ -283,6 +283,10 @@ func is_out() -> bool:
 	return state not in [State.ASLEEP, State.HIDDEN, State.LURK, State.FLEEING, State.DYING, State.GONE, State.RESTING]
 
 
+func is_fighting() -> bool:
+	return state not in [State.ASLEEP, State.GONE]
+
+
 func is_beaten() -> bool:
 	return state in [State.FLEEING, State.DYING, State.GONE]
 

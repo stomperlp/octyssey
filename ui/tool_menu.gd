@@ -92,6 +92,10 @@ func _process(_delta: float) -> void:
 	if Input.is_action_just_pressed("ui_cancel"):
 		close()
 		return
+	if Input.is_action_just_pressed("bag"):
+		close()
+		(Game.get_node("BagMenu") as BagMenu).open.call_deferred()
+		return
 	var focused := get_viewport().gui_get_focus_owner()
 	for action: StringName in DIRECTIONS:
 		if Input.is_action_just_pressed(action) and focused != null:
@@ -149,7 +153,7 @@ func _refresh() -> void:
 	elif focused is TextureButton and focused in _slots:
 		var i := _slots.find(focused)
 		_info.text = _tool_text(Game.loadout[i]) if i < Tools.ARM_SLOTS else _leg_text(i - Tools.ARM_SLOTS)
-	_hint.text = "Highlight a tool and press the arm that should get it, or pick a slot and then a tool.   %s: close" % Settings.keys_text("menu")
+	_hint.text = "Highlight a tool and press the arm that should get it, or pick a slot and then a tool.   %s: close   %s: bag" % [Settings.keys_text("menu"), Settings.keys_text("bag")]
 	_controls.text = _controls_text()
 	_abilities.text = "\n[font_size=6] [/font_size]\n".join(Abilities.INFO.keys().filter(Game.has).map(func(a: StringName) -> String:
 		return "[color=%s]%s[/color]\n%s" % [ABILITY_COLOR, Unlocks.title(a), Unlocks.how_to(a)]))

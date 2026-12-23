@@ -3,8 +3,8 @@ tags: [room]
 ---
 The exit of [[Mother's Cave]]: a wide tunnel straight up. Your [[Siblings]] hide at the bottom, too scared to go in. You clear the way, and then all of them get out before you do. Or do they?
 
-**Leads to:** [[Mother's Cave]] (bottom left), [[The reef]] (at the top)
-**Rest:** none. There's a [[Save holes|save hole]] in [[Mother's Cave]], not far back.
+**Leads to:** [[Mother's Cave]] (bottom left), [[The mouth of the cave]] (at the top)
+**Rest:** none. There's a [[Save holes|save hole]] on either side, not far.
 
 # What happens
 1. **At the bottom:** four [[Siblings]] to talk to. They tremble. The others hide further back.
@@ -60,4 +60,4 @@ You're supposed to be late. Beating them takes practice: half of them are out 21
 An animation where hundreds of them swarm. For now it's a simple crowd: `amount` on the Swarm node in the room sets how many.
 
 # Placeholders
-For now there's only a placeholder text for each case. Ideas: [[Radula]] waits up here and treats you differently, siblings remember it when you meet them again, [[Clara-Marie]] says something about it.
+For now there's only a placeholder text for each case. Ideas: [[Radula]] waits in the next room and treats you differently, siblings remember it when you meet them again, [[Clara-Marie]] says something about it.

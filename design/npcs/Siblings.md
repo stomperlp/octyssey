@@ -9,4 +9,4 @@ The other octopuses that just hatched, 99 of them. [[Clara-Marie]] makes it a hu
 - You can talk to four of them before that. One gives a hint about the hollow wall.
 - They shove you aside if you're in their way, and step on you on the wall. Nobody thanks you.
 
-Names, looks and lines are placeholders. The lines are on each sibling in the Inspector. [[Radula]] is a sister too, but isn't one of these yet.
+Names, looks and lines are placeholders. The lines are on each sibling in the Inspector. [[Radula]] is a sister too, but not one of these: she waits further up.

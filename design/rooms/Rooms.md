@@ -6,7 +6,8 @@ How the rooms hang together. They're test rooms until the full map is planned. T
 ```mermaid
 graph LR
   mother[Mother's Cave] --- out[The way out]
-  out --- reef
+  out --- mouth[The mouth of the cave]
+  mouth -- "past Radula" --- reef
   hoops[The hoops] --- reef[The reef]
   reef --- arena[The arena]
   arena --- den[Kresnek's den]
@@ -18,6 +19,7 @@ graph LR
 |---|---|---|
 | [[Mother's Cave]] | where you start: how to move, and your first weapon | near the end |
 | [[The way out]] | the first big fight, and being left behind | no |
+| [[The mouth of the cave]] | [[Radula]] | at the entrance |
 | [[The reef]] | every way of moving, every weight class | at the start, small one at the end |
 | [[The hoops]] | the [[Hoop game]] | next to [[Shelby]] |
 | [[The arena]] | enemies with real attacks | before the den |

@@ -5,5 +5,5 @@ class_name Materials
 const SCRAP := &"scrap"
 
 const INFO := {
-	SCRAP: {"name": "Scrap metal"},
+	SCRAP: {"name": "Scrap metal", "text": "Can be hammered into something useful at a rock bench."},
 }

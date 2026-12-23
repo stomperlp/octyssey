@@ -64,8 +64,8 @@ func _ready() -> void:
 	layer.add_child(_fade)
 	layer.add_child(FpsCounter.new())
 	add_child((load("res://ui/tool_menu.tscn") as PackedScene).instantiate())
-	for menu: CanvasLayer in [PauseMenu.new(), SettingsMenu.new()]:
-		menu.name = "PauseMenu" if menu is PauseMenu else "SettingsMenu"
+	for menu: CanvasLayer in [PauseMenu.new(), SettingsMenu.new(), BagMenu.new()]:
+		menu.name = "PauseMenu" if menu is PauseMenu else "BagMenu" if menu is BagMenu else "SettingsMenu"
 		add_child.call_deferred(menu)  # (they need Debug, which comes after us)
 
 
@@ -316,6 +316,8 @@ func arrive(level: Node, player: Player) -> bool:
 		push_error("%s has no Gate or SavePoint called \"%s\"" % [arrival_level, arrival_gate])
 	else:
 		player.arrive_at(gate.arrival_position(player.body_size.y))
+		if gate is SavePoint:
+			(gate as SavePoint).take_in.call_deferred(player)  # you wake up inside
 	if not _carry.is_empty():
 		player.health = mini(_carry["health"], player.max_health)
 		player.ink = _carry["ink"]
@@ -430,6 +432,13 @@ func save_at(spot: Spot) -> Error:
 	if err == OK:
 		_unsaved_for = 0.0
 	return err
+
+
+## Dying brings you back to this one from now on, but nothing is saved. For right before
+## a boss.
+func wake_up_at(spot: Spot) -> void:
+	rest_level = (spot.owner as Level).scene_file_path
+	rest_gate = spot.name
 
 
 ## For the pause menu.

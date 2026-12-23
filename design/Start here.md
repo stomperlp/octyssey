@@ -9,7 +9,7 @@
 - [[Ship]]: planned area with a captain as its boss
 
 # What's in the game
-**[[Rooms]]:** [[Mother's Cave]], [[The way out]], [[The reef]], [[The arena]], [[Kresnek's den]], [[Kresnek's cave]], [[The hoops]]
+**[[Rooms]]:** [[Mother's Cave]], [[The way out]], [[The mouth of the cave]], [[The reef]], [[The arena]], [[Kresnek's den]], [[Kresnek's cave]], [[The hoops]]
 
 **Characters:** [[Siblings]], [[Shelby]], [[Pia]], [[Old Tusk]], [[Bo]]
 
@@ -27,6 +27,6 @@ How they work: [[Weight classes]], [[Attacks and openings]]
 **Things in the world:** [[Pebbles and rocks]], [[Breakable walls]], [[Rock bench]], [[Scrap metal]], [[Hoops]], [[Rings]], [[Slick walls]], [[Spikes]], [[Fish]], [[Plankton]]
 **Holes:** [[Save holes]], [[Transition holes]], [[Tunnels]]
 
-**Rules:** [[Water]], [[Health]], [[Ink]], [[Eating]], [[Pearls]], [[Achievements]]
+**Rules:** [[Water]], [[Health]], [[Ink]], [[Eating]], [[Pearls]], [[The bag]], [[Achievements]]
 
 Notes tagged `#idea` aren't really in the game yet.

@@ -127,7 +127,7 @@ func _controls() -> void:
 	await frames(3)
 	var view := menu._tabs.get_current_tab_control().find_children("*", "GamepadView", true, false)[0] as GamepadView
 	check("the gamepad has its own tab, with a drawing that says what buttons do", view.is_visible_in_tree() and view.has_labels()
-		and view.label_text("A") == "Jump, float" and view.label_text("LeftStick") == "Move" and view.label_text("Y") == "")
+		and view.label_text("A") == "Jump, float" and view.label_text("LeftStick") == "Move" and view.label_text("Y") == "Bag" and view.label_text("RStick") == "")
 	check("every input is on it", (Settings.JOY_BUTTONS.keys() + Settings.JOY_AXES.keys()).all(func(n: String) -> bool: return GamepadView.PARTS.has(n)))
 	_binding("gamepad", "dash", 0).grab_focus()
 	await frames(2)

@@ -14,7 +14,7 @@ const CONTROL_WIDTH := 340.0
 const ACTION_NAMES := {
 	&"move_left": "Left", &"move_right": "Right", &"move_up": "Up, use", &"move_down": "Down",
 	&"jump": "Jump, float", &"dash": "Ink dash", &"arm_1": "Arm 1", &"arm_2": "Arm 2", &"arm_3": "Arm 3",
-	&"arm_4": "Arm 4", &"heal": "Heal (hold)", &"menu": "Tool menu", &"pause": "Pause",
+	&"arm_4": "Arm 4", &"heal": "Heal (hold)", &"menu": "Tool menu", &"bag": "Bag", &"pause": "Pause",
 	&"debug_panel": "Debug panel", &"debug_hitboxes": "Hitboxes", &"debug_reload": "Reload settings.cfg",
 	&"debug_restart": "Restart the room",
 }

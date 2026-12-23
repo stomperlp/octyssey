@@ -131,9 +131,9 @@ label = "To Mother's Cave"
 
 [node name="GateToReef" parent="." instance=ExtResource("gate")]
 position = Vector2(496, 384)
-target_level = "res://levels/reef.tscn"
-target_gate = "GateToCave"
-label = "To the reef"
+target_level = "res://levels/cave_mouth.tscn"
+target_gate = "GateToTunnel"
+label = "Out"
 
 [node name="Door" parent="." instance=ExtResource("barrier")]
 position = Vector2(656, 2112)

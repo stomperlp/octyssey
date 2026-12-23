@@ -8,7 +8,7 @@ tags: [enemy]
 | Hurts | 1 mask on contact |
 | Eaten | 1 mask, 40 ink |
 
-The plainest enemy. Patrols, and turns around at walls, ledges and [[Spikes]]. It never notices you.
+The plainest enemy. Patrols slowly, always at the same pace, and turns around at walls, ledges and [[Spikes]]. It never notices you.
 
 Three [[Slash|slashes]] kill it. After two it's weak enough to eat, which is worth more: see [[Eating]].
 

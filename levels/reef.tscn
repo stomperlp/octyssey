@@ -40,7 +40,7 @@ small = true
 
 [node name="GateToCave" parent="." instance=ExtResource("20_gate")]
 position = Vector2(155, 736)
-target_level = "res://levels/cave_exit.tscn"
+target_level = "res://levels/cave_mouth.tscn"
 target_gate = "GateToReef"
 label = "To Mother's Cave"
 

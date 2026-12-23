@@ -8,13 +8,14 @@ extends CharacterBody2D
 signal health_changed(current: int, maximum: int)
 signal ink_changed(current: float, maximum: float)
 signal died  ## just before you wake up at your save hole
+signal knocked_out  ## instead of dying, see `spared`
 signal ink_denied  ## tried to dash without enough ink
 ## An arm grabbed something, let go (thing is null), or it became possible or
 ## impossible to carry it because another arm joined or left.
 signal arm_grab_changed(arm: int, thing: Node2D, carried: bool)
 signal arms_changed(busy: int)  ## one bit per arm that's in use right now
 
-enum State { NORMAL, CLING, CEILING, LEAN, SPAN, CORNER, DASH, GRAPPLE, HANG, LATCH, HEALING, IN_HOLE, HURT, FROZEN }
+enum State { NORMAL, CLING, CEILING, LEAN, SPAN, CORNER, DASH, GRAPPLE, HANG, LATCH, HEALING, IN_HOLE, HURT, FROZEN, CAUGHT, DOWN }
 enum Tentacle { IDLE, EXTEND, ATTACHED, HOLD, RETRACT }
 
 const TRAIL_STEP := 10.0
@@ -52,6 +53,9 @@ const HOLE_AIM_TIME := 0.05  # inside a hole: time to press a second key for a d
 const MEAL_COMING := 0.3
 const EDGE_ROOM := 14.0  # this far from an edge, at least, is where we come back to after spikes
 const HATCH_INK := 60.0
+const STRUGGLES := 5  # caught without a slash: this many presses get you loose too
+const FLING_SPEED := 1300.0
+const CUT_GRACE := 0.8  # nothing hurts you for so long after you got loose
 const CLOSE_BY := 80.0  # without pointing, arms find things this near on any side
 const EAT_BITE_TIME := 0.22  # a chomp (squash + flash) this often while eating
 
@@ -334,6 +338,12 @@ var _safe_pos := Vector2.ZERO
 var _safe_check_t := 0.0
 var _firm_query := PhysicsRayQueryParameters2D.create(Vector2.ZERO, Vector2.ZERO, LAYER_WORLD | LAYER_ONEWAY | LAYER_SLICK)
 var _was_on_floor := false
+var spared := false  ## with no health left you're knocked out instead of dying. Whoever set this decides what happens then
+var _catcher: Node2D  # who has us in its grip, see catch_by()
+var _struggled := 0
+var _fling_to := Vector2.INF
+var _fling_damage := 0
+var _cut_hint := Label.new()  # which key gets us loose
 var watch := Vector2.INF  ## something else to keep in view: the camera stays halfway between it and us
 var in_scene := false:  ## a cutscene is on (see Level.play_scene): no key does anything and nothing hurts us, but we still fall, land and finish what we were doing. The camera only looks at `watch`
 	set(value):
@@ -380,8 +390,25 @@ func _ready() -> void:
 	_room_ray.collision_mask = LAYER_WORLD | LAYER_SLICK
 	_setup_arms()
 	_apply_loadout()
+	_setup_cut_hint()
 	Game.loadout_changed.connect(_apply_loadout)
 	Game.unlocks_changed.connect(_apply_loadout)
+
+
+func _setup_cut_hint() -> void:
+	_cut_hint.position = Vector2(-40, -62)
+	_cut_hint.size = Vector2(80, 26)
+	_cut_hint.pivot_offset = _cut_hint.size * 0.5
+	_cut_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_cut_hint.add_theme_font_size_override("font_size", 20)
+	_cut_hint.add_theme_constant_override("outline_size", 6)
+	_cut_hint.add_theme_color_override("font_outline_color", Color.BLACK)
+	_cut_hint.visible = false
+	_cut_hint.z_index = 5
+	add_child(_cut_hint)
+	var beat := _cut_hint.create_tween().set_loops()
+	beat.tween_property(_cut_hint, "scale", Vector2.ONE * 1.35, 0.1)
+	beat.tween_property(_cut_hint, "scale", Vector2.ONE, 0.1)
 
 
 func _physics_process(delta: float) -> void:
@@ -437,6 +464,10 @@ func _physics_process(delta: float) -> void:
 			_state_hurt(delta)
 		State.FROZEN:
 			_state_frozen(delta)
+		State.CAUGHT:
+			_state_caught(delta)
+		State.DOWN:
+			_state_down(delta)
 
 	var pre_move_velocity := velocity
 	move_and_slide()
@@ -1449,6 +1480,92 @@ func _state_frozen(delta: float) -> void:
 		state = State.NORMAL
 		_invuln_t = maxf(_invuln_t, 0.5)
 		camera.reset_smoothing()
+
+
+# ---------------------------------------------------------------- caught
+
+## Something wraps itself around us: that hurts, and we're stuck until we slash ourselves
+## loose (or struggle for a while, without a slash). Then `catcher.cut_loose()` is called.
+## If it takes too long, the catcher can fling us (fling_at) or let go (let_loose).
+## False if it didn't work: we're untouchable, or the shield was in the way.
+func catch_by(catcher: Node2D, amount: int) -> bool:
+	if _invuln_t > 0.0 or in_scene or state in [State.FROZEN, State.IN_HOLE, State.CAUGHT, State.DOWN]:
+		return false
+	var before := health
+	take_damage(amount, catcher.global_position, catcher)
+	if health == before or health <= 0:
+		return false
+	state = State.CAUGHT
+	velocity = Vector2.ZERO
+	_catcher = catcher
+	_struggled = 0
+	_fling_to = Vector2.INF
+	var cutter := Game.loadout.find(Tools.SLASH)
+	_cut_hint.text = Settings.keys_text(ARM_ACTIONS[cutter] if cutter >= 0 and cutter < ARM_ACTIONS.size() else &"jump").get_slice("/", 0)
+	return true
+
+
+## Nothing hurts us for a moment.
+func make_safe(seconds: float) -> void:
+	_invuln_t = maxf(_invuln_t, seconds)
+
+
+func is_caught() -> bool:
+	return state == State.CAUGHT
+
+
+## Whoever caught us throws us against something: we hit it with `amount` damage.
+func fling_at(to: Vector2, amount: int) -> void:
+	if state == State.CAUGHT:
+		_fling_to = to
+		_fling_damage = amount
+
+
+## Loose again.
+func let_loose() -> void:
+	if state != State.CAUGHT:
+		return
+	state = State.NORMAL
+	velocity = Vector2(0.0, -80.0)
+	_catcher = null
+	_invuln_t = maxf(_invuln_t, CUT_GRACE)
+
+
+func _state_caught(delta: float) -> void:
+	velocity = Vector2.ZERO
+	if not is_instance_valid(_catcher):
+		let_loose()
+		return
+	if _fling_to != Vector2.INF:
+		global_position = global_position.move_toward(_fling_to, FLING_SPEED * delta)
+		if global_position == _fling_to:
+			var wall := _fling_to + (_fling_to - _catcher.global_position).normalized() * 20.0
+			state = State.NORMAL
+			_catcher = null
+			_invuln_t = 0.0
+			shake(12.0)
+			_spawn_dust()
+			take_damage(_fling_damage, wall)
+		return
+	var cut := false
+	for arm in _arms:
+		if _tapped(arm.action):
+			cut = cut or arm.tool == Tools.SLASH  # (the press is remembered, so the slash itself follows right after)
+			_struggled += 1
+			_squash(Vector2(1.2, 0.85))
+	if _tapped("jump"):
+		_struggled += 1
+		_squash(Vector2(0.85, 1.2))
+	if cut or _struggled >= STRUGGLES:
+		var catcher := _catcher
+		let_loose()
+		catcher.call("cut_loose")
+
+
+## Knocked out: just lies there (see `spared`).
+func _state_down(delta: float) -> void:
+	velocity.x = move_toward(velocity.x, 0.0, 300.0 * delta)
+	_apply_gravity(delta)
 
 
 # ---------------------------------------------------------------- holes
@@ -3073,7 +3190,7 @@ func _cancel_tentacles() -> void:
 
 ## `attacker` gets told if the shield stopped it (Crawler.blocked).
 func take_damage(amount: int, source_pos: Vector2, attacker: Node = null) -> void:
-	if _invuln_t > 0.0 or in_scene or state in [State.FROZEN, State.IN_HOLE]:
+	if _invuln_t > 0.0 or in_scene or state in [State.FROZEN, State.IN_HOLE, State.DOWN]:
 		return
 	if _shield_covers(source_pos):
 		_block_hit(amount, attacker)
@@ -3097,7 +3214,7 @@ func take_damage(amount: int, source_pos: Vector2, attacker: Node = null) -> voi
 
 ## Spikes and other hazards: lose a mask and go back to the last safe ground.
 func hit_hazard() -> void:
-	if state == State.FROZEN:
+	if state in [State.FROZEN, State.DOWN]:
 		return
 	_cancel_tentacles()
 	if _invuln_t <= 0.0 and not in_scene:
@@ -3146,6 +3263,11 @@ func arrive_at(pos: Vector2) -> void:
 
 
 func _die() -> void:
+	if spared:
+		state = State.DOWN
+		_attack_t = 0.0
+		knocked_out.emit()
+		return
 	died.emit()
 	Game.die()
 
@@ -3550,12 +3672,13 @@ func _update_visuals(delta: float) -> void:
 	if state == State.SPAN:
 		tilt = clampf(velocity.x * 0.0022, -0.4, 0.4) if _span_axis == Vector2.RIGHT else clampf(velocity.x * 0.0006, -0.2, 0.2) + clampf(velocity.y * 0.001, -0.2, 0.2)
 	_tilt = lerpf(_tilt, tilt, minf(1.0, 16.0 * delta))
-	visual.rotation = PI if upside_down else _tilt
+	visual.rotation = PI if upside_down else PI * 0.5 if state == State.DOWN else _tilt
 	visual.position = Vector2(0, 20).rotated(visual.rotation)
 	eye.position.x = 5.0 * facing * (-1.0 if upside_down else 1.0)
 
 	var alpha := 1.0
-	if _invuln_t > 0.0 and state != State.FROZEN:
+	_cut_hint.visible = state == State.CAUGHT and _fling_to == Vector2.INF
+	if _invuln_t > 0.0 and state not in [State.FROZEN, State.CAUGHT, State.DOWN]:
 		alpha = 0.35 if fmod(_invuln_t, 0.12) < 0.06 else 1.0
 	elif state == State.FROZEN:
 		alpha = 0.3

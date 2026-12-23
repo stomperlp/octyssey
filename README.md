@@ -14,7 +14,8 @@ Open the folder in Godot and press play, or run `godot --path .`
 | Dash | Shift | X |
 | The four arms | H J K L | LT LB RB RT |
 | Heal (hold) | F, C | B |
-| Menu: tools and abilities | Tab, I | Start |
+| Menu: tools and abilities | Tab | Start |
+| Bag: everything else you own | I | Y |
 | Pause, settings | Escape | Back |
 
 The tool menu lists what you can do right now. All keys can be changed in the settings.
@@ -59,14 +60,14 @@ All of that is in the settings too, on the tab "Debug".
 
 `tests/run.sh` runs every test, in about ten seconds.
 `tests/crash.sh` kills the game at all sorts of moments and checks the save (a minute).
-`tests/eel_sim.tscn` and `tests/combat_sim.tscn` let bots fight, for tuning.
+`tests/eel_sim.tscn`, `tests/radula_sim.tscn` and `tests/combat_sim.tscn` let bots fight, for tuning.
 
 ## Saving
 
 Press up at a hole with a pearl in it: you slip in, which heals you and
 saves, and come out again when you press a direction. Continue on
 the title screen brings you back there. Nothing else saves, so what you did since is lost
-when you quit. Dying brings you back there too, but you keep what you've found since.
+when you quit. Dying brings you back there too (you wake up inside), but you keep what you've found since.
 
 There are eight saves, one for each arm: `user://save_1.cfg` to `save_8.cfg`, each with
 the one before it as `.old`. (A `save.cfg` from before that becomes the first.) They have a
@@ -92,7 +93,7 @@ Escape, then Settings; or from the title screen. What you change goes into
 | `autoload/` | `Settings` (settings.cfg), `Game` (what you own, travelling, restarting, saving), `Debug` |
 | `player/` | The octopus, its arms, and the lists of `Abilities`, `Tools`, `Materials` and `Recipes` |
 | `enemies/` | `Crawler` is the base of them all, `Attacker` of those with real attacks. The eel stands alone |
-| `levels/` | The rooms: `mothers_cave` (start), `cave_exit`, `reef`, `combat_room`, `eel_den`, `eel_cave`, `hoop_room` |
+| `levels/` | The rooms: `mothers_cave` (start), `cave_exit`, `cave_mouth`, `reef`, `combat_room`, `eel_den`, `eel_cave`, `hoop_room` |
 | `world/` | What you put in a room: terrain, gates, save points, holes, pickups, rocks, hoops, fish, characters |
 | `ui/` | Title screen, settings, pause and tool menus, HUD, dialogs, the forge at the bench, boss bar, hitbox overlay |
 | `design/` | Notes and plans. Start with `Metroidvania plan.md` |
@@ -130,6 +131,10 @@ Escape, then Settings; or from the title screen. What you change goes into
   was read.
 - **A trinket:** add it to `player/trinkets.gd`, and put `world/trinket.tscn` somewhere with its name in
   `gives`. They have no effect yet; the legs in the menu show the ones you have.
+- **A keepsake:** the same with `player/keepsakes.gd` and `world/keepsake.tscn`. It shows up in the bag, and so
+  does everything else in `player/belongings.gd`.
+- **What Radula says, and what comes of it:** `levels/cave_mouth.gd`. Her attacks are in `enemies/radula.gd`, the
+  numbers in the Inspector. `Game.fate(Radula.RADULA)` says how it went (see `Radula.Fate`).
 - **Spikes on a ceiling or wall:** paint the spikes tile turned (Z, X, C in the TileMap panel). Nothing holds
   on between spikes, so they close off a ceiling for good.
 - **A hoop puzzle:** `world/hoop.tscn` and `world/barrier.tscn`. Give the hoop's `opens`

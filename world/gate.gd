@@ -11,6 +11,8 @@ extends Spot
 ## each other.
 ## To give it a look, put a texture on the Art node: the plain hole disappears.
 
+signal used  ## somebody goes through, right now
+
 const RIM := Color(0.35, 0.9, 0.85)
 const GLOW_IDLE := Color(0.7, 0.7, 0.7)
 const GLOW_NEAR := Color(1.5, 1.5, 1.5)
@@ -48,4 +50,5 @@ func _process(delta: float) -> void:
 
 
 func _use(by: Player) -> void:
+	used.emit()
 	Game.travel(target_level, target_gate, by)

@@ -10,6 +10,7 @@ size = Vector2(26, 18)
 
 [node name="Crawler" type="CharacterBody2D"]
 script = ExtResource("1_crawler")
+speed = 52.0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 shape = SubResource("RectangleShape2D_body")

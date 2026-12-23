@@ -414,6 +414,9 @@ func _go(scene: String) -> void:
 	get_tree().change_scene_to_file(scene)
 	await get_tree().scene_changed
 	await frames(20)
+	if _player().hole() != null:  # you wake up inside the save hole
+		await hold("move_right", 4)
+		await frames(20)
 
 
 func _level_node() -> Node:
