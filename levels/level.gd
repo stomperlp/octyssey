@@ -67,7 +67,6 @@ func _ready() -> void:
 	if darkness > 0.0:
 		_make_dark()
 	var debug_overlay := HitboxDebug.new()
-	debug_overlay.player = player
 	add_child(debug_overlay)
 
 

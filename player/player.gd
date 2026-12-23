@@ -321,6 +321,7 @@ var _shield_rest_t := 0.0
 var _shield_broken_t := 0.0
 var _attack_buffer_t := 0.0
 var _attack_t := 0.0
+var _slashing := false  # the slash hits in this very moment
 var _attack_dir := Vector2.RIGHT
 var _attack_hit_ids: Array[int] = []
 var _attack_connected := false
@@ -364,12 +365,14 @@ var _ink_trail: CPUParticles2D
 @onready var shield: Node2D = $Shield
 @onready var marker: TargetMarker = $TargetMarker
 @onready var camera: Camera2D = $Camera2D
-@onready var body_size: Vector2 = (($CollisionShape2D as CollisionShape2D).shape as RectangleShape2D).size
+@onready var hurtbox: CollisionShape2D = $CollisionShape2D
+@onready var body_size: Vector2 = (hurtbox.shape as RectangleShape2D).size
 
 
 func _ready() -> void:
 	collision_layer = LAYER_PLAYER
 	add_to_group("player")
+	add_to_group(Hitbox.GROUP)
 	collision_mask = LAYER_WORLD | LAYER_ONEWAY | LAYER_SLICK
 	_gravity = 2.0 * jump_height / (jump_time_to_apex * jump_time_to_apex)
 	_jump_velocity = _launch_speed_for_height(jump_height, jump_push_time)
@@ -2038,6 +2041,7 @@ func _attack_size(dir: Vector2) -> Vector2:
 
 ## Checks the slash area every frame it is active, hitting each target once.
 func _update_attack(delta: float) -> void:
+	_slashing = _attack_t > 0.0
 	if _attack_t <= 0.0:
 		return
 	_attack_t -= delta
@@ -2969,33 +2973,17 @@ func swallow(snack: Object) -> void:
 	_squash(Vector2(1.2, 0.85))
 
 
-## Shapes for the hitbox debug overlay: the queries that aren't nodes.
-func debug_queries() -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
-	if _attack_t > 0.0 or _slash_t > 0.0:
-		out.append({"type": "rect", "kind": "slash", "shape": _attack_shape,
-			"xform": _attack_query.transform})
+## What hits right now, see Hitbox.
+func hitboxes() -> Array[Hitbox]:
+	var live: Array[Hitbox] = []
+	if _slashing:
+		live.append(Hitbox.new(_attack_shape, _attack_query.transform, Hitbox.Kind.YOURS))
 	for arm in _arms:
-		match arm.state:
-			Tentacle.EXTEND:
-				out.append({"type": "line", "kind": "probe", "from": global_position,
-					"to": global_position + arm.dir * tentacle_range})
-				out.append({"type": "sweep", "kind": "tentacle", "from": global_position,
-					"to": global_position + arm.dir * maxf(arm.length, 0.1), "radius": tentacle_radius})
-				var xf := Transform2D(arm.dir.angle(), global_position)
-				out.append({"type": "poly", "kind": "snack", "points": xf * _cone_points(maxf(arm.length, 1.0))})
-			Tentacle.ATTACHED:
-				out.append({"type": "line", "kind": "tentacle", "from": global_position, "to": arm.anchor})
-				if arm.grappling:
-					out.append({"type": "circle", "kind": "tentacle", "at": _grapple_target, "radius": 6.0})
-			Tentacle.HOLD:
-				if is_instance_valid(arm.held):
-					out.append({"type": "line", "kind": "tentacle", "from": global_position, "to": arm.held.global_position})
-					out.append({"type": "circle", "kind": "snack" if arm.held.call("can_be_eaten") else "tentacle",
-						"at": global_position + Vector2(facing * 6.0, 4.0), "radius": eat_reach})
-	# Safe-ground check used for hazard respawns
-	out.append({"type": "rect", "kind": "probe", "shape": _hazard_shape, "xform": Transform2D(0.0, global_position)})
-	return out
+		if arm.state == Tentacle.EXTEND:
+			var cone := ConvexPolygonShape2D.new()
+			cone.points = _cone_points(maxf(arm.length, 1.0))
+			live.append(Hitbox.new(cone, Transform2D(arm.dir.angle(), global_position), Hitbox.Kind.TENTACLE))
+	return live
 
 
 func _eat(arm: Arm, enemy: Node2D) -> void:

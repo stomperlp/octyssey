@@ -6,7 +6,7 @@ extends AnimatableBody2D
 ## other side. What she's up to is her Mood; the room decides that (see CaveMouth):
 ##   WAITING  stands in the way
 ##   TEST     the fight to show her you're strong enough
-##            GRAB   throws two arms at you. Caught, you're hurt and stuck until you slash
+##            GRAB   throws two arms at you, one after the other. Caught, you're hurt and stuck until you slash
 ##                   yourself loose. Too slow, and she slams you against a wall
 ##            SLAP   up close: sweeps a wide area on one side of her with four arms
 ##            TOSS   a rock thrown at her while she isn't attacking, she catches and throws back
@@ -16,10 +16,8 @@ extends AnimatableBody2D
 ##            (`provoked`) and it's on again:
 ##   FURY     you only get this one once, so she eases into it: first the grab and the slap
 ##            you know, then each new attack once, slower than later (SHOW). After that
-##            it's all of them in any order:
-##            WHIRL  rolls along the floor and up the walls. Jump over her
+##            it's all of them in any order. The grab throws three arms now. New are:
 ##            WEB    hangs in the middle of the room and shoots all eight arms out
-##            INK    spits a fan of ink, twice
 ##            POUND  comes down on you from the ceiling, and it shakes the floor
 ##   BEATEN   lies there. The next hit kills her
 ## After every attack she needs a moment (RECOVER): that's your opening, touching her does
@@ -33,7 +31,7 @@ signal killed
 
 enum Mood { WAITING, TEST, CALM, FURY, BEATEN, AWAY }
 enum State { ROAM, LEAP, WINDUP, STRIKE, HOLDING, RECOVER, ROAR }
-enum Attack { NONE, GRAB, SLAP, TOSS, WHIRL, WEB, INK, POUND }
+enum Attack { NONE, GRAB, SLAP, TOSS, WEB, POUND }
 
 ## What became of her (Game.fate). STAYED: you agreed to stay inside. LET_GO: you won, and
 ## she let you out. THROWN_OUT: you hit her after that, and lost. HURT: and won, she lies
@@ -45,6 +43,7 @@ const RADULA := &"radula"
 const NAME := "Radula"
 const INSET := 46.0  # her middle stays this far from the walls
 const HALF := Vector2(19, 26)  # for touching her
+const ARM_RADIUS := 3.0  # an arm that hurts is this thick to each side
 const SKIN := Color(0.72, 0.2, 0.3)
 const ARM_COLOR := Color(0.6, 0.15, 0.27)
 const GLINT := Color(1.0, 0.85, 0.6)
@@ -52,13 +51,13 @@ const ANGRY_TINT := Color(1.35, 0.75, 0.7)
 const HIT_GAP := 0.12
 const GRACE := 1.6  # after a fight: hits that were already on their way don't count
 const HEAD_START := 1.2  # touching her doesn't hurt yet when a fight begins
-const GRABBERS: Array[int] = [0, 7]
+const GRABBERS: Array[int] = [0, 7, 3]  # in this order, the last one only in FURY
 const SLAPPERS: Array[int] = [1, 2, 5, 6]
 const CATCHER := 4
 const CATCH_RANGE := 105.0
 const PERSONAL_SPACE := 88.0
 const WEB_ARMS := 8
-const SHOW: Array[Attack] = [Attack.GRAB, Attack.SLAP, Attack.WHIRL, Attack.POUND, Attack.WEB, Attack.INK]
+const SHOW: Array[Attack] = [Attack.GRAB, Attack.SLAP, Attack.POUND, Attack.WEB]
 
 @export var test_health := 100
 @export var fury_health := 170
@@ -83,15 +82,15 @@ const SHOW: Array[Attack] = [Attack.GRAB, Attack.SLAP, Attack.WHIRL, Attack.POUN
 @export var grab_windup := 0.95
 @export var grab_lock := 0.22  ## doesn't follow you any more this long before
 @export var grab_speed := 800.0
-@export var grab_gap := 0.32  ## until the second arm
-@export var grab_lag := 0.24  ## the second one goes where you were this long ago...
-@export var fierce_lag := 0.13  ## ...below half health
+@export var grab_gap := 0.32  ## until the next arm
+@export var grab_lag := 0.32  ## the second and third go where you were this long ago...
+@export var fierce_lag := 0.22  ## ...below half health
 @export var hold_time := 1.0  ## to slash yourself loose
 @export var cut_damage := 4
 @export var slap_range := 125.0
 @export var slap_reach := 135.0
-@export var slap_windup := 1.2
-@export var slap_time := 0.26
+@export var slap_windup := 0.9
+@export var slap_time := 0.17
 @export var toss_windup := 0.85
 @export var toss_speed := 680.0
 @export var recover_careful := 1.15
@@ -104,14 +103,8 @@ const SHOW: Array[Attack] = [Attack.GRAB, Attack.SLAP, Attack.WHIRL, Attack.POUN
 @export var fury_tempo := 1.0
 @export var frantic_tempo := 1.1  ## below half health
 @export var fury_recover := 1.1
-@export var whirl_windup := 0.55
-@export var whirl_speed := 560.0
-@export var whirl_distance := 1700.0
 @export var web_windup := 0.8
 @export var web_time := 0.3
-@export var ink_windup := 0.5
-@export var ink_speed := 330.0
-@export var ink_spread := 0.42  ## between two blobs (radians): you have to fit through
 @export var pound_hang := 0.45
 @export var pound_speed := 1200.0
 @export var wave_speed := 340.0
@@ -158,10 +151,7 @@ var _trail := PackedVector2Array()  # where you've been lately
 var _rock: Pebble
 var _rock_t := 0.0
 var _tossed: Pebble
-var _whirl_way := 1.0
-var _whirl_left := 0.0
 var _web_turn := 0.0
-var _spin := 0.0
 var _recover_share := 1.0  # of the usual time
 var _arms: Array[OctoArm] = []
 var _ray := PhysicsRayQueryParameters2D.new()
@@ -171,6 +161,7 @@ var _ray := PhysicsRayQueryParameters2D.new()
 
 
 func _ready() -> void:
+	add_to_group(Hitbox.GROUP)
 	collision_layer = Player.LAYER_ENEMIES
 	collision_mask = 0
 	sync_to_physics = false
@@ -282,7 +273,6 @@ func _drop_everything() -> void:
 	attack = Attack.NONE
 	_after_leap = Attack.NONE
 	_again = 0
-	_spin = 0.0
 	for arm in _arms:
 		arm.busy = false
 
@@ -381,7 +371,7 @@ func _physics_process(delta: float) -> void:
 	velocity = (global_position - before) / delta
 	_up = _up.slerp(_normal, minf(1.0, 9.0 * delta)) if _up.dot(_normal) > -0.99 else _up.rotated(0.1)
 	_watch_rocks(delta)
-	if _touch_hurts() and _touches_player(HALF):
+	if _touch_hurts() and _body_box().touches(player.hurtbox):
 		player.take_damage(1, global_position, self)
 	_animate(delta)
 
@@ -427,9 +417,59 @@ func _touch_hurts() -> bool:
 	return is_fighting() and _tired_t <= 0.0 and state not in [State.RECOVER, State.HOLDING, State.ROAR]
 
 
-func _touches_player(half: Vector2) -> bool:
-	var gap := (player.global_position - global_position).abs()
-	return gap.x < half.x + player.body_size.x * 0.5 and gap.y < half.y + player.body_size.y * 0.5
+## What hurts right now, see Hitbox. Her attacks check exactly these.
+func hitboxes() -> Array[Hitbox]:
+	var live: Array[Hitbox] = []
+	if _touch_hurts():
+		live.append(_body_box())
+	if state == State.STRIKE and is_fighting():
+		match attack:
+			Attack.GRAB:
+				for throw: Dictionary in _throws:
+					if throw["length"] > 0.0 and not throw["back"]:
+						live.append(_arm_box(throw["dir"], throw["length"]))
+			Attack.SLAP:
+				live.append(_slap_box())
+			Attack.WEB:
+				for i in WEB_ARMS:
+					live.append(_arm_box(_web_dir(i), _web_length(i)))
+	if is_instance_valid(_tossed) and _tossed.is_flying():
+		live.append(Hitbox.of(_tossed.get_node("CollisionShape2D") as CollisionShape2D))
+	return live
+
+
+func _body_box() -> Hitbox:
+	return Hitbox.box(global_position, HALF * 2.0)
+
+
+func _arm_box(dir: Vector2, length: float) -> Hitbox:
+	return Hitbox.beam(global_position, global_position + dir * length, ARM_RADIUS)
+
+
+## Only where her arms are at the moment.
+func _slap_box() -> Hitbox:
+	var part := clampf(_t / slap_time, 0.0, 1.0)
+	var angles := range(SLAPPERS.size()).map(_slap_angle.bind(part))
+	var fan := ConvexPolygonShape2D.new()
+	fan.set_point_cloud(_slap_fan(angles.min() - 0.04, angles.max() + 0.04))
+	return Hitbox.new(fan, Transform2D(0.0, global_position))
+
+
+## Where arm `k` is in the swing: from behind her (0) over the top to the front (PI), and
+## on to the floor.
+func _slap_angle(k: int, part: float) -> float:
+	return lerpf(1.0 + 0.16 * k, PI + 0.5 - 0.22 * k, part)
+
+
+func _slap_dir(angle: float) -> Vector2:
+	return Vector2(-_side, 0.0).rotated(_side * angle)
+
+
+func _slap_fan(from: float, to: float) -> PackedVector2Array:
+	var fan := PackedVector2Array([Vector2.ZERO])
+	for i in 13:
+		fan.append(_slap_dir(lerpf(from, to, i / 12.0)) * slap_reach)
+	return fan
 
 
 # ---------------------------------------------------------------- getting around
@@ -665,16 +705,18 @@ func _begin(what: Attack) -> void:
 			_again = 1 if angry and not _showing else 0
 			_take_arms(SLAPPERS)
 		Attack.GRAB:
-			_take_arms(GRABBERS)
+			_take_arms(_grabbers())
 		Attack.TOSS:
 			_take_arms([CATCHER])
-		Attack.INK:
-			_again = 0 if _showing else 1
 		Attack.WEB:
 			_again = 1 if angry and not _showing else 0
 			_web_turn = _aim.angle()
 			_take_arms(range(WEB_ARMS))
 	_enter(State.WINDUP)
+
+
+func _grabbers() -> Array[int]:
+	return GRABBERS if mood == Mood.FURY else GRABBERS.slice(0, 2)
 
 
 func _take_arms(which: Array) -> void:
@@ -683,8 +725,8 @@ func _take_arms(which: Array) -> void:
 
 
 func _windup_time() -> float:
-	var time: float = {Attack.GRAB: grab_windup, Attack.SLAP: slap_windup, Attack.TOSS: toss_windup, Attack.WHIRL: whirl_windup,
-		Attack.WEB: web_windup, Attack.INK: ink_windup, Attack.POUND: pound_hang}.get(attack, 1.0)
+	var time: float = {Attack.GRAB: grab_windup, Attack.SLAP: slap_windup, Attack.TOSS: toss_windup,
+		Attack.WEB: web_windup, Attack.POUND: pound_hang}.get(attack, 1.0)
 	return time / _tempo()
 
 
@@ -696,9 +738,9 @@ func _wind_up(delta: float) -> void:
 			if left > grab_lock:
 				_aim = (player.global_position - global_position).normalized()
 			# Coiled back, away from where they're going
-			for k in GRABBERS.size():
+			for k in _grabbers().size():
 				if attack == Attack.GRAB:
-					var back := global_position - _aim.rotated(0.6 * (k * 2.0 - 1.0)) * lerpf(30.0, 62.0, part)
+					var back := global_position - _aim.rotated([-0.7, 0.7, 0.0][k]) * lerpf(30.0, 62.0, part)
 					_move_tip(GRABBERS[k], back + Vector2(randf_range(-1, 1), randf_range(-1, 1)) * 3.0 * part, delta)
 			if attack == Attack.TOSS:
 				_move_tip(CATCHER, global_position - _aim * 40.0 + Vector2(0, -44), delta)
@@ -709,8 +751,6 @@ func _wind_up(delta: float) -> void:
 		Attack.WEB:
 			for i in WEB_ARMS:
 				_move_tip(i, global_position + _web_dir(i) * lerpf(26.0, 44.0, part), delta)
-		Attack.WHIRL:
-			_spin += _side * delta * lerpf(4.0, 22.0, part)
 		Attack.POUND:
 			if left > 0.16:
 				global_position.x = move_toward(global_position.x, _above_player(), 420.0 * delta)
@@ -723,29 +763,14 @@ func _wind_up(delta: float) -> void:
 func _launch() -> void:
 	match attack:
 		Attack.GRAB:
-			_throws = [{"arm": GRABBERS[0], "dir": _aim, "length": 0.0, "back": false, "wait": 0.0},
-				{"arm": GRABBERS[1], "dir": Vector2.ZERO, "length": 0.0, "back": false, "wait": grab_gap / _tempo()}]
-		Attack.WHIRL:
-			# Along the track, the way that leads to you
-			_whirl_way = signf(_way(_at, _track_at(player.global_position)))
-			if _whirl_way == 0.0:
-				_whirl_way = 1.0
-			_whirl_left = whirl_distance
-			player.shake(3.0)
+			for k in _grabbers().size():
+				_throws.append({"arm": GRABBERS[k], "dir": _aim if k == 0 else Vector2.ZERO, "length": 0.0, "back": false, "wait": k * grab_gap / _tempo()})
 		Attack.TOSS:
 			if is_instance_valid(_rock):
 				_tossed = _rock
 				_rock = null
 				_tossed.throw(_aim * toss_speed + Vector2(0, -50))
 			_recover(0.6)
-		Attack.INK:
-			for i in 5:
-				var blob := InkBlob.new()
-				blob.velocity = _aim.rotated((i - 2) * ink_spread) * ink_speed * _tempo()
-				blob.area = area
-				blob.position = position + _aim * 30.0
-				get_parent().add_child(blob)
-			_squeeze(Vector2(0.8, 1.2))
 
 
 func _strike(delta: float) -> void:
@@ -755,9 +780,8 @@ func _strike(delta: float) -> void:
 		Attack.SLAP:
 			var part := clampf(_t / slap_time, 0.0, 1.0)
 			for k in SLAPPERS.size():
-				var swung := Vector2(-_side, 0.0).rotated(_side * lerpf(1.0 + 0.16 * k, PI + 0.5 - 0.22 * k, part))
-				_arms[SLAPPERS[k]].tip = global_position + swung * slap_reach * (1.0 - 0.07 * k)
-			if _in_slap(player.global_position):
+				_arms[SLAPPERS[k]].tip = global_position + _slap_dir(_slap_angle(k, part)) * slap_reach * (1.0 - 0.07 * k)
+			if _slap_box().touches(player.hurtbox):
 				player.take_damage(1, global_position, self)
 			if state != State.STRIKE:
 				return  # (the shield stopped her)
@@ -769,21 +793,10 @@ func _strike(delta: float) -> void:
 					_enter(State.WINDUP)
 				else:
 					_recover(1.0)
-		Attack.WHIRL:
-			var step := minf(whirl_speed * _tempo() * delta, _whirl_left)
-			_whirl_left -= step
-			_at += _whirl_way * step
-			global_position = _on_track(_at)
-			_normal = _normal_at(_at)
-			_spin += _whirl_way * delta * 22.0
-			if _touches_player(Vector2(32, 32)):
-				player.take_damage(1, global_position, self)
-			if _whirl_left <= 0.0:
-				_recover(1.2)
 		Attack.WEB:
 			for i in WEB_ARMS:
-				_arms[i].tip = global_position + _web_dir(i) * _to_edge(_web_dir(i)) * minf(1.0, _t / 0.06)
-				if absf((player.global_position - global_position).cross(_web_dir(i))) < 17.0 and (player.global_position - global_position).dot(_web_dir(i)) > 0.0:
+				_arms[i].tip = global_position + _web_dir(i) * _web_length(i)
+				if _arm_box(_web_dir(i), _web_length(i)).touches(player.hurtbox):
 					player.take_damage(1, global_position, self)
 			if _t >= web_time:
 				if _again > 0:
@@ -793,15 +806,6 @@ func _strike(delta: float) -> void:
 					_t = _windup_time() * 0.35
 				else:
 					_recover(1.3)
-		Attack.INK:
-			if _t >= 0.3 / _tempo():
-				if _again > 0:
-					_again -= 1
-					_aim = (player.global_position - global_position).normalized().rotated(ink_spread * 0.5)
-					_enter(State.WINDUP)
-					_t = _windup_time() * 0.4
-				else:
-					_recover(0.9)
 		Attack.POUND:
 			global_position.y += pound_speed * delta
 			_normal = Vector2.UP
@@ -819,7 +823,7 @@ func _strike(delta: float) -> void:
 				_recover(1.3)
 
 
-## GRAB: both arms shoot out one after the other, and come back.
+## GRAB: the arms shoot out one after the other, and come back.
 func _throw_arms(delta: float) -> void:
 	var busy := false
 	for throw: Dictionary in _throws:
@@ -827,7 +831,7 @@ func _throw_arms(delta: float) -> void:
 			busy = true
 			continue
 		if throw["dir"] == Vector2.ZERO:
-			# The second one goes where you were a moment ago: keep moving, and it misses
+			# The later ones go where you were a moment ago: keep moving, and they miss
 			throw["dir"] = (_where_you_were(fierce_lag if angry else grab_lag) - global_position).normalized()
 		var length: float = throw["length"]
 		length += (-1500.0 if throw["back"] else grab_speed * _tempo()) * delta
@@ -839,7 +843,7 @@ func _throw_arms(delta: float) -> void:
 		if length <= 0.0 and throw["back"]:
 			continue
 		busy = true
-		if not throw["back"] and _on_line(dir, length) and player.catch_by(self, 1):
+		if not throw["back"] and _arm_box(dir, throw["length"]).touches(player.hurtbox) and player.catch_by(self, 1):
 			_holding_arm = throw["arm"]
 			for other in GRABBERS:
 				_arms[other].busy = other == _holding_arm
@@ -849,17 +853,6 @@ func _throw_arms(delta: float) -> void:
 			return  # (the shield stopped her)
 	if not busy:
 		_recover(1.3)
-
-
-## Is some part of you on this line?
-func _on_line(dir: Vector2, length: float) -> bool:
-	var to := player.global_position - global_position
-	return absf(to.cross(dir)) < 17.0 and to.dot(dir) > 0.0 and to.dot(dir) < length + 14.0
-
-
-func _in_slap(pos: Vector2) -> bool:
-	var to := pos - global_position
-	return to.length() < slap_reach + 8.0 and to.x * _side > -14.0
 
 
 func _hold() -> void:
@@ -880,7 +873,6 @@ func _recover(share: float) -> void:
 		arm.busy = false
 	_throws.clear()
 	_holding_arm = -1
-	_spin = 0.0
 	_opening_hits = 0
 	_recover_share = share
 	attack = Attack.NONE
@@ -908,6 +900,11 @@ func _web_dir(i: int) -> Vector2:
 	return Vector2.from_angle(_web_turn + TAU * i / WEB_ARMS)
 
 
+## They shoot out to the wall.
+func _web_length(i: int) -> float:
+	return maxf(1.0, _to_edge(_web_dir(i)) * minf(1.0, _t / 0.06))
+
+
 ## How far it is from her to the wall that way.
 func _to_edge(dir: Vector2) -> float:
 	var far := INF
@@ -922,7 +919,7 @@ func _to_edge(dir: Vector2) -> float:
 
 func _watch_rocks(delta: float) -> void:
 	if is_instance_valid(_tossed) and _tossed.is_flying():
-		if (_tossed.global_position - player.global_position).length() < 26.0 and not player.is_untouchable():
+		if Hitbox.of(_tossed.get_node("CollisionShape2D") as CollisionShape2D).touches(player.hurtbox) and not player.is_untouchable():
 			player.take_damage(1, _tossed.global_position, self)
 			_tossed = null
 	else:
@@ -974,7 +971,7 @@ func _squeeze(shape: Vector2) -> void:
 func _animate(delta: float) -> void:
 	_visual.scale = _visual.scale.lerp(Vector2(1.25, 0.75) if mood == Mood.BEATEN else Vector2.ONE, minf(1.0, 10.0 * delta))
 	var lean := _up.angle() + PI * 0.5
-	_visual.rotation = lean * 0.75 + _spin
+	_visual.rotation = lean * 0.75
 	if mood == Mood.BEATEN:
 		_visual.rotation = 0.3 + 0.03 * sin(_time * 2.0)
 	var tint := Color.WHITE
@@ -993,9 +990,6 @@ func _animate(delta: float) -> void:
 	var space := get_world_2d().direct_space_state
 	for i in _arms.size():
 		var arm := _arms[i]
-		if attack == Attack.WHIRL and state == State.STRIKE:
-			arm.busy = true
-			arm.tip = global_position + Vector2.from_angle(_spin + TAU * i / 8.0) * 44.0
 		arm.update(delta, global_position, -_up, velocity, _ray, space, stepping < 4)
 		stepping += int(arm.is_stepping())
 		arm.line.modulate = _visual.modulate
@@ -1012,13 +1006,10 @@ func _draw_signs() -> void:
 			var locked := _windup_time() - _t <= grab_lock
 			if not angry or locked:
 				_signs.draw_dashed_line(_aim * 40.0, _aim * grab_range, Color(GLINT, 0.65 if locked else 0.25 * part), 2.0, 9.0)
-			for i: int in GRABBERS if attack == Attack.GRAB else [CATCHER]:
+			for i: int in _grabbers() if attack == Attack.GRAB else [CATCHER]:
 				_signs.draw_circle(_signs.to_local(_arms[i].tip), 5.0 + 3.0 * part, Color(GLINT, part))
 		Attack.SLAP:
-			var fan := PackedVector2Array([Vector2.ZERO])
-			for i in 13:
-				fan.append(Vector2(0, -slap_reach).rotated(_side * PI * i / 12.0))
-			_signs.draw_colored_polygon(fan, Color(GLINT, 0.1 * part))
+			_signs.draw_colored_polygon(_slap_fan(PI * 0.5, PI + 0.5), Color(GLINT, 0.1 * part))
 		Attack.WEB:
 			for i in WEB_ARMS:
 				_signs.draw_line(_web_dir(i) * 40.0, _web_dir(i) * _to_edge(_web_dir(i)), Color(GLINT, 0.15 + 0.4 * part), 2.0)

@@ -27,6 +27,12 @@ func _ready() -> void:
 	_player_query.collision_mask = Player.LAYER_PLAYER
 
 
+func hitboxes() -> Array[Hitbox]:
+	if _kicked and linear_velocity.length() >= HURT_SPEED:
+		return [Hitbox.of($CollisionShape2D as CollisionShape2D)]
+	return super()
+
+
 func throw_speed_mult() -> float:
 	return 1.1
 

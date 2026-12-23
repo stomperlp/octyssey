@@ -12,6 +12,14 @@ var right := 0.0
 var _t := 0.0
 
 
+func _ready() -> void:
+	add_to_group(Hitbox.GROUP)
+
+
+func hitboxes() -> Array[Hitbox]:
+	return [Hitbox.box(global_position - Vector2(0, HEIGHT * 0.375), Vector2(18, HEIGHT * 0.75))]
+
+
 func _physics_process(delta: float) -> void:
 	_t += delta
 	position.x += speed * delta
@@ -22,8 +30,7 @@ func _physics_process(delta: float) -> void:
 	var player := get_tree().get_first_node_in_group("player") as Player
 	if player == null:
 		return
-	var feet := player.global_position.y + player.body_size.y * 0.5
-	if absf(player.global_position.x - global_position.x) < player.body_size.x * 0.5 + 9.0 and feet > global_position.y - HEIGHT * 0.75:
+	if hitboxes()[0].touches(player.hurtbox):
 		player.take_damage(1, global_position - Vector2(signf(speed) * 20.0, 0.0), self)
 
 

@@ -100,6 +100,7 @@ var _hit_query := PhysicsShapeQueryParameters2D.new()
 
 func _ready() -> void:
 	add_to_group("enemies")
+	add_to_group(Hitbox.GROUP)
 	collision_layer = Player.LAYER_ENEMIES
 	collision_mask = Player.LAYER_WORLD | Player.LAYER_ONEWAY | Player.LAYER_SLICK
 	health = max_health
@@ -501,6 +502,16 @@ func _think(_delta: float) -> void:
 
 
 ## Does touching us hurt right now?
+## What hits right now, see Hitbox.
+func hitboxes() -> Array[Hitbox]:
+	var live: Array[Hitbox] = []
+	if not _held and _contact_hurts():
+		live.append(Hitbox.of($ContactDamage/CollisionShape2D as CollisionShape2D))
+	if _thrown:
+		live.append(Hitbox.new(_hit_query.shape, _hit_query.transform, Hitbox.Kind.YOURS))
+	return live
+
+
 func _contact_hurts() -> bool:
 	return not _thrown and _stagger_t <= 0.0 and grip_mult() > 0.0
 

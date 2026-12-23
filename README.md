@@ -52,7 +52,7 @@ Backspace brings beaten bosses back, Delete starts a new game.
 A new game starts with two bare arms and nothing else (`[abilities]` and `[tools]` in
 `settings.cfg`). A single room run from the editor gives you everything.
 
-F6 shows hitboxes. While the panel is open, F5 reloads `settings.cfg` and R restarts the
+F6 shows the actual hitboxes: red hurts you, white is your slash, pink your tentacle, orange can be hit, green is you. While the panel is open, F5 reloads `settings.cfg` and R restarts the
 level. None of this
 exists in exported release builds.
 

@@ -913,13 +913,30 @@ func _bite() -> void:
 			(hit["collider"] as Player).take_damage(dash_damage if attack == Attack.DASH else attack_damage, head.global_position, self)
 
 
+## What hurts right now, see Hitbox.
+func hitboxes() -> Array[Hitbox]:
+	var live: Array[Hitbox] = []
+	if _biting:
+		live.append(Hitbox.of(bite))
+	if touch_hurts():
+		for part in _parts:
+			if part.out:
+				live.append(Hitbox.new(part.shape.shape, _touch_place(part)))
+	return live
+
+
+## Touching it hurts a little further in than it looks.
+func _touch_place(part: EelSegment) -> Transform2D:
+	return part.shape.global_transform.scaled_local(Vector2(0.85, 0.75))
+
+
 ## Bumping into any part of it. (No attacker: a shield stops it, but doesn't daze it.)
 func _touch() -> void:
 	for part in _parts:
 		if not part.out:
 			continue
 		_touch_query.shape = part.shape.shape
-		_touch_query.transform = part.shape.global_transform.scaled_local(Vector2(0.85, 0.75))
+		_touch_query.transform = _touch_place(part)
 		if not get_world_2d().direct_space_state.intersect_shape(_touch_query, 1).is_empty():
 			_player.take_damage(touch_damage, part.global_position)
 			return
@@ -1135,7 +1152,7 @@ func _animate(delta: float) -> void:
 	_jaw = lerpf(_jaw, open, minf(1.0, 25.0 * delta))
 	_jaw_top.rotation = -_jaw * 0.6
 	_jaw_bottom.rotation = _jaw * 0.75
-	bite.disabled = not _biting  # only for the hitbox overlay; see _bite
+	bite.disabled = not _biting
 
 	# About to get going again after an opening: shakes itself awake
 	var stirring := state == State.RECOVER and left < STIR_TIME

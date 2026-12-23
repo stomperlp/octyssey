@@ -91,10 +91,52 @@ func _caught() -> void:
 	Game.unlock(Tools.SLASH)
 	me.heal(9)
 	_ready_at(900.0)
+	_stand(Vector2(700, 491))
+	me._invuln_t = 1000.0
+	her._begin(Radula.Attack.GRAB)
+	check("miss, and both come one after the other", await until(func() -> bool:
+		return her._throws.size() == 2 and her._throws.all(func(arm: Dictionary) -> bool: return arm["length"] > 0.0 or arm["back"]), 200))
+	her._land()
+	await _shows_hits(her)
+	check("...then she's open", await until(func() -> bool: return her.state == Radula.State.RECOVER, 120))
+	_ready_at(900.0)
 	_stand(Vector2(900.0 + 120.0, 491))
 	me._invuln_t = 0.0
 	her._begin(Radula.Attack.SLAP)
 	check("the slap reaches far", await until(func() -> bool: return me.health < me.max_health, 90))
+
+
+## The overlay has to show exactly what hits (you can't be hurt meanwhile).
+func _shows_hits(her: Radula) -> void:
+	var overlay: HitboxDebug = _room().find_children("*", "HitboxDebug", true, false)[0]
+	var red := func() -> Array[Hitbox]: return overlay.live().filter(func(h: Hitbox) -> bool: return h.kind == Hitbox.Kind.HURTS_YOU)
+	for what: Radula.Attack in [Radula.Attack.GRAB, Radula.Attack.SLAP, Radula.Attack.WEB]:
+		_ready_at(900.0)
+		her._begin(what)
+		await frames(5)
+		var before: int = red.call().size()
+		await until(func() -> bool: return her.state == Radula.State.STRIKE, 200)
+		await frames(3)
+		var more: int = red.call().size() - before
+		check("the overlay shows her %s when it hits, not before (%d)" % [Radula.Attack.keys()[what], more], more == (8 if what == Radula.Attack.WEB else 1))
+	_ready_at(900.0)
+	var player := _player()
+	_stand(Vector2(900.0 + 60.0, 491))
+	her._begin(Radula.Attack.SLAP)
+	her._t = 0.0
+	check("the slap only hits once her arms get to you", not her._slap_box().touches(player.hurtbox))
+	her._t = her.slap_time
+	check("...but then it does", her._slap_box().touches(player.hurtbox))
+	_stand(Vector2(700, 491))
+	var me := _player().global_position
+	_ready_at(900.0)
+	her.global_position = me + Vector2(150, -21)
+	check("an arm through your head hits", her._arm_box(Vector2.LEFT, 200.0).touches(_player().hurtbox))
+	her.global_position = me + Vector2(150, -27)
+	check("...one just above it doesn't", not her._arm_box(Vector2.LEFT, 200.0).touches(_player().hurtbox))
+	_ready_at(900.0)
+	her._begin(Radula.Attack.GRAB)
+	await until(func() -> bool: return her.state == Radula.State.STRIKE, 200)
 
 
 func _rocks() -> void:
@@ -193,16 +235,19 @@ func _thrown_out() -> void:
 	var her := _room().radula
 	var seen: Array[Radula.Attack] = []
 	var slow := true
+	var arms := 0
 	_player()._invuln_t = 1000.0
 	for i in 60 * 60:
 		if her.attack != Radula.Attack.NONE and (seen.is_empty() or her.attack != seen[-1]):
 			seen.append(her.attack)
 			slow = slow and (her._tempo() < 1.0) == (seen.size() <= Radula.SHOW.size())
 		check_quietly(_room().arena.grow(-10.0).has_point(her.global_position), "she stays in the room")
+		arms = maxi(arms, her._throws.size())
 		if seen.size() > Radula.SHOW.size() + 2:
 			break
 		await get_tree().physics_frame
 	check("she shows each attack once, the ones you know first (%s)" % [seen], seen.slice(0, Radula.SHOW.size()) == Radula.SHOW)
+	check("now she grabs with three arms", arms == 3)
 	check("...slower than after that, when she mixes them", slow and seen.size() > Radula.SHOW.size() + 2)
 	_player()._invuln_t = 0.0
 	_player().take_damage(99, Vector2.ZERO)

@@ -220,7 +220,7 @@ func _shut(on: bool) -> void:
 
 func _clear_attacks() -> void:
 	for thing in get_children():
-		if thing is InkBlob or thing is ShockWave:
+		if thing is ShockWave:
 			thing.queue_free()
 
 

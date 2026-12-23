@@ -121,7 +121,7 @@ func _enter(new_phase: Phase, length: float) -> void:
 	_phase_t = 0.0
 	_phase_len = length
 	hitbox.position.x = _hitbox_x * _dir
-	hitbox.disabled = phase != Phase.STRIKE  # only for the hitbox overlay; see _strike_hits
+	hitbox.disabled = phase != Phase.STRIKE
 
 
 func _end_strike(rest: float) -> void:
@@ -257,6 +257,13 @@ func blocked(shield_pos: Vector2) -> void:
 	super(shield_pos)
 	_dir = -_dir  # still facing the player, just shoved back
 	_end_strike(blocked_stun)
+
+
+func hitboxes() -> Array[Hitbox]:
+	var live := super()
+	if not hitbox.disabled:
+		live.append(Hitbox.of(hitbox))
+	return live
 
 
 func _contact_hurts() -> bool:

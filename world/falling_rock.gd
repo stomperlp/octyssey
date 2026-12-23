@@ -29,6 +29,7 @@ var _query := PhysicsShapeQueryParameters2D.new()
 
 func _ready() -> void:
 	add_to_group("falling_rocks")
+	add_to_group(Hitbox.GROUP)
 	var circle := CircleShape2D.new()
 	circle.radius = RADIUS
 	_query.shape = circle
@@ -36,6 +37,11 @@ func _ready() -> void:
 	_visual.visible = false
 	_shadow.visible = false
 	_dust.emitting = false
+
+
+## What hits right now, see Hitbox.
+func hitboxes() -> Array[Hitbox]:
+	return [Hitbox.new(_query.shape, _query.transform)] if falling else []
 
 
 func _physics_process(delta: float) -> void:

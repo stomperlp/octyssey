@@ -813,21 +813,17 @@ func _run_snacks_heal_cooldown() -> void:
 	if overlay:
 		Debug.hitboxes = not Debug.hitboxes
 		await frames(3)
-		check("F6 shows it and it finds the level's real shapes (%d)" % overlay._shapes.size(),
-			overlay.visible and overlay._shapes.size() > 20)
+		check("F6 shows it and it finds what can be hit (%d)" % overlay._shapes.size(),
+			overlay.visible and overlay._shapes.size() > 5)
 		_teleport(Vector2(5 * TILE, ground_y))
 		player.facing = 1
 		await frames(int(player.tentacle_cooldown * 60.0) + 2)
 		Input.action_press("arm_2")
 		await frames(2)
 		Input.action_release("arm_2")
-		var slash_q: Dictionary = {}
-		for q in player.debug_queries():
-			if q["kind"] == "slash":
-				slash_q = q
-		check("overlay gets the live slash hitbox (size %s)" % str(slash_q.get("shape", RectangleShape2D.new()).size),
-			not slash_q.is_empty() and slash_q["shape"] == player._attack_shape
-			and (slash_q["xform"] as Transform2D).origin.is_equal_approx(player._attack_query.transform.origin))
+		var slash: Array = overlay.live().filter(func(h: Hitbox) -> bool: return h.kind == Hitbox.Kind.YOURS)
+		check("overlay gets the live slash", slash.size() == 1 and slash[0].shape == player._attack_shape
+			and slash[0].place.origin.is_equal_approx(player._attack_query.transform.origin))
 		Debug.hitboxes = not Debug.hitboxes
 		await frames(2)
 		check("F6 again hides it", not overlay.visible)

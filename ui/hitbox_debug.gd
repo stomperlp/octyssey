@@ -1,39 +1,31 @@
 class_name HitboxDebug
 extends Node2D
-## Debug overlay (F6 by default): draws the real collision shapes in the level,
-## plus the player's live attack/tentacle queries, colour-coded by what they do.
-## Shapes are read from the actual CollisionShape2D nodes, so what you see is
-## exactly what the physics uses. Does nothing while hidden.
+## Debug overlay (F6 by default): the actual hitboxes and nothing else.
+##   red     hurts you right now
+##   white   hurts others right now: your slash, a thrown rock
+##   pink    your tentacle, while it's looking for something to grab
+##   green   you
+##   orange  can be hit
+## Red, white and pink come from the same areas the game checks (see Hitbox), the others
+## from the real collision shapes. Does nothing while hidden.
 
-const COLORS := {
-	"world": Color(0.45, 0.8, 1.0, 0.9),
-	"plank": Color(0.85, 0.6, 0.35, 0.95),
-	"slick": Color(0.35, 1.0, 0.6, 0.95),
-	"player": Color(0.3, 1.0, 0.4, 1.0),
-	"enemy": Color(1.0, 0.65, 0.2, 1.0),
-	"damage": Color(1.0, 0.2, 0.25, 1.0),
-	"hazard": Color(1.0, 0.2, 0.25, 1.0),
-	"hook": Color(0.3, 0.95, 0.9, 1.0),
-	"snack": Color(1.0, 0.9, 0.3, 1.0),
-	"prop": Color(0.85, 0.85, 0.8, 1.0),
-	"slash": Color(1.0, 1.0, 1.0, 1.0),
-	"tentacle": Color(1.0, 0.45, 0.8, 1.0),
-	"probe": Color(0.6, 0.6, 1.0, 0.5),
+const KIND_COLORS := {
+	Hitbox.Kind.HURTS_YOU: Color(1.0, 0.2, 0.25),
+	Hitbox.Kind.YOURS: Color.WHITE,
+	Hitbox.Kind.TENTACLE: Color(1.0, 0.45, 0.8),
 }
-const REFRESH_TIME := 0.25  # how often to re-scan the level for shapes
+const YOU := Color(0.3, 1.0, 0.4)
+const TARGET := Color(1.0, 0.65, 0.2)
+const REFRESH_TIME := 0.25  # how often to look for new shapes in the level
 
-var player: Player
 var _shapes: Array[CollisionShape2D] = []
 var _refresh_t := 0.0
-var _font: Font
 
 
 func _ready() -> void:
 	z_index = 100
-	_font = ThemeDB.fallback_font
 	visible = Debug.hitboxes
 	Debug.hitboxes_toggled.connect(func() -> void: visible = Debug.hitboxes)
-	set_process(true)
 
 
 func _process(delta: float) -> void:
@@ -43,98 +35,64 @@ func _process(delta: float) -> void:
 	if _refresh_t <= 0.0:
 		_refresh_t = REFRESH_TIME
 		_shapes.clear()
-		for n in get_parent().find_children("*", "CollisionShape2D", true, false):
-			_shapes.append(n as CollisionShape2D)
+		for node in get_parent().find_children("*", "CollisionShape2D", true, false):
+			if _color_of(node.get_parent()) != Color.TRANSPARENT:
+				_shapes.append(node as CollisionShape2D)
 	queue_redraw()
 
 
 func _draw() -> void:
-	if not visible:
+	for node in _shapes:
+		if not is_instance_valid(node) or node.disabled or node.shape == null:
+			continue
+		var body := node.get_parent() as CollisionObject2D
+		if body.collision_layer != 0 and (body.is_visible_in_tree() or body is Player):
+			_draw_shape(node.shape, node.global_transform, _color_of(body))
+	for hitbox in live():
+		_draw_shape(hitbox.shape, hitbox.place, KIND_COLORS[hitbox.kind])
+
+
+## Everything in this level that hits right now.
+func live() -> Array[Hitbox]:
+	var all: Array[Hitbox] = []
+	for thing in get_tree().get_nodes_in_group(Hitbox.GROUP):
+		if get_parent().is_ancestor_of(thing):
+			all.append_array(thing.call("hitboxes"))
+	all.sort_custom(func(a: Hitbox, b: Hitbox) -> bool: return a.kind > b.kind)  # red on top
+	return all
+
+
+## Transparent: it neither hits nor can be hit.
+func _color_of(body: Node) -> Color:
+	if body is Player:
+		return YOU
+	if body is Spikes:
+		return KIND_COLORS[Hitbox.Kind.HURTS_YOU]
+	if body is PhysicsBody2D and (body.has_method("take_hit") or body is Breakable):
+		return TARGET
+	return Color.TRANSPARENT
+
+
+func _draw_shape(shape: Shape2D, place: Transform2D, color: Color) -> void:
+	var outline := place * _outline(shape)
+	if outline.size() < 3:
 		return
-	for cs in _shapes:
-		if not is_instance_valid(cs) or cs.disabled or cs.shape == null:
-			continue
-		var owner_body := cs.get_parent() as CollisionObject2D
-		if owner_body == null or not owner_body.is_visible_in_tree() and not owner_body is Player:
-			continue
-		var kind := _kind(owner_body, cs)
-		_draw_shape(cs.shape, cs.global_transform, COLORS[kind], cs.one_way_collision)
-	if is_instance_valid(player):
-		_draw_player_queries()
+	draw_colored_polygon(outline, Color(color, 0.15))
+	outline.append(outline[0])
+	draw_polyline(outline, color, 1.5)
 
 
-func _kind(body: CollisionObject2D, cs: CollisionShape2D) -> String:
-	var layer := body.collision_layer
-	if body is Area2D:
-		if layer & Player.LAYER_HAZARDS:
-			return "hazard"
-		if body.collision_mask & Player.LAYER_PLAYER:
-			return "damage"  # e.g. an enemy's contact-damage area
-		return "probe"
-	if layer & Player.LAYER_PLAYER:
-		return "player"
-	if layer & Player.LAYER_ENEMIES:
-		return "enemy"
-	if layer & Player.LAYER_HOOKS:
-		return "hook"
-	if layer & (Player.LAYER_SNACKS | Player.LAYER_ITEMS):
-		return "snack"
-	if layer & Player.LAYER_SLICK:
-		return "slick"
-	if layer & Player.LAYER_PROPS:
-		return "prop"
-	if layer & Player.LAYER_ONEWAY or cs.one_way_collision:
-		return "plank"
-	return "world"
-
-
-func _draw_shape(shape: Shape2D, xform: Transform2D, color: Color, one_way := false) -> void:
-	draw_set_transform_matrix(xform)
+func _outline(shape: Shape2D) -> PackedVector2Array:
+	var points := PackedVector2Array()
 	if shape is RectangleShape2D:
-		var size := (shape as RectangleShape2D).size
-		var rect := Rect2(-size * 0.5, size)
-		draw_rect(rect, Color(color, color.a * 0.15), true)
-		draw_rect(rect, color, false, 1.5)
-		if one_way:
-			# Arrow: solid only from above
-			draw_line(Vector2(0, -size.y * 0.5), Vector2(0, -size.y * 0.5 - 10), color, 1.5)
-			draw_line(Vector2(-4, -size.y * 0.5 - 4), Vector2(0, -size.y * 0.5), color, 1.5)
-			draw_line(Vector2(4, -size.y * 0.5 - 4), Vector2(0, -size.y * 0.5), color, 1.5)
-	elif shape is CircleShape2D:
-		var r := (shape as CircleShape2D).radius
-		draw_circle(Vector2.ZERO, r, Color(color, color.a * 0.15))
-		draw_arc(Vector2.ZERO, r, 0.0, TAU, 32, color, 1.5)
-	else:
-		shape.draw(get_canvas_item(), color)
-	draw_set_transform_matrix(Transform2D.IDENTITY)
-
-
-## The player's live queries: these aren't nodes, so the player reports them.
-func _draw_player_queries() -> void:
-	for q: Dictionary in player.debug_queries():
-		var color: Color = COLORS[q["kind"]]
-		match q["type"]:
-			"rect":
-				_draw_shape(q["shape"], q["xform"], color)
-			"sweep":
-				# Circle swept along a line (the tentacle's actual hit test)
-				var from: Vector2 = q["from"]
-				var to: Vector2 = q["to"]
-				var r: float = q["radius"]
-				var n := (to - from).normalized().orthogonal() * r
-				draw_line(from + n, to + n, color, 1.5)
-				draw_line(from - n, to - n, color, 1.5)
-				draw_arc(to, r, 0.0, TAU, 20, color, 1.5)
-				draw_arc(from, r, 0.0, TAU, 20, Color(color, 0.4), 1.0)
-			"circle":
-				draw_arc(q["at"], q["radius"], 0.0, TAU, 24, color, 1.0)
-			"poly":
-				var pts: PackedVector2Array = q["points"]
-				draw_colored_polygon(pts, Color(color, 0.12))
-				pts.append(pts[0])
-				draw_polyline(pts, color, 1.0)
-			"line":
-				draw_dashed_line(q["from"], q["to"], color, 1.0, 4.0)
-	# State readout above the octopus
-	var text := "%s  hp %d  ink %.0f" % [Player.State.keys()[player.state], player.health, player.ink]
-	draw_string(_font, player.global_position + Vector2(-100, -44), text, HORIZONTAL_ALIGNMENT_CENTER, 200, 11, Color.WHITE)
+		var half := (shape as RectangleShape2D).size * 0.5
+		points = [-half, Vector2(half.x, -half.y), half, Vector2(-half.x, half.y)]
+	elif shape is ConvexPolygonShape2D:
+		points = (shape as ConvexPolygonShape2D).points
+	elif shape is CircleShape2D or shape is CapsuleShape2D:
+		var radius: float = shape.get("radius")
+		var straight := (shape as CapsuleShape2D).height * 0.5 - radius if shape is CapsuleShape2D else 0.0
+		for i in 32:
+			var out := Vector2.from_angle(TAU * (i + 0.5) / 32.0)
+			points.append(out * radius + Vector2(0, straight * signf(out.y)))
+	return points

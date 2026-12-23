@@ -33,6 +33,7 @@ func _ready() -> void:
 	collision_layer = Player.LAYER_PROPS
 	collision_mask = Player.LAYER_WORLD | Player.LAYER_ONEWAY | Player.LAYER_SLICK
 	add_to_group("pebbles")
+	add_to_group(Hitbox.GROUP)
 	mass = 0.5
 	gravity_scale = SINK
 	linear_damp = DRAG
@@ -153,6 +154,13 @@ func throw(velocity: Vector2) -> void:
 ## Hit by a slash: flies off like a throw.
 func slash_hit(launch_velocity: Vector2) -> void:
 	throw(launch_velocity)
+
+
+## What hits right now, see Hitbox. (One that Radula threw is hers.)
+func hitboxes() -> Array[Hitbox]:
+	if _thrown and linear_velocity.length() >= MIN_HIT_SPEED:
+		return [Hitbox.of($CollisionShape2D as CollisionShape2D, Hitbox.Kind.YOURS)]
+	return []
 
 
 ## How much harder than other things you throw it.

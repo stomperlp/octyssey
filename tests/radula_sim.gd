@@ -38,7 +38,7 @@ var _seen_t := 0.0
 var _misread := false
 var _first_try := false  # doesn't know her new attacks yet, and gets every third one wrong at first
 var _plan_now := [0, false]
-var _blobs := {}  # what flies around: since when
+var _waves := {}  # running along the floor: since when
 
 
 func _ready() -> void:
@@ -81,7 +81,7 @@ func _ready() -> void:
 		else:
 			_her.test()
 		_t = 0.0
-		_blobs.clear()
+		_waves.clear()
 		var before := _me.health
 		var doing := ""
 		while _me.health > 0 and _her.is_fighting() and _t < LONGEST:
@@ -120,11 +120,11 @@ func _play() -> void:
 		_seen_attack = _her.attack
 	_seen_t += 1.0 / 60.0
 	for thing in _room.get_children():
-		if thing is InkBlob or thing is ShockWave:
-			_blobs[thing] = _blobs.get(thing, 0.0) + 1.0 / 60.0
-	for thing: Variant in _blobs.keys():
+		if thing is ShockWave:
+			_waves[thing] = _waves.get(thing, 0.0) + 1.0 / 60.0
+	for thing: Variant in _waves.keys():
 		if not is_instance_valid(thing):
-			_blobs.erase(thing)
+			_waves.erase(thing)
 	var want := {}
 	if _me.is_caught():
 		_caught_t += 1.0 / 60.0
@@ -141,7 +141,7 @@ func _play() -> void:
 		_plan_now = _plan()
 	var way: int = _plan_now[0]
 	var to := _her.global_position - _me.global_position
-	if _her.state == Radula.State.RECOVER and _seen_t > _react * 0.5 and _blobs.is_empty() and _her._recover_time() - _her._t > 0.12:
+	if _her.state == Radula.State.RECOVER and _seen_t > _react * 0.5 and _waves.is_empty() and _her._recover_time() - _her._t > 0.12:
 		# Now! Straight at her
 		way = 0 if absf(to.x) < 56.0 else 1 if to.x > 0.0 else -1
 		_plan_now = [way, false]
@@ -165,7 +165,7 @@ func _play() -> void:
 
 ## How long until something can hurt us right here, as far as we can tell.
 func _calm_for() -> float:
-	if not _blobs.is_empty():
+	if not _waves.is_empty():
 		return 0.0
 	match _her.state:
 		Radula.State.RECOVER:
@@ -181,7 +181,7 @@ func _plan() -> Array:
 	var best := [0, false]
 	var best_cost := INF
 	var goal := _goal()
-	var danger := _her.state != Radula.State.ROAM and _her.state != Radula.State.RECOVER or not _blobs.is_empty()
+	var danger := _her.state != Radula.State.ROAM and _her.state != Radula.State.RECOVER or not _waves.is_empty()
 	for way: int in [0, -1, 1]:
 		for later: int in [0, -1, 1]:
 			if later != way and not danger:
@@ -218,8 +218,10 @@ func _try(first_way: int, later: int, jump_after: int, goal: Vector2, limit: flo
 	var floating := not _me.is_on_floor()
 	var fall := _me._fall_t
 	var cost := 0.0
-	var first := _her._aim  # where her arms go: she aims at us until shortly before she throws
-	var second := Vector2.ZERO
+	var winding := _her.state == Radula.State.WINDUP
+	# Where her arms go. The first: at us, until shortly before she throws
+	var aims: Array[Vector2] = [_her._aim]
+	aims.resize(_her._grabbers().size())
 	var off := 0.0
 	var been := [pos]
 	var knows := _seen_t >= _react and not _misread
@@ -259,34 +261,30 @@ func _try(first_way: int, later: int, jump_after: int, goal: Vector2, limit: flo
 			else:
 				floating = true
 		been.append(pos)
-		if knows and _her.state == Radula.State.WINDUP and _her.attack in [Radula.Attack.GRAB, Radula.Attack.TOSS] and t < _her._windup_time() - _her._t - _her.grab_lock:
-			first = (pos - _her.global_position).normalized()
-		if knows and _her.attack == Radula.Attack.GRAB and second == Vector2.ZERO:
-			var starts: float = _her._windup_time() + _her.grab_gap / _her._tempo() - (_her._t if _her.state == Radula.State.WINDUP else _her._t + _her._windup_time())
-			if t >= starts:
+		if knows and winding and _her.attack in [Radula.Attack.GRAB, Radula.Attack.TOSS] and t < _her._windup_time() - _her._t - _her.grab_lock:
+			aims[0] = (pos - _her.global_position).normalized()
+		if knows and _her.attack == Radula.Attack.GRAB:
+			for k in range(1, aims.size()):
+				var starts: float = _her._windup_time() + k * _her.grab_gap / _her._tempo() - (_her._t if winding else _her._t + _her._windup_time())
+				if aims[k] != Vector2.ZERO or t < starts:
+					continue
 				var lag: float = _her.fierce_lag if _her.angry else _her.grab_lag
-				var then: Vector2 = been[maxi(0, been.size() - 1 - roundi(lag / STEP))]
-				if t < lag:
-					then = _her._where_you_were(lag - t)
-				second = (then - _her.global_position).normalized()
-				if _her.state == Radula.State.STRIKE and _her._throws.size() > 1 and _her._throws[1]["dir"] != Vector2.ZERO:
-					second = _her._throws[1]["dir"]
-		if _hurts(pos, t, knows, first, second):
+				var then: Vector2 = _her._where_you_were(lag - t) if t < lag else been[maxi(0, been.size() - 1 - roundi(lag / STEP))]
+				aims[k] = (then - _her.global_position).normalized()
+				if not winding and _her._throws.size() > k and _her._throws[k]["dir"] != Vector2.ZERO:
+					aims[k] = _her._throws[k]["dir"]
+		if _hurts(pos, t, knows, aims):
 			cost += 1000.0 * (1.6 - t)
 		off += absf(pos.x - goal.x) + absf(pos.y - goal.y) * 0.4
 	return cost + off / AHEAD + (6.0 if jump_after >= 0 else 0.0) - (8.0 if first_way == int(_plan_now[0]) else 0.0)
 
 
 ## Would we get hurt there in `t` seconds?
-func _hurts(pos: Vector2, t: float, knows: bool, first: Vector2, second: Vector2) -> bool:
-	for thing: Node2D in _blobs:
-		if (_misread and _blobs[thing] < _react * 1.3) or not is_instance_valid(thing):
+func _hurts(pos: Vector2, t: float, knows: bool, aims: Array[Vector2]) -> bool:
+	for thing: Node2D in _waves:
+		if (_misread and _waves[thing] < _react * 1.3) or not is_instance_valid(thing):
 			continue
-		if thing is InkBlob:
-			var at := thing.global_position + (thing as InkBlob).velocity * t
-			if absf(at.x - pos.x) < 23.0 and absf(at.y - pos.y) < 32.0:
-				return true
-		elif absf(pos.x - thing.global_position.x - (thing as ShockWave).speed * t) < 28.0 and pos.y + 20.0 > thing.global_position.y - ShockWave.HEIGHT - 4.0:
+		if absf(pos.x - thing.global_position.x - (thing as ShockWave).speed * t) < 28.0 and pos.y + 20.0 > thing.global_position.y - ShockWave.HEIGHT - 4.0:
 			return true
 	var her := _her.global_position
 	var winding := _her.state == Radula.State.WINDUP
@@ -299,29 +297,17 @@ func _hurts(pos: Vector2, t: float, knows: bool, first: Vector2, second: Vector2
 	var to := pos - her
 	match _her.attack:
 		Radula.Attack.GRAB:
-			if since > 0.0:
-				var length := _her.grab_speed * _her._tempo() * since
-				if length < _her.grab_range * 1.6 and _on_line(to, first, minf(length, _her.grab_range)):
-					return true
-				length = _her.grab_speed * _her._tempo() * (since - _her.grab_gap / _her._tempo())
-				if second != Vector2.ZERO and length > 0.0 and length < _her.grab_range * 1.6 and _on_line(to, second, minf(length, _her.grab_range)):
+			for k in aims.size():
+				var length := _her.grab_speed * _her._tempo() * (since - k * _her.grab_gap / _her._tempo())
+				if aims[k] != Vector2.ZERO and length > 0.0 and length < _her.grab_range * 1.6 and _on_line(to, aims[k], minf(length, _her.grab_range)):
 					return true
 		Radula.Attack.SLAP:
-			if since > -0.03 and since < _her.slap_time + 0.03 and to.length() < _her.slap_reach + 14.0 and to.x * _her._side > -20.0:
+			if since > -0.03 and since < _her.slap_time + 0.03 and Vector2(maxf(absf(to.x) - 11.0, 0.0), maxf(absf(to.y) - 20.0, 0.0)).length() < _her.slap_reach + 6.0 and to.x * _her._side > -17.0:
 				return true
-		Radula.Attack.WHIRL:
-			var way := _her._whirl_way if not winding else signf(_her._way(_her._at, _her._track_at(_me.global_position)))
-			var there := _her._on_track(_her._at + way * _her.whirl_speed * _her._tempo() * maxf(t if not winding else since, 0.0))
-			return _touch(pos, there, Vector2(32, 32))
 		Radula.Attack.WEB:
 			if since > -0.03 and since < _her.web_time + 0.03:
 				for i in Radula.WEB_ARMS:
 					if _on_line(to, _her._web_dir(i), 2000.0):
-						return true
-		Radula.Attack.INK:
-			if winding and since > 0.0:
-				for i in 5:
-					if _touch(pos, her + _her._aim.rotated((i - 2) * _her.ink_spread) * (30.0 + _her.ink_speed * _her._tempo() * since), Vector2.ONE * 9.0):
 						return true
 		Radula.Attack.POUND:
 			var x := her.x
@@ -340,7 +326,8 @@ func _touch(pos: Vector2, other: Vector2, half: Vector2) -> bool:
 
 
 func _on_line(to: Vector2, dir: Vector2, length: float) -> bool:
-	return absf(to.cross(dir)) < 24.0 and to.dot(dir) > 0.0 and to.dot(dir) < length + 20.0
+	var wide := absf(dir.y) * 11.0 + absf(dir.x) * 20.0 + Radula.ARM_RADIUS + 5.0
+	return absf(to.cross(dir)) < wide and to.dot(dir) > -10.0 and to.dot(dir) < length + absf(dir.x) * 11.0 + absf(dir.y) * 20.0 + 5.0
 
 
 func _press(want: Dictionary) -> void:

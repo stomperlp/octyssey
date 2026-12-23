@@ -31,7 +31,7 @@ graph TD
 | **You kill her** | gone for good | [[Siblings]] hear about it? |
 
 # The test
-100 health, a slash does 4. She's **careful** at first: keeps away from you, takes her time. Below half she's **aggressive**: comes after you, attacks faster, slaps twice. Her attacks are slow and easy to see coming, but there's little time between them.
+100 health, a slash does 4. She's **careful** at first: keeps away from you, takes her time. Below half she's **aggressive**: comes after you, attacks faster, slaps twice. Her attacks are easy to see coming, but there's little time between them.
 
 | Attack | What you see | What to do |
 |---|---|---|
@@ -42,36 +42,35 @@ graph TD
 - After each attack she needs a moment, and touching her doesn't hurt: that's when to hit. Four hits, and she gets away.
 - **[[Pebbles and rocks|Rocks]]:** she catches what you throw while she isn't attacking, and throws it right back at you. A dashed line shows where. During her pause it hits.
 - Cutting yourself loose hurts her too.
+- Her arms hit exactly where you see them, the slap too. F6 shows it.
 
 Meant to be well beatable. Won by bots with the slash, three hearts and no rocks, in about a minute:
 
 | Player | Reacts in | Misreads | Wins |
 |---|---|---|---|
-| new | 0.45 s | 1 attack in 3 | 12 of 14 |
-| average | 0.35 s | 1 in 6 | 8 of 8 |
+| new | 0.45 s | 1 attack in 3 | 8 of 14 |
+| average | 0.35 s | 1 in 6 | 7 of 8 |
 
 They always know what an attack does, so somebody who sees her for the first time will lose more often. Most hits are from the grab.
 
 # Furious
 You only get this fight once, so it's meant to be won on the first try if you play well. 170 health. She eases into it:
-1. The **grab** and the **slap** you already know.
-2. Each new attack **once**, slower than later and with longer breaks: whirl, pound, web, ink.
-3. After that all six in any order, and a bit faster below half health.
+1. The **grab** and the **slap** you already know. But the grab has **three** arms now, and the third goes where you just were too.
+2. Each new attack **once**, slower than later and with longer breaks: pound, then web.
+3. After that all four in any order, and a bit faster below half health.
 
 | New attack | What to do |
 |---|---|
-| **Whirl:** she rolls along the floor, up the walls and across the ceiling | jump over her |
 | **Web:** hangs in the middle and shoots out all eight arms | stand between two lines |
-| **Ink:** a fan of five blobs, twice | through the gaps |
 | **Pound:** drops on you from the ceiling, waves run along the floor | get out from under her, then jump |
 
 Bots on their first try, who get every third new attack wrong while she shows them:
 
 | Player | Reacts in | Misreads | Wins |
 |---|---|---|---|
-| new | 0.45 s | 1 attack in 3 | 1 of 10 |
-| average | 0.35 s | 1 in 6 | 3 of 10 |
-| good | 0.27 s | 1 in 14 | 18 of 20, in about a minute and a half |
+| new | 0.45 s | 1 attack in 3 | 4 of 10 |
+| average | 0.35 s | 1 in 6 | 6 of 10 |
+| good | 0.27 s | 1 in 14 | 21 of 26, in about a minute |
 
 Dodge toward her, and use every break for a slash or two. How long the breaks are makes the biggest difference.
 
