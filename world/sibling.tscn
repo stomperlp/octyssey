@@ -2,6 +2,9 @@
 
 [ext_resource type="Script" path="res://world/sibling.gd" id="1_sibling"]
 
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_bright"]
+light_mode = 1
+
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_spot"]
 size = Vector2(56, 60)
 
@@ -45,6 +48,7 @@ text = "Talk"
 horizontal_alignment = 1
 
 [node name="Bark" type="Label" parent="."]
+material = SubResource("CanvasItemMaterial_bright")
 z_index = 20
 offset_left = -160.0
 offset_top = -96.0

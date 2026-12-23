@@ -43,6 +43,8 @@ const LIGHT_REACH := 330.0
 @export var wordless := false  ## nothing's explained in here: no texts about what you found
 @export_range(0.0, 1.0, 0.05) var darkness := 0.0  ## the octopus and glowing things light it up
 
+var _dark: CanvasModulate
+
 @onready var hud: Hud = $Hud
 @onready var terrain: Terrain = $Terrain
 @onready var player: Player = get_node_or_null("Player")
@@ -68,9 +70,9 @@ func _ready() -> void:
 
 
 func _make_dark() -> void:
-	var dark := CanvasModulate.new()
-	dark.color = Color.WHITE.lerp(DARK, darkness)
-	add_child(dark)
+	_dark = CanvasModulate.new()
+	_dark.color = Color.WHITE.lerp(DARK, darkness)
+	add_child(_dark)
 	# (the empty background isn't part of the room, so it would stay bright)
 	var bounds := terrain.get_bounds()
 	var back := Polygon2D.new()
@@ -79,3 +81,8 @@ func _make_dark() -> void:
 	back.z_index = -10
 	add_child(back)
 	player.add_child(Glow.light(LIGHT_REACH, Color(1.0, 0.9, 0.95), darkness))
+
+
+## Gets darker or lighter over `time` seconds (only in a room that's dark to begin with).
+func fade_darkness(to: float, time: float) -> void:
+	create_tween().tween_property(_dark, "color", Color.WHITE.lerp(DARK, to), time)

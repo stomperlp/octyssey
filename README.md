@@ -114,6 +114,8 @@ Escape, then Settings; or from the title screen. What you change goes into
 - **A save point:** put `world/save_point.tscn` in a level, on the floor. `small` makes it one of
   the violet ones.
 - **Waves of enemies:** `levels/cave_exit.gd` has a list of them at the top (`WAVES`).
+- **A crowd:** `world/swarm.gd`, a Swarm node with an `amount`. How it's sent off is in
+  `levels/cave_exit.gd`.
 - **A way to another room:** `world/gate.tscn`, one in each room, pointing at each other.
 - **A breakable wall:** `world/breakable.tscn`, on the floor. `kind` says what it takes:
   weak a pebble, normal any weapon, strong a boulder (`world/rock.tscn`, put one nearby).

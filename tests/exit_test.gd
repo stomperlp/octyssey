@@ -14,6 +14,7 @@ func _ready() -> void:
 	await _new_game()
 	await _siblings()
 	await _waves()
+	await _relief()
 	await _hidden()
 	await _early()
 	await _coming_back()
@@ -31,8 +32,9 @@ func _new_game() -> void:
 
 func _siblings() -> void:
 	var siblings := _room().get_node("Siblings").get_children()
-	check("seven siblings are there, you're the eighth", siblings.size() == 7)
-	await _stand((siblings[4] as Node2D).global_position)
+	check("a few siblings sit at the bottom, none of them where the fight is", siblings.size() == 4 and siblings.all(func(s: Sibling) -> bool: return s.global_position.x < _room().door.global_position.x))
+	check("they're scared", siblings.all(func(s: Sibling) -> bool: return s.scared))
+	await _stand((siblings[1] as Node2D).global_position)
 	await tap("move_up")
 	await frames(5)
 	var talking := get_tree().paused
@@ -71,11 +73,23 @@ func _waves() -> void:
 	check("beat them all, and the doors open", not _room().fighting and _room().is_cleared() and _room().door.open and _room().gates.all(func(g: Gate) -> bool: return not g.shut))
 
 
+## The last enemy's gone: they notice, and all of them come out.
+func _relief() -> void:
+	check("right after the fight nobody moves yet", not _room().swarm.is_going() and _room().siblings().all(func(s: Sibling) -> bool: return s.scared and not s.leaving))
+	await frames(60)
+	check("then there are eyes in the dark", _room().swarm.left() == _room().swarm.amount and not _room().swarm.is_going())
+	check("the camera shows where", _player().watch == _room().door.global_position)
+	await until(func() -> bool: return (_room().siblings()[0].get_node("Bark") as Label).visible, 200)
+	check("one of them looks around the corner first", _room().siblings()[0].global_position.x > _room().door.global_position.x and _room().siblings()[1].scared)
+	await until(func() -> bool: return _room().swarm.is_going(), 300)
+	check("then they all come at once", _room().siblings().all(func(s: Sibling) -> bool: return s.leaving and not s.scared))
+	await until(func() -> bool: return _player().watch == Vector2.INF, 600)
+	await frames(120)
+	check("the camera comes back to you", _player().camera.zoom.is_equal_approx(Vector2(1.25, 1.25)) and absf(_player().camera.position.x) < 80.0)
+
+
 func _hidden() -> void:
 	check("now the hollow wall can break", not _room().hollow.sealed)
-	var waiting := _room()._waiting.size()
-	await frames(150)
-	check("the siblings leave one at a time", _room()._waiting.size() == waiting - 1)
 	await _stand(Vector2(52.8 * TILE, 66 * TILE))
 	Input.action_press("move_right")
 	await tap("arm_%d" % (Game.loadout.find(Tools.SLASH) + 1))
@@ -101,15 +115,16 @@ func _early() -> void:
 	_room().made_it.connect(func(place: int, early: bool) -> void: seen.append([place, early]))
 	await _climb_out()
 	check("with them you climb all the way up", _player().global_position.y < 12 * TILE and _player().is_on_floor())
-	var out := _room().siblings_out()
-	check("quick enough, you're out before most of them (%d of 7 out)" % out, out < 4 and seen == [[out + 1, true]])
+	var out: int = seen[0][0] - 1 if not seen.is_empty() else 99
+	check("quick enough, you're out before most of them (%d of %d out)" % [out, _room()._all], out * 2 < _room()._all and seen == [[out + 1, true]])
 	check("...which is remembered", Game.recall(CaveExit.OUT_EARLY, false) and Game.recall(CaveExit.PLACE, 0) == out + 1)
 	await frames(30)
 	check("...and a placeholder says so", "before most" in _room().hud._note.text)
 
 
 func _coming_back() -> void:
-	await until(func() -> bool: return _room().siblings_out() == 4, 1800)
+	await until(func() -> bool: return _room().siblings_out() >= 40, 2400)
+	var out := _room().siblings_out()
 	await _stand((_room().get_node("GateToReef") as Node2D).global_position)
 	await tap("move_up")
 	await frames(60)
@@ -118,29 +133,28 @@ func _coming_back() -> void:
 	await _stand((get_tree().current_scene.get_node("GateToCave") as Node2D).global_position)
 	await tap("move_up")
 	await frames(60)
-	check("back again: who's out is gone, the others are still at it", _path() == EXIT and _room().siblings_out() == 4 and _room()._waiting.size() == 3)
+	var now := _room().siblings_out()
+	check("back again: who's out is gone, the others are still at it", _path() == EXIT and now >= out and _room().siblings().is_empty() and _room().swarm.is_going() and _room().swarm.left() == _room()._all - now)
 	await _stand(Vector2(29 * TILE, 66 * TILE))
 	await frames(30)
 	check("...and there's no second fight", not _room().fighting and _room().door.open)
-	await until(func() -> bool: return _room()._waiting.size() == 1, 2000)
-	await frames(1100)
-	check("the last one stays a while", _room()._waiting.size() == 1 and _room().siblings_out() == 6)
-	await until(func() -> bool: return _room().siblings_out() == 7, 3000)
-	check("then you're alone", _room().get_node("Siblings").get_child_count() == 0)
+	await until(func() -> bool: return _room().siblings_out() == _room()._all, 4000)
+	await frames(60)
+	check("then you're alone", _room().swarm.left() == 0 and _room().siblings_out() == _room()._all)
 	await _climb_out()
 	check("it only counts the first time", Game.recall(CaveExit.OUT_EARLY, false))
 
 
 func _late() -> void:
 	await _new_game()
-	check("a new game starts it all over", not _room().is_cleared() and _room()._waiting.size() == 7)
+	check("a new game starts it all over", not _room().is_cleared() and _room().siblings().size() == 4)
 	Game.remember(CaveExit.CLEARED, true)
-	Game.remember(CaveExit.SIBLINGS_OUT, 4)
+	Game.remember(CaveExit.SIBLINGS_OUT, 70)
 	Game.unlock(Abilities.WALL_CLING)
 	Game.travel(EXIT, "GateToCave", _player())
 	await frames(60)
 	await _climb_out()
-	check("when most are out already, you're late", Game.recall(CaveExit.PLACE, 0) >= 5 and not Game.recall(CaveExit.OUT_EARLY, true))
+	check("when most are out already, you're late", Game.recall(CaveExit.PLACE, 0) >= 71 and not Game.recall(CaveExit.OUT_EARLY, true))
 	await _stand((_room().get_node("GateToCave") as Node2D).global_position)
 	await tap("move_up")
 	await frames(60)

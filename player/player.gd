@@ -322,6 +322,7 @@ var _frozen_t := 0.0
 var _safe_pos := Vector2.ZERO
 var _safe_check_t := 0.0
 var _was_on_floor := false
+var watch := Vector2.INF  ## something else to keep in view: the camera stays halfway between it and us
 var _shake := 0.0
 var _ink_texture: Texture2D
 var _ink_ramp: Gradient
@@ -3456,6 +3457,8 @@ func _update_visuals(delta: float) -> void:
 	# Camera: look a little ahead of the octopus, plus screen shake
 	var look := Vector2(facing * 40.0 + clampf(velocity.x * 0.1, -30.0, 30.0),
 		clampf((velocity.y - 150.0) * 0.15, 0.0, 70.0))  # peek down on long falls
+	if watch != Vector2.INF:
+		look = (watch - global_position) * 0.5
 	camera.position = camera.position.lerp(look, minf(1.0, 2.5 * delta))
 	if _shake > 0.0:
 		camera.offset = Vector2(randf_range(-_shake, _shake), randf_range(-_shake, _shake))
