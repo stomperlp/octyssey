@@ -15,6 +15,7 @@ func _ready() -> void:
 	await frames(60)
 	await _the_nest()
 	await _jumping()
+	await _around_corners()
 	await _guppies()
 	await _weak_walls()
 	await _rings()
@@ -73,6 +74,43 @@ func _jumping() -> void:
 	await _jump_to(60.0, 60)
 	check("two jumps over the spikes, unhurt", _col() > 59.0 and _player().health == _player().max_health)
 	check("one place to rest, near the end", _level().find_children("*", "SavePoint", true, false).size() == 1)
+
+
+## What you carry comes along: up a wall you push it against, over the edge, and down again.
+func _around_corners() -> void:
+	for kind: String in ["pebble", "rock"]:
+		var behind := 0
+		var lost := 0
+		for side: float in [-1.0, 1.0]:
+			_player().global_position = Vector2((31.5 + side * 2.0) * TILE, _y(30) - 20.5)
+			_player().velocity = Vector2.ZERO
+			await frames(5)
+			var rock := (load("res://world/%s.tscn" % kind) as PackedScene).instantiate() as Pebble
+			rock.position = _player().global_position
+			_level().add_child(rock)
+			await frames(1)
+			_player()._attach(_player()._arms[0], rock)
+			rock.grab()
+			var way := "move_right" if side < 0.0 else "move_left"
+			for i in 260:
+				if i in [0, 130]:
+					Input.action_press(way)
+				if i in [30, 160]:
+					Input.action_release(way)
+					Input.action_press("jump")
+				if i in [75, 205]:
+					Input.action_release("jump")
+				await frames(1)
+				behind += int(rock.global_position.distance_to(_player().global_position) > 75.0)
+			Input.action_release(way)
+			lost += int(_player().grabbed_by(0) != rock)
+			if _player().grabbed_by(0) == rock:
+				_player()._release_held(_player()._arms[0])
+			rock.queue_free()
+			await frames(30)
+		check("a %s you carry doesn't get stuck on corners (%d frames behind, %d lost)" % [kind, behind, lost], behind < 8 and lost == 0)
+	_player().global_position = Vector2(60.0 * TILE, _y(30) - 20.5)
+	await frames(20)
 
 
 func _guppies() -> void:

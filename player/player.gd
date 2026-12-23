@@ -17,6 +17,10 @@ signal arms_changed(busy: int)  ## one bit per arm that's in use right now
 enum State { NORMAL, CLING, CEILING, LEAN, SPAN, CORNER, DASH, GRAPPLE, HANG, LATCH, HEALING, IN_HOLE, HURT, FROZEN }
 enum Tentacle { IDLE, EXTEND, ATTACHED, HOLD, RETRACT }
 
+const TRAIL_STEP := 10.0
+const TRAIL_LENGTH := 30
+const LEAD_SIZE := Vector2(9, 9)  # half of the gap it looks for; bigger things slide around the edges
+
 # Physics layers (bit values)
 const LAYER_WORLD := 1  # solid ground: stand, climb and grapple on every side
 const LAYER_PLAYER := 2
@@ -281,6 +285,9 @@ var _reach_query := PhysicsShapeQueryParameters2D.new()
 var _attack_cd := 0.0
 var _arms_shown := -1
 var _room_shape := RectangleShape2D.new()
+var _trail: PackedVector2Array = []  # where we were lately, newest first: things we carry follow it around corners
+var _lead_shape := RectangleShape2D.new()
+var _lead_query := PhysicsShapeQueryParameters2D.new()
 var _room_query := PhysicsShapeQueryParameters2D.new()
 var _room_ray := PhysicsRayQueryParameters2D.new()
 var _has_pearl := false
@@ -346,6 +353,8 @@ func _ready() -> void:
 	_safe_pos = global_position
 	slash.visible = false
 	_setup_ink()
+	_lead_query.shape = _lead_shape
+	_lead_query.collision_mask = LAYER_WORLD | LAYER_SLICK
 	_room_query.shape = _room_shape
 	_room_query.collision_mask = LAYER_WORLD | LAYER_SLICK
 	_room_ray.collision_mask = LAYER_WORLD | LAYER_SLICK
@@ -2663,6 +2672,43 @@ func _arrange_held() -> void:
 		var side: float = (thing.get("hold_point") as Vector2).x - global_position.x
 		if thing is Crawler and absf(side) > 4.0:
 			(thing as Crawler).face(int(signf(side)))  # claws and lances point away from us
+	_remember_way()
+	for thing in placed:
+		_lead(thing)
+
+
+func _remember_way() -> void:
+	if not _trail.is_empty() and _trail[0].distance_to(global_position) > 60.0:
+		_trail.clear()  # we didn't walk there
+	if _trail.is_empty() or _trail[0].distance_to(global_position) > TRAIL_STEP:
+		_trail.insert(0, global_position)
+		if _trail.size() > TRAIL_LENGTH:
+			_trail.resize(TRAIL_LENGTH)
+
+
+## Something in the way of what we carry? Then it doesn't head straight for its spot, but
+## to us first, or to wherever on our way it can get to, so it comes around corners.
+func _lead(thing: Node2D) -> void:
+	var half: Vector2 = thing.call("half_size")
+	var spot: Vector2 = thing.get("hold_point")
+	# Not into a wall we're standing at
+	spot = global_position + (spot - global_position) * _clear_way(global_position, spot, half)
+	var at := thing.global_position
+	half = half.min(LEAD_SIZE)
+	if _clear_way(at, spot, half) < 1.0:
+		for point: Vector2 in [global_position] + Array(_trail):
+			if _clear_way(at, point, half) >= 1.0:
+				spot = point
+				break
+	thing.set("hold_point", spot)
+
+
+## How far something this big gets from here to there, from 0 to 1.
+func _clear_way(from: Vector2, to: Vector2, half: Vector2) -> float:
+	_lead_shape.size = (half * 2.0 - Vector2(4, 4)).maxf(1.0)
+	_lead_query.transform = Transform2D(0.0, from)
+	_lead_query.motion = to - from
+	return get_world_2d().direct_space_state.cast_motion(_lead_query)[0]
 
 
 func _hold_offset(dir: Vector2, reach: float, half: Vector2) -> Vector2:

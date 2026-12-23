@@ -83,12 +83,17 @@ func _hidden() -> void:
 	check("a slash opens it", not _room().has_node("HollowWall"))
 	await frames(30)
 	Input.action_release("move_right")
-	await _stand(Vector2(56.6 * TILE, 66 * TILE))
 	Input.action_press("move_right")
+	await until(func() -> bool: return _player().global_position.x > 56.2 * TILE, 120)
+	check("...and you can walk in", _player().global_position.x > 56.2 * TILE)
 	await tap("arm_%d" % (Game.loadout.find(Tools.NONE) + 1))
 	Input.action_release("move_right")
 	await frames(25)
 	check("the Suckers are inside", Game.has(Abilities.WALL_CLING))
+	Input.action_press("move_left")
+	await until(func() -> bool: return _player().global_position.x < 50.0 * TILE, 200)
+	Input.action_release("move_left")
+	check("...and out again", _player().global_position.x < 50.0 * TILE)
 
 
 func _early() -> void:

@@ -14,6 +14,8 @@ var _lines: Array = []
 var _choices: Array = []
 var _at := 0
 var _over := false
+var _result := -1
+var _closing := 0  # frames left: so the key that closes it isn't also a jump
 var _text := Label.new()
 var _more := Label.new()
 var _answers := VBoxContainer.new()
@@ -28,9 +30,6 @@ static func say(from: Node, who: String, lines: Array, choices: Array = []) -> i
 	from.get_tree().paused = true
 	dialog._show_line()
 	var answer: int = await dialog._done
-	# (so the key that closed it isn't also a jump)
-	for i in 3:
-		await dialog.get_tree().process_frame
 	dialog.get_tree().paused = false
 	dialog._over = true  # (by the time it's gone, the next one may have paused again)
 	dialog.queue_free()
@@ -98,6 +97,11 @@ func _is_last() -> bool:
 
 
 func _process(delta: float) -> void:
+	if _closing > 0:
+		_closing -= 1
+		if _closing == 0:
+			_done.emit(_result)
+		return
 	if _at >= _lines.size():
 		return
 	if _text.visible_ratio < 1.0:
@@ -112,7 +116,7 @@ func _process(delta: float) -> void:
 		if _at < _lines.size():
 			_show_line()
 		else:
-			_done.emit(-1)
+			_close(-1)
 
 
 func _choose() -> void:
@@ -138,7 +142,12 @@ func _choose() -> void:
 func _answer(i: int) -> void:
 	if _at < _lines.size():
 		_at = _lines.size()
-		_done.emit(i)
+		_close(i)
+
+
+func _close(answer: int) -> void:
+	_result = answer
+	_closing = 3
 
 
 func _pressed() -> bool:

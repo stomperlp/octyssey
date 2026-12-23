@@ -44,6 +44,7 @@ var _admire := 0.0
 var _shake := 0.0
 var _t := 0.0
 var _over := false
+var _closing := 0  # frames left: so the key that closes it does nothing else
 var _view := Control.new()
 var _key := Label.new()
 var _sparks := CPUParticles2D.new()
@@ -56,8 +57,6 @@ static func work(level: Node, player: Player) -> void:
 	level.add_child(forge)
 	level.get_tree().paused = true
 	await forge._done
-	for i in 3:  # (so the key that closed it does nothing else)
-		await forge.get_tree().process_frame
 	forge.get_tree().paused = false
 	forge._over = true
 	if forge._admire > 0.0:
@@ -113,6 +112,11 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if _closing > 0:
+		_closing -= 1
+		if _closing == 0:
+			_done.emit()
+		return
 	_t += delta
 	_shake = move_toward(_shake, 0.0, delta * 60.0)
 	_view.position = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * _shake
@@ -120,8 +124,7 @@ func _process(delta: float) -> void:
 	if _admire > 0.0:
 		_admire += delta
 		if _admire > ADMIRE_TIME:
-			set_process(false)
-			_done.emit()
+			_closing = 3
 	elif _swing >= 0.0:
 		_swing += delta
 		if not _landed and _swing >= SWING_DOWN:
@@ -135,8 +138,7 @@ func _process(delta: float) -> void:
 		_swing = 0.0
 		_landed = false
 	elif _t > 0.2 and (Input.is_action_just_pressed("ui_cancel") or Input.is_action_just_pressed("move_down")):
-		set_process(false)
-		_done.emit()
+		_closing = 3
 	_key.position = _tool_at() + Vector2(48, -60)
 	_view.queue_redraw()
 

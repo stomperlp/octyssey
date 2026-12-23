@@ -50,13 +50,17 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	if _held:
-		# Carried by the tentacle: follow the hold point, stopping at walls
+		# Carried by the tentacle: follow the hold point, sliding along walls
 		var before := global_position
 		var to := hold_point - global_position
 		_held_t += delta
 		var pull := lerpf(0.15, 1.0, smoothstep(0.0, 1.0, _held_t / 0.15))  # a tug, then it swings in
 		var step := (to * minf(1.0, 16.0 * delta) * pull).limit_length(900.0 * delta)
-		move_and_collide(step)
+		for i in 3:
+			var hit := move_and_collide(step)
+			if hit == null:
+				break
+			step = hit.get_remainder().slide(hit.get_normal())
 		_carry_velocity = (global_position - before) / delta
 	elif _thrown:
 		if linear_velocity.length() < MIN_HIT_SPEED * 0.7:
