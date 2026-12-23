@@ -20,7 +20,7 @@ Two bare arms pick it up.
 
 # Where
 - [[The way out]]: one, in the last wave
-- [[The reef]]: one, on the far side
+- [[The reef]]: two, one on each side
 - the creature room: see [[Testing]]
 
 # See also

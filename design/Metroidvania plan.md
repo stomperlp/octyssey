@@ -137,7 +137,7 @@ I read 1, 3, 4 and 5 in full. Of 2 I read the first half and a summary of the re
 
 - **The order:** as drawn, with [[Radula]] between [[The way out]] and [[The reef]]. She's the first boss, and leaves nothing that opens anything.
 - **Rooms:** eight, see [[Rooms]].
-- **[[Save holes]]:** six. In [[Mother's Cave]], before [[Radula]], at both ends of the reef, next to [[Shelby]], and right before the eel.
+- **[[Save holes]]:** seven big ones. In [[Mother's Cave]], before [[Radula]], three in the reef, next to [[Shelby]], and right before the eel.
 - **The map:** drawn as you explore, not found. See [[The map]].
 - **More uses for the locks:** [[The way out]] has a den for [[Squeeze]], a wide cave for [[Float]] or the [[Ink dash]], and a low passage for the Ink dash. Nothing needs the [[Shell shield]].
 - **Creatures as locks:** a [[Manta ray]] to ride is in [[The reef]]. A [[Mantis shrimp]] that opens walls and an [[Anemone]] to bounce on can be tried out: [[Creature ideas]].

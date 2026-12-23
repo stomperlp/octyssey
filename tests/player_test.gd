@@ -826,7 +826,7 @@ func _run_snacks_heal_cooldown() -> void:
 		await frames(2)
 		Input.action_release("arm_2")
 		var slash: Array = overlay.live().filter(func(h: Hitbox) -> bool: return h.kind == Hitbox.Kind.YOURS)
-		check("overlay gets the live slash", slash.size() == 1 and slash[0].shape == player.slash.shape
+		check("overlay gets the live slash", slash.size() == 1 and (slash[0].shape as RectangleShape2D).size == Vector2(64, 40)
 			and slash[0].place.origin.is_equal_approx(player.slash.query.transform.origin))
 		Debug.hitboxes = not Debug.hitboxes
 		await frames(2)

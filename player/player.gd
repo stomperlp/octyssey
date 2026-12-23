@@ -147,7 +147,7 @@ const STIR_PUSH := 900.0
 @export var pull_free_time := 0.25  ## pulling away from something stuck, or a large enemy you're latched onto: how long until you let go
 @export var latch_stagger_time := 1.2  ## LARGE enemies are dazed this long when you latch on
 @export var latch_iframes := 0.8  ## HUGE enemies: invulnerable this long as you latch on
-@export var latch_max_time := 3.0  ## you push off automatically this long after the last arm grabs on
+@export var latch_max_time := 3.0  ## you push off automatically this long after the last arm grabs on (not from what you can ride)
 @export var push_off_velocity := Vector2(100, 190)  ## letting go of a large/huge enemy kicks you off it
 
 @export_group("Carrying")

@@ -11,6 +11,7 @@ Every real attack goes through the same steps, so you can learn to read them:
 - Its body never hurts, so you can slip past it or stay close.
 - Slashing it mid-windup hurts it but doesn't stop it. Enough [[Tentacles]] to pick it up do.
 - The [[Shell shield]] stops the strike and leaves it dazed.
+- It stops at walls, like your [[Slash]].
 - Only one enemy nearby strikes at a time.
 - What hurts is exactly what you see. F6 shows it: [[Testing]].
 

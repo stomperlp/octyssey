@@ -7,6 +7,7 @@ extends Polygon2D
 const State := Player.State
 const REACH := Vector2(42, 44)  # how far it sits from the body
 const FADE_TIME := 0.12
+const LANES := 5  # it's cut into this many strips, and each stops at the first wall
 
 var cooldown := 0.0
 var buffer_t := 0.0  # its key was pressed: slash as soon as we can
@@ -18,6 +19,8 @@ var query := PhysicsShapeQueryParameters2D.new()
 var _hitting := false  # in this very moment
 var _connected := false  # this slash has already hit something
 var _hit_ids: Array[int] = []
+var _areas: Array[Rect2] = []  # what it reaches in this moment
+var _wall_ray := PhysicsRayQueryParameters2D.new()
 
 @onready var _player: Player = get_parent()
 
@@ -27,6 +30,7 @@ func _ready() -> void:
 	query.shape = shape
 	query.collision_mask = Player.LAYER_ENEMIES | Player.LAYER_HAZARDS | Player.LAYER_PROPS | Player.LAYER_BREAKABLE
 	query.collide_with_areas = true
+	_wall_ray.collision_mask = Player.SOLID
 
 
 func tick(delta: float) -> void:
@@ -69,14 +73,50 @@ func update(delta: float) -> void:
 	if not _hitting:
 		return
 	active_t -= delta
-	shape.size = _size()
-	query.transform = Transform2D(0.0, _player.global_position + direction * REACH)
-	Glow.cut_in(get_tree(), Rect2(query.transform.origin - shape.size * 0.5, shape.size))
-	for found in get_world_2d().direct_space_state.intersect_shape(query, 16):
-		var target: Object = found["collider"]
-		if target != null and target.get_instance_id() not in _hit_ids:
-			_hit_ids.append(target.get_instance_id())
-			_hit(target)
+	_areas = _reachable()
+	for area in _areas:
+		shape.size = area.size
+		query.transform = Transform2D(0.0, area.get_center())
+		Glow.cut_in(get_tree(), area)
+		for found in get_world_2d().direct_space_state.intersect_shape(query, 16):
+			var target := found["collider"] as Object
+			if is_instance_valid(target) and target.get_instance_id() not in _hit_ids:
+				_hit_ids.append(target.get_instance_id())
+				_hit(target)
+
+
+## Its whole area if nothing's in the way. Or else what's left of each strip, up to the wall
+## (and a little into it, so it still hits one that breaks).
+func _reachable() -> Array[Rect2]:
+	var from := _player.global_position
+	var along := direction.abs()
+	var across := Vector2(along.y, along.x)
+	var size := _size()
+	var near := REACH.dot(along) - size.dot(along) * 0.5
+	var far := near + size.dot(along)
+	var wide := size.dot(across) / LANES
+	var strips: Array[Rect2] = []
+	var whole := true
+	for i in LANES:
+		var beside := across * wide * (i - (LANES - 1) * 0.5)
+		var free := 0.0
+		if _way_to(from, from + beside) >= beside.length():
+			free = minf(_way_to(from + beside, from + beside + direction * far) + 2.0, far)
+		whole = whole and free >= far
+		if free > near:
+			var a := from + beside + direction * near - across * wide * 0.5
+			strips.append(Rect2(a, direction * (free - near) + across * wide).abs())
+	if whole:
+		return [Rect2(from + direction * REACH - size * 0.5, size)]
+	return strips
+
+
+## How far it is to the first wall on the way, or all the way.
+func _way_to(from: Vector2, to: Vector2) -> float:
+	_wall_ray.from = from
+	_wall_ray.to = to
+	var wall := get_world_2d().direct_space_state.intersect_ray(_wall_ray) if from != to else {}
+	return from.distance_to(to if wall.is_empty() else wall["position"])
 
 
 func _hit(target: Object) -> void:
@@ -134,7 +174,10 @@ func cancel() -> void:
 func hitboxes() -> Array[Hitbox]:
 	var live: Array[Hitbox] = []
 	if _hitting:
-		live.append(Hitbox.new(shape, query.transform, Hitbox.Kind.YOURS))
+		for area in _areas:
+			var box := Hitbox.box(area.get_center(), area.size)
+			box.kind = Hitbox.Kind.YOURS
+			live.append(box)
 	return live
 
 

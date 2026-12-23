@@ -15,4 +15,5 @@ A quick cut wherever you aim. The first weapon: you make it at the [[Rock bench]
 - Sends [[Pebbles and rocks|pebbles and rocks]] flying. A rock you slash back is yours: it hurts others, not you.
 - Bats a [[Puffer]] away.
 - Weakens enemies for [[Eating]]. A better one lets you eat them a bit sooner.
+- Stops at walls: nothing behind one gets hit.
 - Breaks weak and normal [[Breakable walls|walls]].

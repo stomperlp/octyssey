@@ -12,7 +12,7 @@ Waddles back and forth, and after you once it sees you. It won't follow you off 
 
 # Where
 - [[Mother's Cave]]: one, near the end
-- [[The reef]]: two
+- [[The reef]]: four
 
 # See also
 [[Sea slug]] is about as strong, but never notices you.

@@ -12,7 +12,7 @@ The game also saves at a few other moments: see [[Saving]]. On [[The map]] they'
 
 - [[Mother's Cave]]: big, behind the brick wall
 - [[The mouth of the cave]]: big, before [[Radula]]
-- [[The reef]]: big at the start and past the trench, small in the nook
+- [[The reef]]: big at the start, past the trench and at the far left, small in the nook
 - [[The hoops]]: big, next to [[Shelby]]
 - [[The arena]]: big, right before [[Kresnek's den]]
 

@@ -20,7 +20,7 @@ graph LR
 | [[Mother's Cave]] | where you start: how to move, and your first weapon | near the end |
 | [[The way out]] | the first big fight, and being left behind | no |
 | [[The mouth of the cave]] | [[Radula]] | at the entrance |
-| [[The reef]] | open water to explore, the [[Ink dash]] and [[Float]] | at the start, past the trench, small one in the nook |
+| [[The reef]] | open water to explore, the [[Ink dash]] and [[Float]] | at the start, past the trench, far left, small one in the nook |
 | [[The hoops]] | the [[Hoop game]] | next to [[Shelby]] |
 | [[The arena]] | enemies with real attacks | before the den |
 | [[Kresnek's den]] | the boss | no |

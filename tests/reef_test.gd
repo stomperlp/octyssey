@@ -20,6 +20,7 @@ func _ready() -> void:
 	await _shelf()
 	await _nook()
 	await _secrets()
+	await _left_of_the_cave()
 	await _coral()
 	finish()
 
@@ -154,7 +155,7 @@ func _nook() -> void:
 func _secrets() -> void:
 	print("  -- secrets --")
 	Game.unlock_everything()
-	for wall_name: String in ["NeedleWall", "TrenchWall"]:
+	for wall_name: String in ["NeedleWall", "TrenchWall", "HoneycombWall", "CliffWall"]:
 		var wall := _level().get_node(wall_name) as Breakable
 		var box := wall.size
 		var solid := true
@@ -164,7 +165,23 @@ func _secrets() -> void:
 		check("%s fills its gap" % wall_name, solid)
 		while not wall.broken:
 			wall.strike(Breakable.Kind.STRONG)
-	await _put(76.5, 56.0 if _level().terrain.kind_at(Vector2(76.5, 56.5) * TILE) == "solid" else 58.0)
+	# with the wall broken you really can walk in, and out again
+	_peace()
+	for way: Array in [["NeedleWall", 76.5, 57.0, "PearlsInTheNeedle"], ["TrenchWall", 110.0, 64.0, "ScrapInTheTrench"],
+			["HoneycombWall", -127.0, 57.0, "PearlsInTheHoneycomb"], ["CliffWall", -32.0, 57.0, "PearlsInTheCliff"]]:
+		var prize := _level().get_node(way[3]) as Node2D
+		var there := prize.global_position.x
+		await _put(way[1], way[2])
+		var side := "right" if there > _player().global_position.x else "left"
+		Input.action_press("move_" + side)
+		for i in 400:
+			_press("jump", i % 40 < 3 and way[0] == "TrenchWall")  # (one step up there)
+			await get_tree().physics_frame
+			if absf(_player().global_position.x - there) < 30.0:
+				break
+		_let_go()
+		await frames(50)
+		check("behind %s you get to what's in there (%.0f px away)" % [way[0], absf(_player().global_position.x - there)], _player().global_position.distance_to(prize.global_position) < 80.0)
 	var boulder := _level().get_node("Pebbles/Boulder1") as Rock
 	check("there's a boulder for the strong one", boulder != null and not boulder.is_held())
 	var place := boulder.position
@@ -172,6 +189,99 @@ func _secrets() -> void:
 	await frames(int(Pebble.GROW_BACK_TIME * 60.0) + 90)
 	var back := _level().find_children("*", "Rock", true, false)
 	check("...and another when it breaks", back.size() == 1 and (back[0] as Node2D).position.distance_to(place) < 60.0)
+
+
+# ---------------------------------------------------------------- the other half
+
+func _left_of_the_cave() -> void:
+	print("  -- left of the cave --")
+	Game._go(ROOM, "GateToCave")
+	await frames(60)
+	_only([Abilities.TENTACLE, Abilities.WALL_CLING])
+	_peace()
+	await _put(4.8, 37.0)
+	await hold("move_left", 330)
+	check("out of the cave and to the left you're in the other half (%.0f, %.0f)" % [_tile().x, _tile().y], _tile().x < -19.0 and _tile().y > 45.0)
+	# up between the two pillars, on the left one
+	await _put(-73.0, 57.0)
+	Input.action_press("move_right")
+	Input.action_press("move_up")
+	Input.action_press("jump")
+	await frames(20)
+	Input.action_release("jump")
+	await _put(-71.6, 48.0)
+	Input.action_press("move_right")
+	Input.action_press("move_up")
+	var up := await until(func() -> bool: return _tile().y < 22.0 and _player().is_on_floor(), 900)
+	check("the right pillar, up to 22", up)
+	_let_go()
+	await _put(-70.0, 22.0)
+	Input.action_press("move_left")
+	Input.action_press("jump")
+	await frames(24)
+	Input.action_release("jump")
+	Input.action_press("move_up")
+	up = await until(func() -> bool: return _tile().y < TOP and _player().is_on_floor(), 900)
+	check("over to the left one, and you're on top (%.0f, %.0f)" % [_tile().x, _tile().y], up)
+	_let_go()
+	await _put(-66.0, 57.0)
+	await hold("move_left", 400)
+	check("or walk right through below (%.0f)" % _tile().x, _tile().x < -84.0)
+	# through the honeycomb: in at the bottom right, out at the left and at the top
+	await _put(-124.0, 57.0)
+	await hold("move_left", 60)
+	Input.action_press("move_left")
+	Input.action_press("move_up")
+	Input.action_press("jump")
+	await frames(20)
+	Input.action_release("jump")
+	var out := false
+	for i in 1500:
+		await get_tree().physics_frame
+		_press("jump", _player().is_on_wall() and _player().is_on_floor())
+		if _tile().x < -147.0:
+			out = true
+			break
+	check("through the honeycomb to the shore (%.0f, %.0f)" % [_tile().x, _tile().y], out)
+	_let_go()
+	await _put(-143.2, 44.0)
+	Input.action_press("jump")
+	Input.action_press("move_up")
+	await frames(22)
+	Input.action_press("move_right")
+	up = await until(func() -> bool: return _tile().y < 30.0, 700)
+	check("or out at its top (%.0f, %.0f)" % [_tile().x, _tile().y], up)
+	_let_go()
+	var tunnel := _level().get_node("HoneycombInside") as Node2D
+	_only([Abilities.TENTACLE, Abilities.WALL_CLING, Abilities.SQUEEZE])
+	await _put(-137.0, 44.0)
+	await tap("move_up")
+	await frames(120)
+	check("squeeze into the closed-off chamber", _player().global_position.distance_to(tunnel.global_position) < 80.0)
+	# the island and the shelf
+	for way: Array in [["the island", -81.0, -104.0, ["dash"], ["float"]], ["the west shelf", -113.0, -144.0, [], ["float"]]]:
+		_only([Abilities.TENTACLE, Abilities.WALL_CLING])
+		check("%s is too far for a jump (%.1f tiles short)" % [way[0], await _cross("left", way[1], way[2], [])], _best.x > 0.5)
+		_only([Abilities.TENTACLE, Abilities.WALL_CLING, Abilities.DASH])
+		var dashed := await _cross("left", way[1], way[2], ["dash"])
+		check("...%s the ink dash (%.1f)" % ["but not for" if "dash" in way[3] else "and for", dashed], (dashed <= 0.0) == ("dash" in way[3]))
+		_only([Abilities.TENTACLE, Abilities.WALL_CLING, Abilities.FLOAT])
+		check("...but not for floating", await _cross("left", way[1], way[2], ["float"]) <= 0.0)
+	# nor from above: the walls next to them can't be climbed
+	_only([Abilities.TENTACLE, Abilities.WALL_CLING, Abilities.DASH])
+	for wall: Array in [["left", -173.0, 36.0], ["right", -11.5, 37.0], ["right", 172.0, 26.0]]:
+		var highest := INF
+		await _put(wall[1], wall[2])
+		Input.action_press("move_" + wall[0])
+		Input.action_press("move_up")
+		for i in 600:
+			_press("jump", i % 50 < 25)
+			_press("dash", i % 90 > 80)
+			await get_tree().physics_frame
+			highest = minf(highest, _tile().y)
+			_player().health = _player().max_health
+		_let_go()
+		check("no way up the cliff at %d (%.0f)" % [wall[1], highest], highest > 12.0)
 
 
 # ---------------------------------------------------------------- coral

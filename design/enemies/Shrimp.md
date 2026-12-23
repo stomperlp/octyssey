@@ -14,7 +14,7 @@ Tiny, and gets around in hops. It ducks, then flicks its tail and shoots off in 
 Hardly fights being held, so it makes good ammunition: grab it with a [[Tentacles|tentacle]] and throw it.
 
 # Where
-- [[The reef]]: three, on the ledges
+- [[The reef]]: six, on the ledges
 - the creature room: see [[Testing]]
 
 # See also

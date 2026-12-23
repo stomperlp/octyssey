@@ -754,6 +754,7 @@ func state_latch(delta: float) -> void:
 	_pull_t += delta
 	var e := latch_target
 	var half: Vector2 = e.call("half_size")
+	var ride := e is Creature and (e as Creature).rideable
 	var side := 1.0 if _player.global_position.x >= e.global_position.x else -1.0
 	_player.facing = -int(side)  # face the enemy so slashes land
 	var rel_y := clampf(_player.global_position.y - e.global_position.y, -half.y, half.y)
@@ -774,7 +775,7 @@ func state_latch(delta: float) -> void:
 	else:
 		var enemy_velocity: Vector2 = e.get("velocity") if "velocity" in e else Vector2.ZERO
 		_player.velocity = to / delta * 0.5 + enemy_velocity
-		if e is EelSegment and to.length() > _player.tentacle_range * 0.6:
+		if (e is EelSegment or ride) and to.length() > _player.tentacle_range * 0.6:
 			end_latch(false)  # scraped off by a wall or a block
 			return
 	_player._can_air_dash = true
@@ -799,7 +800,7 @@ func state_latch(delta: float) -> void:
 		end_latch(false)
 		_player.velocity = Vector2(side * _player.run_speed, 0.0)
 		return
-	if _player._jump_buffer_t > 0.0 or latch_arms.is_empty() or _latch_t > _player.latch_max_time:
+	if _player._jump_buffer_t > 0.0 or latch_arms.is_empty() or (_latch_t > _player.latch_max_time and not ride):
 		_player._jump_buffer_t = 0.0
 		end_latch(true)
 		return

@@ -127,7 +127,7 @@ func _progress() -> float:
 
 
 func _strike_hits() -> void:
-	if Hitbox.of(hitbox).hits(_player):
+	if Hitbox.of(hitbox).hits(_player) and not Hitbox.walled_off(global_position, _player):
 		_player.take_damage(attack_damage, global_position, self)
 
 

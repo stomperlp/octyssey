@@ -41,3 +41,15 @@ func touches(body: CollisionShape2D) -> bool:
 ## Does it get the octopus? Everything that hurts it asks this. (`player` can be null.)
 func hits(player: Player) -> bool:
 	return is_instance_valid(player) and not player.is_hidden() and touches(player.hurtbox)
+
+
+## Is there rock between them, so that nothing gets through? (Head and feet count too.)
+static func walled_off(from: Vector2, player: Player) -> bool:
+	if not is_instance_valid(player):
+		return true
+	var ray := PhysicsRayQueryParameters2D.create(from, from, Player.SOLID)
+	for part: float in [0.0, -0.4, 0.4]:
+		ray.to = player.global_position + Vector2(0.0, player.body_size.y * part)
+		if player.get_world_2d().direct_space_state.intersect_ray(ray).is_empty():
+			return false
+	return true

@@ -59,6 +59,7 @@ const BAR_BACK_COLOR := Color(0.05, 0.05, 0.08, 0.8)
 @export var hold_follow := 14.0  ## how readily it's dragged to the hold point (lower = heavier)
 @export var hold_max_speed := 900.0
 @export var holder_speed_mult := 1.0  ## how fast you can move while holding it
+@export var rideable := false  ## too big to carry: you can hang on to it for as long as you like
 @export_range(0.0, 1.0, 0.05) var resist := 1.0  ## how hard it fights being held at full health (0 = not at all)
 @export var struggle_time := 1.2  ## seconds before it wriggles free at full health; weaker ones take longer
 @export var wary_time := 1.4  ## after getting loose at full health, tentacles slip off it for this long

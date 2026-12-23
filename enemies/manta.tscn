@@ -18,6 +18,7 @@ edible = false
 floats = true
 hover_height = 50.0
 roam_distance = 420.0
+rideable = true
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 shape = SubResource("body")

@@ -789,7 +789,7 @@ func _strike(delta: float) -> void:
 			var part := clampf(_t / slap_time, 0.0, 1.0)
 			for k in SLAPPERS.size():
 				_arms[SLAPPERS[k]].tip = global_position + _slap_dir(_slap_angle(k, part)) * slap_reach * (1.0 - 0.07 * k)
-			if _slap_box().hits(player):
+			if _slap_box().hits(player) and not Hitbox.walled_off(global_position, player):
 				player.take_damage(1, global_position, self)
 			if state != State.STRIKE:
 				return  # (the shield stopped her)

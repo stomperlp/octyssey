@@ -1,7 +1,6 @@
 [gd_scene format=4 uid="uid://cf7ee3btjbbs4"]
 
 [ext_resource type="PackedScene" uid="uid://c2c3wx0yqpqi3" path="res://world/bench.tscn" id="bench"]
-[ext_resource type="PackedScene" path="res://enemies/slug.tscn" id="slug"]
 [ext_resource type="PackedScene" uid="uid://dtixtci0ejs2g" path="res://world/gate.tscn" id="gate"]
 [ext_resource type="PackedScene" uid="uid://c2b7qfq182m4g" path="res://world/glow.tscn" id="glow"]
 [ext_resource type="PackedScene" uid="uid://wk0x55fsip81" path="res://enemies/guppy.tscn" id="guppy"]
@@ -13,6 +12,7 @@
 [ext_resource type="PackedScene" uid="uid://cfymdetfdaj0n" path="res://player/player.tscn" id="player"]
 [ext_resource type="PackedScene" uid="uid://60vxdi7fljgm" path="res://world/save_point.tscn" id="save"]
 [ext_resource type="PackedScene" uid="uid://thli55wvrebp" path="res://world/scrap.tscn" id="scrap"]
+[ext_resource type="PackedScene" path="res://enemies/slug.tscn" id="slug"]
 [ext_resource type="PackedScene" uid="uid://sevi5isqsyjv" path="res://world/snack.tscn" id="snack"]
 [ext_resource type="Script" uid="uid://crggw6ybto0xu" path="res://world/terrain.gd" id="terrain"]
 [ext_resource type="TileSet" uid="uid://cgnhqwwpu07bc" path="res://world/terrain_tileset.tres" id="tiles"]
@@ -378,7 +378,7 @@ position = Vector2(5321.6, 889)
 position = Vector2(5350.4, 889)
 
 [node name="Pebble9" parent="Pebbles" unique_id=788026555 instance=ExtResource("pebble")]
-position = Vector2(1312, 1721)
+position = Vector2(1033, 1591)
 
 [node name="Pebble10" parent="Pebbles" unique_id=1321700510 instance=ExtResource("pebble")]
 position = Vector2(1516.8, 1721)

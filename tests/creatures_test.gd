@@ -32,6 +32,7 @@ func _ready() -> void:
 	await _urchin()
 	await _slug()
 	await _jelly()
+	await _walls_between()
 	await _roaming_slug()
 	await _shrimp()
 	await _horseshoe()
@@ -288,6 +289,50 @@ func _jelly() -> void:
 	jelly.free()
 
 
+## Nothing hits through a wall: neither you nor them.
+func _walls_between() -> void:
+	print("  -- walls in between --")
+	var wall := StaticBody2D.new()
+	wall.collision_layer = Player.LAYER_WORLD
+	var shape := CollisionShape2D.new()
+	shape.shape = RectangleShape2D.new()
+	wall.add_child(shape)
+	level.add_child(wall)
+	var foe := _foe("waddler", 660.0)
+	foe.speed = 0.0
+	foe.contact_damage = 0
+	for try: Array in [["a wall", Vector2(631, FLOOR - 60), Vector2(16, 120), 0], ["no wall", Vector2(631, 100), Vector2(16, 20), 4],
+			["a wall you can hit over", Vector2(631, FLOOR - 10), Vector2(16, 20), 4]]:
+		wall.position = try[1]
+		(shape.shape as RectangleShape2D).size = try[2]
+		await _stand(605.0)
+		foe.global_position = Vector2(662, FLOOR - 13)
+		foe.velocity = Vector2.ZERO
+		foe.health = foe.max_health
+		await frames(3)
+		await tap("arm_2")
+		await frames(2)
+		var most := 0.0
+		for box in player.slash.hitboxes():
+			most = maxf(most, box.place.origin.x + (box.shape as RectangleShape2D).size.x * 0.5)
+		await frames(12)
+		check("slash with %s in between: %d damage" % [try[0], foe.max_health - foe.health], foe.max_health - foe.health == try[3])
+		if try[0] == "a wall":
+			check("...and the overlay shows it ends there (%.0f)" % most, most <= 626.0)
+	foe.free()
+	wall.position = Vector2(645, FLOOR - 60)
+	(shape.shape as RectangleShape2D).size = Vector2(16, 120)
+	await _stand(605.0)
+	var ray := _foe("torpedo", 680.0) as Attacker
+	await frames(20)
+	ray._enter(Attacker.Phase.WINDUP, 0.1)
+	await frames(60)
+	check("their attacks stop at walls too", ray.phase == Attacker.Phase.RECOVER and player.health == player.max_health)
+	ray.free()
+	wall.free()
+	await _clear()
+
+
 func _roaming_slug() -> void:
 	await _stand(200.0)
 	var slug := _foe("slug", 900.0) as Slug
@@ -400,6 +445,8 @@ func _manta() -> void:
 		least = minf(least, player.global_position.x)
 		most = maxf(most, player.global_position.x)
 	check("grab it and it takes you along (%d px)" % (most - least), player.state == Player.State.LATCH and most - least > 20.0)
+	await frames(1500)
+	check("...for as long as you like", player.state == Player.State.LATCH)
 	player.tentacles.cancel()
 	await _stand(1000.0)
 	manta.take_hit(4, Vector2.RIGHT)

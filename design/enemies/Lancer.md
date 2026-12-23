@@ -13,7 +13,7 @@ A swordfish that swims freely around. Takes aim (the thin line is the way it wil
 **Answer:** move off the line once it glints, or block it with the [[Shell shield]]. Lure it into the floor or a wall and it knocks itself silly.
 
 # Where
-- [[The reef]]: one, above the trench
+- [[The reef]]: two, above the trench and by the shore at the far left
 - [[The arena]]: two
 
 # See also
