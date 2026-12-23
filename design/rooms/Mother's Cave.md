@@ -7,7 +7,7 @@ Where the game starts. A dark cave, lit by glowing plants. It teaches how to mov
 **Rest:** a big [[Save holes|save hole]] behind the brick wall. Until then, dying puts you back in the hole you started in, but broken walls stay broken.
 
 # What it teaches, in order
-You hatch a little hurt (4 of 5 masks) and without [[Ink]], so your first meal shows what eating is good for.
+You hatch nearly dead: 1 of 3 masks, and 60 [[Ink]]. That heals you exactly once, the key for it shows up right away. For the last mask you have to eat.
 
 1. **A direction:** out of the hole. Other keys do nothing. You can't get back in without [[Squeeze]].
 2. **Jumping:** a small block, then one exactly as high as a full jump.

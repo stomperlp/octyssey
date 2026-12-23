@@ -114,7 +114,7 @@ func _picking_it_up() -> void:
 	check("it continues", Game.continue_game())
 	await frames(60)
 	check("...at the save hole", _path() == REEF and _player().global_position.distance_to(_spot("SaveStart").global_position) < 40.0)
-	check("...with what you had when you saved", Game.has(Abilities.PEARL) and not Game.has(Abilities.DASH) and _player().max_health == 6)
+	check("...with what you had when you saved", Game.has(Abilities.PEARL) and not Game.has(Abilities.DASH) and _player().max_health == 4)
 	await _perish()
 	check("...and dying brings you back there too", _path() == REEF and _at("SaveStart"))
 	check("...in the same arms", Game.loadout[0] == Tools.SLASH and Game.loadout[1] == Tools.SHIELD)

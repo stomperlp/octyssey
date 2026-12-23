@@ -72,7 +72,7 @@ func _hunting() -> void:
 	for moment: String in ["nothing", "healing", "falling", "a swing"]:
 		await _fresh(true)
 		_put(Vector2(300, 300), Vector2.RIGHT)
-		player.health = 3
+		player.health = 2
 		player.global_position = Vector2(560, FLOOR_Y - 21)
 		eel._rest_t = 0.0
 		await frames(2)
@@ -352,6 +352,7 @@ func _rocks() -> void:
 	boulder = _rock(Vector2(420, FLOOR_Y - 15))
 	player.global_position = Vector2(560, FLOOR_Y - 21)
 	player.max_health = 5
+	player.health = 5
 	await frames(10)
 	check("a rock lying around is harmless", player.health == 5)
 	_put(Vector2(330, 495), Vector2.RIGHT)

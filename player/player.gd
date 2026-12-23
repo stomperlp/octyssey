@@ -51,6 +51,7 @@ const HOLE_REACH := Vector2(24, 32)  # how close to a hole you have to be, sidew
 const HOLE_AIM_TIME := 0.05  # inside a hole: time to press a second key for a diagonal
 const MEAL_COMING := 0.3
 const EDGE_ROOM := 14.0  # this far from an edge, at least, is where we come back to after spikes
+const HATCH_INK := 60.0
 const CLOSE_BY := 80.0  # without pointing, arms find things this near on any side
 const EAT_BITE_TIME := 0.22  # a chomp (squash + flash) this often while eating
 
@@ -193,7 +194,7 @@ const EAT_BITE_TIME := 0.22  # a chomp (squash + flash) this often while eating
 @export var dash_hold_drain_accel := 120.0  ## ...and how much faster it drains each second held
 
 @export_group("Health")
-@export var max_health := 5
+@export var max_health := 3
 @export var invuln_time := 1.0
 @export var hurt_knockback := Vector2(190, -175)
 @export var hurt_stun_time := 0.22
@@ -2940,10 +2941,10 @@ func heal(amount: int) -> void:
 		health_changed.emit(health, max_health)
 
 
-## Just hatched: hurt a little and without ink, so the first meal shows what eating does.
+## Just hatched: nearly dead, with ink to heal once (HATCH_INK). After that, you have to eat.
 func start_weak() -> void:
-	health = max_health - 1
-	ink = 0.0
+	health = 1
+	ink = HATCH_INK
 	health_changed.emit(health, max_health)
 	ink_changed.emit(ink, max_ink)
 

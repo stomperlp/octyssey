@@ -26,11 +26,11 @@ const TINTS: Array[Color] = [
 ]
 
 @export var amount := 95
-@export var set_off_within := 18.0  ## seconds until the last one is on its way
-@export var run_speed := Vector2(180, 270)  ## slowest and fastest
-@export var climb_speed := Vector2(70, 105)
+@export var set_off_within := 12.0  ## seconds until the last one is on its way
+@export var run_speed := Vector2(195, 280)  ## slowest and fastest
+@export var climb_speed := Vector2(95, 128)
 @export var first_run_speed := Vector2(220, 300)  ## the ones who were eyes in the dark: they go first, all together
-@export var first_climb_speed := Vector2(121, 147)
+@export var first_climb_speed := Vector2(118, 147)
 
 var _all: Array[Member] = []
 var _going := false

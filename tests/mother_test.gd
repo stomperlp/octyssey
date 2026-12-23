@@ -55,6 +55,12 @@ func _the_nest() -> void:
 
 
 func _jumping() -> void:
+	check("you hatch with one of three masks and 60 ink", _player().max_health == 3 and _player().health == 1 and _player().ink == 60.0)
+	check("...and see the key for healing", _level().hud._heal_key.visible)
+	Input.action_press("heal")
+	await frames(240)
+	Input.action_release("heal")
+	check("that heals you exactly once", _player().health == 2 and is_equal_approx(_player().ink, 10.0) and not _level().hud._heal_key.visible)
 	await _walk_to(20.5)
 	await _jump_to(25.0, 4)
 	check("a tap gets you onto the small block", _row() < 29.0 and _col() > 21.5)
@@ -72,7 +78,7 @@ func _jumping() -> void:
 	check("a tentacle picks up the scrap metal between the pebbles", Game.material(Materials.SCRAP) == 1 and _player().grabbed_by(0) == null)
 	await _walk_to(52.6)
 	await _jump_to(60.0, 60)
-	check("two jumps over the spikes, unhurt", _col() > 59.0 and _player().health == _player().max_health - 1)
+	check("two jumps over the spikes, unhurt", _col() > 59.0 and _player().health == 2)
 	check("one place to rest, near the end", _level().find_children("*", "SavePoint", true, false).size() == 1)
 
 
@@ -118,9 +124,9 @@ func _guppies() -> void:
 	check("guppies are small enough to eat right away (%d)" % guppies.size(), guppies.size() == 5 and guppies.all(func(g: Crawler) -> bool: return g.health <= Game.eat_threshold))
 	var guppy := guppies[0] as Crawler
 	_player().global_position = guppy.global_position
-	check("you start out a little hurt and without ink, so eating shows what it does", _player().health == _player().max_health - 1 and _player().ink == 0.0)
-	await until(func() -> bool: return _player().health < _player().max_health - 1, 60)
-	check("touching one hurts", _player().health == _player().max_health - 2)
+	_player().health = 3
+	await until(func() -> bool: return _player().health < 3, 60)
+	check("touching one hurts", _player().health == 2)
 	await frames(90)
 	_player().global_position = Vector2(guppy._home.x - 60.0, _y(30) - 20.5)
 	await frames(5)
@@ -177,12 +183,12 @@ func _weak_walls() -> void:
 	await frames(12)
 	Input.action_release("move_right")
 	await frames(20)
-	_player().health = 3
+	_player().health = 1
 	_player().add_ink(100.0)
 	Input.action_press("heal")
-	await until(func() -> bool: return _player().health > 3, 180)
+	await until(func() -> bool: return _player().health > 1, 180)
 	Input.action_release("heal")
-	check("healing works while you carry a pebble", _player().health == 4 and _player().grabbed_by(0) is Pebble)
+	check("healing works while you carry a pebble", _player().health == 2 and _player().grabbed_by(0) is Pebble)
 	await tap("arm_1")
 	await frames(60)
 	await _walk_to(108.4)
@@ -246,6 +252,7 @@ func _the_secret() -> void:
 
 
 func _rings() -> void:
+	_player().heal(3)
 	var health := _player().health
 	await _walk_to(116.0)
 	await _jump_to(128.5, 60)
@@ -326,6 +333,7 @@ func _the_shaft() -> void:
 
 
 func _the_way_out() -> void:
+	_player().heal(3)
 	await _walk_to(164.5)
 	check("a last row of rings", await _swing(167.4, 181.9))
 	await _walk_to(185.5)
@@ -401,6 +409,7 @@ func _brick_wall() -> void:
 
 
 func _first_enemies() -> void:
+	_player().heal(3)
 	var where := func(enemy: String) -> float: return _spot(enemy).global_position.x / TILE
 	await frames(400)
 	check("a crawler, then a waddler and another crawler, each in their own bit", where.call("Crawler1") > 147.5 and where.call("Crawler1") < 164.5

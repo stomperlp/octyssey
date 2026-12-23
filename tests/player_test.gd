@@ -693,6 +693,7 @@ func _run_snacks_heal_cooldown() -> void:
 		and get_tree().root.find_children("InkMark*", "ColorRect", true, false).size() == ceili(player.max_ink / Hud.INK_SECTION) - 1)
 	_teleport(Vector2(5 * TILE, ground_y))
 	await frames(20)
+	player.max_health = 5
 	player.health = 2
 	player.ink = 100.0
 	Input.action_press("heal")

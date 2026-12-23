@@ -24,7 +24,7 @@ The exit of [[Mother's Cave]]: a wide tunnel straight up. Your [[Siblings]] hide
 Nothing can hurt you during the cutscene, and starting the room over or going back to [[Mother's Cave]] doesn't gain you anything: they keep going without you.
 
 > [!question]- Secret
-> After the fight, fine cracks show at the bottom of the right wall. Behind them are the [[Suckers]]. Before that, it's just rock. If you're still looking 20 seconds after the others set off, dust starts to trickle out of the cracks. By then nearly half of them are out, so it helps you out but not in the race.
+> After the fight, fine cracks show at the bottom of the right wall. Behind them are the [[Suckers]]. Before that, it's just rock. If you're still looking 20 seconds after the others set off, dust starts to trickle out of the cracks. By then more than half of them are out, so it helps you out but not in the race.
 
 # Secrets
 Five places in the rock around the tunnel. You pass all of them on the way up, but only the two with a wall can be opened the first time.
@@ -47,13 +47,13 @@ The weakling who wasn't supposed to survive. The first time you reach the top, t
 - **how many were out**, you included (1 to 100)
 - **whether you beat most of them**: fewer than half of them out before you.
 
-You're supposed to be late. Beating them takes practice: half of them are out 25 seconds after the last enemy, everyone after 44. It's the same race every time, so it can be practised. Measured with a bot:
+You're supposed to be late. Beating them takes practice: half of them are out 21 seconds after the last enemy, everyone after 33. Knowing the way, you miss 80 to 90 % of them if you climb with one arm planted. It's the same race every time, so it can be practised. Measured with a bot:
 
 | | At the top after | Already out |
 |---|---|---|
-| Stands at the hidden wall already, not a step wasted, holds on with one planted arm | 24.6 s | 49 %, ahead by 0.4 s |
-| The same, but takes the [[Slash]] off in the menu to climb with two arms | 19.4 s | 47 % |
-| Knows the way, starts in the middle, normal reactions | 29 s | 61 % |
+| Stands at the hidden wall already, not a step wasted, holds on with one planted arm | 25 s | 70 % |
+| The same, but takes the [[Slash]] off in the menu to climb with two arms | 20.4 s | 49 %, ahead by 0.3 s: the only way to beat most of them |
+| Knows the way, starts in the middle, normal reactions | 28 s | 82 % (98 % without planting an arm) |
 | First time, looks around for half a minute | about a minute | everyone |
 
 # Later

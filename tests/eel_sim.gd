@@ -149,8 +149,8 @@ func _set_up() -> void:
 			eel.set(arg.get_slice("=", 0), float(arg.get_slice("=", 1)))
 	eel.health = eel.max_health
 	await get_tree().physics_frame
-	player.max_health = LIVES + 5
-	player.health = LIVES + 5
+	player.max_health += LIVES
+	player.health = player.max_health
 	player.global_position = Vector2(400, FLOOR_Y - 21)
 	level.gate.queue_free()  # (we press up)
 	level.set_physics_process(false)
