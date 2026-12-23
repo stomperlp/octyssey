@@ -23,6 +23,7 @@ func _ready() -> void:
 	await _the_way_out()
 	await _the_bench()
 	await _brick_wall()
+	await _first_enemies()
 	finish()
 
 
@@ -65,10 +66,13 @@ func _jumping() -> void:
 	check("holding jump does", _row() < 26.0 and _col() > 29.5)
 	await _walk_to(42.4)
 	await _jump_to(47.5, 60)
+	await _walk_to(50.6)
+	await _pull_in()
+	check("a tentacle picks up the scrap metal between the pebbles", Game.material(Materials.SCRAP) == 1 and _player().grabbed_by(0) == null)
 	await _walk_to(52.6)
 	await _jump_to(60.0, 60)
 	check("two jumps over the spikes, unhurt", _col() > 59.0 and _player().health == _player().max_health)
-	check("nothing to rest at in here", _level().find_children("*", "SavePoint", true, false).is_empty())
+	check("one place to rest, near the end", _level().find_children("*", "SavePoint", true, false).size() == 1)
 
 
 func _guppies() -> void:
@@ -162,6 +166,8 @@ func _the_secret() -> void:
 	await _jump_to(156.0, 60)
 	await _walk_to(153.0)
 	await frames(20)
+	check("walking over pearls does nothing", Game.pearls == 0)
+	await _pull_in()
 	check("30 pearls", Game.pearls == 30 and not _level().has_node("SecretPearls"))
 	await _walk_to(157.4)
 	await _jump_to(161.0, 60)
@@ -264,6 +270,8 @@ func _the_bench() -> void:
 	# without all the metal: you can look, but not hit
 	Game.gain_material(Materials.SCRAP, -1)
 	await _walk_to(187.0)
+	check("walking over scrap does nothing", Game.material(Materials.SCRAP) == 0)
+	await _pull_in()
 	check("the second piece lies in front of the bench", Game.material(Materials.SCRAP) == 1 and not _level().has_node("Scrap2"))
 	await _walk_to(184.8)
 	await tap("move_up")
@@ -303,12 +311,40 @@ func _brick_wall() -> void:
 	check("what you made breaks it", not _level().has_node("BrickWall"))
 	await _walk_to(171.0)
 	await tap("move_up")
+	await frames(20)
+	check("behind it is a place to rest", _player().hole() != null and Game.rest_gate == "SaveCave")
+	await tap("move_left")
+	await frames(20)
+	check("...a big one: no squeezing needed", _player().hole() == null and not Game.has(Abilities.SQUEEZE))
+
+
+func _first_enemies() -> void:
+	var where := func(enemy: String) -> float: return _spot(enemy).global_position.x / TILE
+	await frames(400)
+	check("a crawler, then a waddler and another crawler, each in their own bit", where.call("Crawler1") > 147.5 and where.call("Crawler1") < 164.5
+		and where.call("Waddler1") > 126.5 and where.call("Waddler1") < 146.5 and where.call("Crawler2") > 126.5 and where.call("Crawler2") < 146.5)
+	_player()._invuln_t = 60.0
+	for stop: Array in [[166.8, 163.2], [148.8, 145.0], [127.6, 123.8]]:
+		await _walk_to(stop[0])
+		await _jump_to(stop[1], 30)
+	check("you can jump the steps between them", _col() < 124.6)
+	await _walk_to(121.0)
+	await tap("move_up")
 	await frames(60)
-	check("and out", _path() == "res://levels/reef.tscn")
+	check("on to the way out", _path() == "res://levels/cave_exit.tscn")
 	check("...with two arms, the slash and 30 pearls", Game.has(Tools.SLASH) and Unlocks.all().filter(Game.has).size() == 2 and Game.arm_count() == 2 and Game.pearls == 30)
 
 
 # ---------------------------------------------------------------- helpers
+
+## Takes what's at your feet, with whichever arm is free.
+func _pull_in() -> void:
+	Input.action_press("move_down")
+	await frames(2)
+	await tap("arm_%d" % (2 if _player().grabbed_by(0) != null else 1))
+	Input.action_release("move_down")
+	await frames(20)
+
 
 func check(what: String, ok: bool) -> void:
 	super("%s   [%.1f, %.1f]" % [what, _col(), _row()], ok)

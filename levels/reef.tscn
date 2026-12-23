@@ -34,9 +34,13 @@ script = ExtResource("4_w48qg")
 [node name="SaveStart" parent="." instance=ExtResource("50_save")]
 position = Vector2(250, 736)
 
+[node name="SaveDeep" parent="." instance=ExtResource("50_save")]
+position = Vector2(3770, 480)
+small = true
+
 [node name="GateToCave" parent="." instance=ExtResource("20_gate")]
 position = Vector2(155, 736)
-target_level = "res://levels/mothers_cave.tscn"
+target_level = "res://levels/cave_exit.tscn"
 target_gate = "GateToReef"
 label = "Mother's Cave"
 
@@ -113,10 +117,6 @@ tunnel = &"nook"
 [node name="NookInside" parent="." instance=ExtResource("40_hole")]
 position = Vector2(3860, 130)
 tunnel = &"nook"
-
-[node name="PickupWallCling" parent="." instance=ExtResource("41_pickup")]
-position = Vector2(208, 456)
-gives = &"wall_cling"
 
 [node name="PickupDash" parent="." instance=ExtResource("41_pickup")]
 position = Vector2(1024, 650)

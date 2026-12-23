@@ -446,8 +446,11 @@ func _ending() -> void:
 		await frames(70)
 		check("...and it leaves something behind", level.reward.visible and level.reward.global_position.distance_to(Vector2(512, 450)) < 2.0)
 	player.global_position = Vector2(512, 450)
-	await frames(10)
-	check("touch it, and you can squeeze through holes", Game.has(Abilities.SQUEEZE) and not level.reward.visible)
+	await frames(1)
+	check("touching it isn't enough", not Game.has(Abilities.SQUEEZE))
+	await tap("arm_%d" % (Game.loadout.find(Tools.NONE) + 1))
+	await frames(20)
+	check("pull it in, and you can squeeze through holes", Game.has(Abilities.SQUEEZE) and not level.reward.visible)
 
 
 ## A new arena. `awake`: the eel is out, and the door doesn't matter.

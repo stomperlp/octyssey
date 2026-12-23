@@ -7,7 +7,7 @@ What the octopus can do with its body. What it carries in its arms is in [[Tools
 | ------------------- | --------------------------- | -------------------------------------------------------- |
 | [[Tentacles]]       | grab, throw, eat, swing     | from the start                                           |
 | [[More arms]]       | a third and a fourth arm    | nowhere yet                                              |
-| [[Suckers]]         | stick to walls and ceilings | [[The reef]], ledge above the start                      |
+| [[Suckers]]         | stick to walls and ceilings | [[The way out]], behind a hollow wall                    |
 | [[Ink dash]]        | shoot off in any direction  | [[The reef]], past the spike pit                         |
 | [[Float]]           | sink slowly                 | [[The reef]], upper path                                 |
 | [[Squeeze]]         | slip through holes          | [[Kresnek the Devourer\|Kresnek]] leaves it behind |

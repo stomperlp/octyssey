@@ -86,7 +86,7 @@ func _always_possible() -> void:
 		var best := 0.0
 		for from in maker.stands:
 			for aim in HoopMaker.AIMS:
-				best = maxf(best, _hit_share(hoop, maker.path(from, aim)))
+				best = maxf(best, HoopMaker.share_of_hits(hoop, maker.path(from, aim)))
 		if best < 0.15:
 			bad.append("%s (%.2f)" % [hoop.name, best])
 	check("the challenge can be done without jumping %s" % [bad], bad.is_empty())
@@ -95,7 +95,7 @@ func _always_possible() -> void:
 	for n in 150:
 		var hoop := maker.make(n, last)
 		room.add_child(hoop)
-		var share := _hit_share(hoop, maker.path(hoop.way["from"] - Vector2(0, hoop.way["lift"]), hoop.way["aim"]))
+		var share := HoopMaker.share_of_hits(hoop, maker.path(hoop.way["from"] - Vector2(0, hoop.way["lift"]), hoop.way["aim"]))
 		shares.append(share)
 		if share <= 0.0 or hoop.time_limit < 6.9 or not HoopRoom.HOOP_AREA.has_point(hoop.position):
 			bad.append("%d (%.2f)" % [n, share])
@@ -105,25 +105,6 @@ func _always_possible() -> void:
 	var early: float = shares.slice(0, 15).reduce(func(a: float, b: float) -> float: return a + b) / 15.0
 	var late: float = shares.slice(100).reduce(func(a: float, b: float) -> float: return a + b) / 50.0
 	check("...and they get harder: a well aimed throw hits %d %% of the time at first, %d %% later" % [early * 100, late * 100], late < early - 0.1)
-
-
-## How many of the moments it's there are good ones for this throw, from 0 to 1.
-func _hit_share(hoop: Hoop, flight: PackedVector2Array) -> float:
-	var good := 0
-	var all := 0
-	for start in range(0, int(hoop.time_limit * 60.0) - flight.size(), 6):
-		all += 1
-		var before := Vector2.INF
-		for i in flight.size():
-			var phase := PI * (start + i) / 60.0 / hoop.move_time
-			var at := hoop._home + hoop.move_by * (0.5 - 0.5 * cos(phase)) + Vector2(cos(phase) - 1.0, sin(phase)) * hoop.circle
-			var turned := hoop._start_rotation + deg_to_rad(hoop.turn_speed) * (start + i) / 60.0
-			var now := (flight[i] - at).rotated(-turned) / hoop.size
-			if before != Vector2.INF and (before.x < 0.0) != (now.x < 0.0) and absf(before.lerp(now, before.x / (before.x - now.x)).y) < Hoop.OPENING:
-				good += 1
-				break
-			before = now
-	return good / maxf(all, 1.0)
 
 
 func _path_error(maker: HoopMaker) -> float:
@@ -250,7 +231,7 @@ func _points() -> void:
 
 
 func _secret() -> void:
-	check("the wall is shut", not _level().secret_door.open and _level().secret_cover.visible and not _level().treasure.on)
+	check("the wall is shut", not _level().secret_door.open and _level().secret_cover.visible and not _level().treasure.reachable)
 	_level().start(HoopRoom.Mode.POINTS)
 	await _skip_to(40)
 	var pearls := Game.pearls
@@ -298,10 +279,13 @@ func _secret() -> void:
 	await frames(10)
 	var before := Game.pearls
 	await tap("move_up")
-	await frames(5)
+	await frames(10)
+	check("standing there isn't enough", Game.pearls == before)
+	await tap("arm_%d" % (Game.loadout.find(Tools.NONE) + 1))
+	await frames(40)
 	check("you can walk in and take what's there (+%d)" % (Game.pearls - before), Game.pearls - before == _level().secret_prize)
 	await _go(ROOM)
-	check("...once", not _level().treasure.visible and not _level().treasure.on)
+	check("...once", not _level().has_node("Treasure"))
 
 
 # ---------------------------------------------------------------- helpers

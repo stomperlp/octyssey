@@ -13,6 +13,8 @@ The plainest enemy. Patrols, and turns around at walls, ledges and [[Spikes]]. I
 Three [[Slash|slashes]] kill it. After two it's weak enough to eat, which is worth more: see [[Eating]].
 
 # Where
+- [[Mother's Cave]]: two, near the end
+- [[The way out]]: four in the fight
 - [[The reef]]: one near the start, one on the upper path
 
 # See also

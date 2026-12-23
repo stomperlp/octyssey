@@ -28,7 +28,8 @@ func _ready() -> void:
 	await _leave_and_return()
 	check("leave without what it left, and it's still there", not _den().fighting and _den().reward.visible and not _den().reward.kept)
 	_player().global_position = _den().reward.global_position
-	await frames(10)
+	await tap("arm_%d" % (Game.loadout.find(Tools.NONE) + 1))
+	await frames(20)
 	check("now you can squeeze", Game.has(Abilities.SQUEEZE))
 	await _follow()
 	check("the hole leads to its cave", _level() == CAVE and _player().visual.visible)

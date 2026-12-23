@@ -51,8 +51,8 @@ func _ready() -> void:
 	_pearls.visibility_changed.connect(func() -> void: pearl.visible = _pearls.visible)
 	_pearls.text = str(Game.pearls)
 	_pearls.visible = Game.pearls > 0
-	var piece := Scrap.icon()
-	piece.position = Vector2(108, 93)
+	var piece := Scrap.picture()
+	piece.position = Vector2(108, 88)
 	add_child(piece)
 	_scrap.position = Vector2(124, 76)
 	_scrap.add_theme_font_size_override("font_size", 16)

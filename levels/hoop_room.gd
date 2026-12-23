@@ -72,7 +72,7 @@ var _counter := Label.new()
 @onready var board: ScoreBoard = $ScoreBoard
 @onready var secret_door: Barrier = $SecretDoor
 @onready var secret_cover: Polygon2D = $SecretCover
-@onready var treasure: TalkSpot = $Treasure
+@onready var treasure: Pearls = $Treasure  # gone once it's taken
 @onready var _challenge: Array[Node] = $Challenge.get_children()
 
 
@@ -83,11 +83,11 @@ func _ready() -> void:
 	for one: Hoop in _challenge:
 		_connect_hoop(one)
 	npc.talked.connect(_talk)
-	treasure.talked.connect(_take_treasure)
-	treasure.on = false
+	treasure.amount = secret_prize
+	treasure.taken.connect(_on_treasure_taken)
+	treasure.reachable = false
 	if Game.recall(&"hoop_secret", false):
 		_open_secret(true)
-	treasure.visible = not Game.recall(&"hoop_treasure", false)
 	_add_counter()
 	_show_scores()
 
@@ -329,7 +329,8 @@ func _secret_room() -> Rect2:
 
 func _open_secret(quietly := false) -> void:
 	secret_door.open_up()
-	treasure.on = not Game.recall(&"hoop_treasure", false)
+	if is_instance_valid(treasure):
+		treasure.reachable = not Game.recall(&"hoop_treasure", false)
 	if quietly:
 		secret_cover.visible = false
 		return
@@ -338,9 +339,5 @@ func _open_secret(quietly := false) -> void:
 	create_tween().tween_property(secret_cover, "modulate:a", 0.0, 0.8)
 
 
-func _take_treasure() -> void:
-	Game.remember(&"hoop_treasure", true)
-	treasure.on = false
-	treasure.visible = false
-	PearlShower.pay(player, treasure.global_position + Vector2(0, -16), secret_prize)
+func _on_treasure_taken() -> void:
 	Game.said.emit("For whoever gets to a hundred\n+%d pearls" % secret_prize)

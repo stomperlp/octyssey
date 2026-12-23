@@ -39,6 +39,8 @@ window/stretch/mode="canvas_items"
 2d_physics/layer_7="snacks"
 2d_physics/layer_8="slick"
 2d_physics/layer_9="props"
+2d_physics/layer_10="breakable"
+2d_physics/layer_11="items"
 
 [rendering]
 

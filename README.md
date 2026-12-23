@@ -24,6 +24,8 @@ Things the game doesn't tell you yet:
 
 - **Arms.** Each arm uses the tool in its slot. An empty slot is a bare tentacle:
   press to send it out, press again to pull it back or to throw what it holds.
+- **Picking things up.** Scrap metal, pearls, abilities, tools and plankton all need a bare
+  tentacle. Walking over them does nothing.
 - **Catching.** Healthy creatures struggle, so weaken them first. A pink bar means
   you can eat it. Bigger ones need more arms: the dots above them show how many.
 - **Planting.** Point an arm into the surface you're on and it holds on there. Each
@@ -33,7 +35,8 @@ Things the game doesn't tell you yet:
 - **Slash down** in the air to bounce off enemies and spikes.
 - **Planks.** Down and jump drops through.
 - **Holes.** Up, standing in front of one. Blue-green rim with an arrow: to another room.
-  Golden rim with a pearl: rest and save. Plain dark ones: slip in, if you've learned to
+  A pearl inside: rest and save. The golden ones are for everyone, the small violet
+  ones only if you can squeeze. Plain dark ones: slip in, if you've learned to
   squeeze.
 
 - **The rock bench.** Press up in front of it with a rock in one arm and enough scrap metal,
@@ -59,7 +62,7 @@ All of that is in the settings too, on the tab "Debug".
 
 ## Saving
 
-Press up at a hole with a golden rim and a pearl in it: you slip in, which heals you and
+Press up at a hole with a pearl in it: you slip in, which heals you and
 saves, and come out again when you press a direction. Continue on
 the title screen brings you back there. Nothing else saves, so what you did since is lost
 when you quit. Dying brings you back there too, but you keep what you've found since.
@@ -88,7 +91,7 @@ Escape, then Settings; or from the title screen. What you change goes into
 | `autoload/` | `Settings` (settings.cfg), `Game` (what you own, travelling, restarting, saving), `Debug` |
 | `player/` | The octopus, its arms, and the lists of `Abilities`, `Tools`, `Materials` and `Recipes` |
 | `enemies/` | `Crawler` is the base of them all, `Attacker` of those with real attacks. The eel stands alone |
-| `levels/` | The rooms: `mothers_cave` (start), `reef`, `combat_room`, `eel_den`, `eel_cave`, `hoop_room` |
+| `levels/` | The rooms: `mothers_cave` (start), `cave_exit`, `reef`, `combat_room`, `eel_den`, `eel_cave`, `hoop_room` |
 | `world/` | What you put in a room: terrain, gates, save points, holes, pickups, rocks, hoops, fish, characters |
 | `ui/` | Title screen, settings, pause and tool menus, HUD, dialogs, the forge at the bench, boss bar, hitbox overlay |
 | `design/` | Notes and plans. Start with `Metroidvania plan.md` |
@@ -100,6 +103,7 @@ Escape, then Settings; or from the title screen. What you change goes into
   `Game.has(Abilities.YOURS)` in the player. The menu, the debug panel and pickups
   then know about it.
 - **A tool:** the same in `player/tools.gd`, plus an icon in `ui/textures/`.
+- **Another thing to pick up:** extend `Item` (`world/item.gd`) and fill in `_take`.
 - **A way to gain it:** put `world/pickup.tscn` in a level and set `gives`. In a boss
   room, call that pickup `Reward`. Anything else can call `Game.unlock(...)`.
 - **Someone to talk to:** put `world/talk_spot.tscn` in a level, connect to `talked` and
@@ -107,7 +111,9 @@ Escape, then Settings; or from the title screen. What you change goes into
 - **A dark room:** set `darkness` on the level, and light it with `world/glow.tscn`.
   `wordless` hides what holes and pickups are called. With `starts_in`, a new game begins
   inside that hole.
-- **A save point:** put `world/save_point.tscn` in a level, on the floor.
+- **A save point:** put `world/save_point.tscn` in a level, on the floor. `small` makes it one of
+  the violet ones.
+- **Waves of enemies:** `levels/cave_exit.gd` has a list of them at the top (`WAVES`).
 - **A way to another room:** `world/gate.tscn`, one in each room, pointing at each other.
 - **A breakable wall:** `world/breakable.tscn`, on the floor. `kind` says what it takes:
   weak a pebble, normal any weapon, strong a boulder (`world/rock.tscn`, put one nearby).

@@ -27,6 +27,7 @@ const LAYER_ONEWAY := 32  # planks: stand on from above only, tentacle passes th
 const LAYER_SNACKS := 64  # background critters: tentacle-only, eaten for ink
 const LAYER_SLICK := 128  # slick surfaces: solid, but you can only hang off them by your tentacles
 const LAYER_BREAKABLE := 512  # walls a slash can break (they're solid ground too)
+const LAYER_ITEMS := 1024  # things to take with you: tentacle-only (see Item)
 const LAYER_PROPS := 256  # pebbles and other things you can carry and throw
 
 const ATTACK_REACH := Vector2(42, 44)  # how far the slash sits from the body
@@ -1924,7 +1925,7 @@ func _apply_leash() -> void:
 		var from_held := global_position - arm.held.global_position
 		var over := from_held.length() - tentacle_range
 		var out := from_held.normalized()
-		if not arm.held is Snack:
+		if arm.held is not Snack and arm.held is not Item:
 			var carried := _is_carried(arm.held)
 			var taut := tentacle_range if carried else maxf(tether_snap, arm.near + 30.0)
 			var loose := taut - 30.0 if carried else maxf(taut * 0.55, arm.near)
@@ -2094,7 +2095,7 @@ func _surface_dir() -> Vector2:
 ## What a tentacle thrown right now would go for (also what the marker shows).
 func _pick_target(choices: Array[Vector2], plant: Vector2) -> Node2D:
 	if plant != Vector2.ZERO and Vector2(_input_x(), _input_y()).normalized() == plant:
-		return null  # straight into the surface: no doubt what you want
+		return _seek(plant, false, true)  # straight into the surface: that, or an item at your feet
 	# Two keys held: right between them
 	var dir := choices[0] if choices.size() == 1 else (choices[0] + choices[1]).normalized()
 	return _seek(dir, plant == Vector2.ZERO)
@@ -2109,7 +2110,7 @@ func _update_marker() -> void:
 
 ## The best thing to grab when pointing this way: near, and close to the middle.
 ## Critters drifting around only win if there's nothing better about.
-func _seek(dir: Vector2, snacks := true) -> Node2D:
+func _seek(dir: Vector2, snacks := true, only_items := false) -> Node2D:
 	_reach_shape.radius = tentacle_range
 	_reach_query.transform = Transform2D(0.0, global_position)
 	var best: Node2D = null
@@ -2118,7 +2119,7 @@ func _seek(dir: Vector2, snacks := true) -> Node2D:
 		var thing := hit["collider"] as Node2D
 		if thing == null or not (_is_hook(thing) or thing.has_method("grab")):
 			continue
-		if (thing.has_method("is_held") and thing.call("is_held")) or (thing is Snack and not snacks):
+		if (thing.has_method("is_held") and thing.call("is_held")) or (thing is Snack and not snacks) or (only_items and thing is not Item):
 			continue
 		if thing.has_method("is_slippery") and thing.call("is_slippery"):
 			continue  # no use
@@ -2131,7 +2132,7 @@ func _seek(dir: Vector2, snacks := true) -> Node2D:
 			continue
 		if to.length() > tentacle_range or not _in_sight(thing):
 			continue
-		var cost := to.length() + angle / spread * 60.0 + (100.0 if thing is Snack else 0.0) - (20.0 if thing is Crawler else 0.0) \
+		var cost := to.length() + angle / spread * 60.0 + (100.0 if thing is Snack else 0.0) - (20.0 if thing is Crawler or thing is Item else 0.0) \
 				+ (50.0 if thing is Crawler and (thing as Crawler).is_wary() else 0.0)
 		if thing == marker.grab_target:
 			cost -= 15.0  # don't flicker between two that are about as good
@@ -2268,7 +2269,7 @@ func _catch(arm: Arm, thing: Node2D) -> void:
 	elif thing.has_method("set_arms"):
 		_grab_creature(arm, thing)
 	else:
-		_attach(arm, thing)  # pebble or snack
+		_attach(arm, thing)  # pebble, snack or item
 		thing.call("grab")
 
 
@@ -2589,9 +2590,9 @@ func _meal() -> Node2D:
 
 
 ## Everything our arms are on that takes up room, in the order it was grabbed.
-## Snacks don't count: they go straight down.
+## Snacks and items don't count: they go straight to you.
 func _grabbed() -> Array[Node2D]:
-	var arms := _arms.filter(func(a: Arm) -> bool: return a.state == Tentacle.HOLD and is_instance_valid(a.held) and a.held is not Snack)
+	var arms := _arms.filter(func(a: Arm) -> bool: return a.state == Tentacle.HOLD and is_instance_valid(a.held) and a.held is not Snack and a.held is not Item)
 	arms.sort_custom(func(a: Arm, b: Arm) -> bool: return a.grab_order < b.grab_order)
 	var out: Array[Node2D] = []
 	for arm: Arm in arms:
@@ -2780,6 +2781,11 @@ func debug_queries() -> Array[Dictionary]:
 
 
 func _eat(arm: Arm, enemy: Node2D) -> void:
+	if enemy is Item:
+		_free_arm(arm)
+		_squash(Vector2(1.2, 0.85))
+		(enemy as Item).take(self)
+		return
 	var ink_gain: float = enemy.get("ink_value")
 	var healed: int = enemy.call("get_eaten")
 	heal(healed)
@@ -3151,9 +3157,9 @@ func _setup_queries() -> void:
 	_tent_query.shape = _tent_shape
 	_tent_query.collision_mask = LAYER_WORLD | LAYER_HOOKS | LAYER_SLICK
 	_reach_query.shape = _reach_shape
-	_reach_query.collision_mask = LAYER_ENEMIES | LAYER_SNACKS | LAYER_PROPS | LAYER_HOOKS
+	_reach_query.collision_mask = LAYER_ENEMIES | LAYER_SNACKS | LAYER_ITEMS | LAYER_PROPS | LAYER_HOOKS
 	_cone_query.shape = _cone_shape
-	_cone_query.collision_mask = LAYER_ENEMIES | LAYER_SNACKS | LAYER_PROPS
+	_cone_query.collision_mask = LAYER_ENEMIES | LAYER_SNACKS | LAYER_ITEMS | LAYER_PROPS
 	_hazard_shape.size = body_size + Vector2(48, 16)
 	_hazard_query.shape = _hazard_shape
 	_hazard_query.collision_mask = LAYER_HAZARDS

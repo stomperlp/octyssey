@@ -11,6 +11,7 @@ tags: [enemy]
 A [[Crawler]] that waddles after you once it sees you. It won't follow you off ledges, into walls or onto [[Spikes]]; it waits at the edge.
 
 # Where
+- [[Mother's Cave]]: one, near the end
 - [[The reef]]: one, at the start of the arena
 
 # See also

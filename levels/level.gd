@@ -13,6 +13,7 @@ extends Node2D
 ##   - hoops to throw pebbles through, and barriers they open (world/hoop.tscn, see hoop.gd)
 ##   - walls to break with pebbles, weapons or boulders (world/breakable.tscn, see breakable.gd),
 ##     and pearls to find (world/pearls.tscn)
+##   - scrap metal to make things from (world/scrap.tscn) and a bench for it (world/bench.tscn)
 ##   - pickups: abilities and tools to find (world/pickup.tscn, see pickup.gd)
 ## The camera limits follow the painted area.
 ##
@@ -30,7 +31,7 @@ extends Node2D
 ##   - round holes: a tunnel between the start, the upper path and the arena, and
 ##     one into the closed-off nook at the top right
 ##   - pickups for what you don't have (turn things off in the debug panel, F1):
-##     suckers on the ledge above the start, dash past the spikes, float at the far
+##     dash past the spikes, float at the far
 ##     end of the upper path, shield in the nook. Squeeze comes from the eel.
 
 const DARK := Color(0.12, 0.15, 0.26)

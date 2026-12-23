@@ -61,6 +61,8 @@ func make(n: float, last := Vector2.INF) -> Hoop:
 					hoop.position = flight[step]
 					hoop.rotation = (flight[step] - flight[step - 1]).angle() + _rng.randf_range(-0.6, 0.6) * hard
 					hoop.time_limit = maxf(time, _time_to_get_there(from))
+					if share_of_hits(hoop, flight) <= 0.0:
+						break
 					_last_from = from
 					hoop.way = {"from": from, "aim": aim, "lift": lift}
 					return hoop
@@ -70,6 +72,26 @@ func make(n: float, last := Vector2.INF) -> Hoop:
 		hoop.circle *= 0.5
 	push_error("No room for a hoop")
 	return hoop
+
+
+## How many of the moments it's there are good ones for this throw, from 0 to 1. (Before
+## it starts moving: where it is now is taken as its home.)
+static func share_of_hits(hoop: Hoop, flight: PackedVector2Array) -> float:
+	var good := 0
+	var all := 0
+	for start in range(0, int(hoop.time_limit * 60.0) - flight.size(), 6):
+		all += 1
+		var before := Vector2.INF
+		for i in flight.size():
+			var phase := PI * (start + i) / 60.0 / hoop.move_time
+			var at := hoop.position + hoop.move_by * (0.5 - 0.5 * cos(phase)) + Vector2(cos(phase) - 1.0, sin(phase)) * hoop.circle
+			var turned := hoop.rotation + deg_to_rad(hoop.turn_speed) * (start + i) / 60.0
+			var now := (flight[i] - at).rotated(-turned) / hoop.size
+			if before != Vector2.INF and (before.x < 0.0) != (now.x < 0.0) and absf(before.lerp(now, before.x / (before.x - now.x)).y) < Hoop.OPENING:
+				good += 1
+				break
+			before = now
+	return good / maxf(all, 1.0)
 
 
 ## The least it takes from where the last throw was. No hoop closes sooner than that.

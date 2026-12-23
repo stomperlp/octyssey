@@ -3,6 +3,7 @@ tags: [ability]
 ---
 Every arm without a [[Tools|tool]] is a bare tentacle. Two from the start, two [[More arms|more]] later. Each arm has its own button and works on its own.
 
+- **Pick things up:** [[Scrap metal]], [[Pearls]], [[Plankton]], and every new [[Abilities|ability]] or [[Tools|tool]]. Walking over them does nothing, so keep one arm bare.
 - **Grab and throw:** [[Pebbles and rocks|pebbles, rocks]] and enemies. Bigger ones take more arms: see [[Weight classes]].
 - **Eat:** weakened enemies, [[Fish]] and [[Plankton]]. See [[Eating]].
 - **Swing:** from [[Rings]], hand over hand.

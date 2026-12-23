@@ -9,9 +9,9 @@
 - [[Ship]]: planned area with a captain as its boss
 
 # What's in the game
-**[[Rooms]]:** [[Mother's Cave]], [[The reef]], [[The arena]], [[Kresnek's den]], [[Kresnek's cave]], [[The hoops]]
+**[[Rooms]]:** [[Mother's Cave]], [[The way out]], [[The reef]], [[The arena]], [[Kresnek's den]], [[Kresnek's cave]], [[The hoops]]
 
-**Characters:** [[Shelby]], [[Pia]], [[Old Tusk]], [[Bo]]
+**Characters:** [[Siblings]], [[Shelby]], [[Pia]], [[Old Tusk]], [[Bo]]
 
 **Bosses:** [[Kresnek the Devourer|Kresnek the Devourer]]
 

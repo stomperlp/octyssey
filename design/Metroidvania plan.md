@@ -95,10 +95,11 @@ Four ways to hand them out, from rare to common:
 ```
 Mother's Cave: two bare arms
    |
-  (first weapon: to be crafted)
+  first weapon: the slash, at the rock bench
    |
-  reef ----- Suckers (ledge above the start)
-   |  \----- Ink dash (past the spike pit, by bouncing)
+  the way out: three waves, then Suckers behind a hollow wall
+   |
+  reef ----- Ink dash (past the spike pit, by bouncing)
    |           \----- Float (upper path: Suckers + Ink dash)
    |
   combat room --- eel ----- Squeeze
@@ -112,10 +113,10 @@ fights the shield helped most against it, which is why it comes after.
 
 # Next
 
-- **Where the save holes go.** There are three [[Save holes|so far]]: at the
-  start of the reef, next to [[Shelby]], and right before the eel. How far apart they are decides how much a mistake costs.
+- **Where the save holes go.** There are five [[Save holes|so far]]: near the
+  end of [[Mother's Cave]], at both ends of the reef, next to [[Shelby]], and right before the eel. How far apart they are decides how much a mistake costs.
 - **One more use for each lock.** Nothing in the reef needs Float or the shield yet.
-- **A map.** Not needed for six [[Rooms|rooms]], but decide early whether it's found or drawn.
+- **A map.** Not needed for seven [[Rooms|rooms]], but decide early whether it's found or drawn.
 
 # Sources
 

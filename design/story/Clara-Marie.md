@@ -8,6 +8,7 @@ The octopus you play. Her name isn't said anywhere in the game yet.
 - The champion of [[Hephaistos]], so she knows how to smith.
 - [[Radula]] is her sister, and the strongest of the family.
 - Smaller and weaker than her siblings, and makes up for it by being crafty (see [[Theme]]).
+- The weakling who wasn't supposed to survive: her [[Siblings]] climb out of [[The way out]] without her.
 - Lives in the world of Homer's Odyssey.
 
 # Suggestions

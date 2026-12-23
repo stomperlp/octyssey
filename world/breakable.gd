@@ -30,6 +30,10 @@ const FADE_TIME := 0.6
 	set(value):
 		secret = value
 		_redraw()
+@export var sealed := false:  ## for now it's just rock: no cracks, and nothing breaks it
+	set(value):
+		sealed = value
+		_redraw()
 @export var cover: CanvasItem  ## fades away when it breaks
 
 var broken := false
@@ -58,7 +62,7 @@ func _ready() -> void:
 
 ## Something hit it, as hard as it takes to break a wall of that kind. Says if it broke.
 func strike(force: Kind) -> bool:
-	if broken:
+	if broken or sealed:
 		return false
 	if force < kind:
 		_shake_off()
@@ -106,6 +110,8 @@ func _draw_wall() -> void:
 			for y in range(16, int(size.y), 16):
 				_visual.draw_line(box.position + Vector2(0, y), box.position + Vector2(size.x, y), Color(line, 0.35), 1.0)
 		_visual.draw_rect(box.grow(-3.0 if kind == Kind.STRONG else -1.0), line, false, 6.0 if kind == Kind.STRONG else 2.0)
+	if sealed:
+		return
 	var random := RandomNumberGenerator.new()
 	random.seed = hash(size) + kind
 	for i in [5, 3, 1][kind]:

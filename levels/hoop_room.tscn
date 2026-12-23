@@ -13,6 +13,7 @@
 [ext_resource type="PackedScene" path="res://world/npc.tscn" id="11_npc"]
 [ext_resource type="PackedScene" path="res://world/score_board.tscn" id="12_board"]
 [ext_resource type="PackedScene" path="res://world/talk_spot.tscn" id="13_talk"]
+[ext_resource type="PackedScene" path="res://world/pearls.tscn" id="pearls"]
 
 [node name="HoopRoom" type="Node2D"]
 script = ExtResource("1_room")
@@ -238,18 +239,10 @@ turn_speed = 50.7
 [node name="SecretDoor" parent="." instance=ExtResource("9_barrier")]
 position = Vector2(1072, 640)
 
-[node name="Treasure" parent="." instance=ExtResource("13_talk")]
-position = Vector2(1150, 640)
-label = "Take it"
-
-[node name="Heap" type="Polygon2D" parent="Treasure"]
-color = Color(0.7, 0.66, 0.85, 1)
-polygon = PackedVector2Array(-34, 0, -26, -9, -17, -10, -12, -19, -4, -20, 0, -27, 7, -21, 13, -18, 18, -10, 27, -8, 34, 0)
-
-[node name="Shine" type="Polygon2D" parent="Treasure"]
-position = Vector2(0, -20)
-color = Color(0.95, 0.92, 1, 1)
-polygon = PackedVector2Array(9.0, 0.0, 8.3, 3.4, 6.4, 6.4, 3.4, 8.3, 0.0, 9.0, -3.4, 8.3, -6.4, 6.4, -8.3, 3.4, -9.0, 0.0, -8.3, -3.4, -6.4, -6.4, -3.4, -8.3, -0.0, -9.0, 3.4, -8.3, 6.4, -6.4, 8.3, -3.4)
+[node name="Treasure" parent="." instance=ExtResource("pearls")]
+position = Vector2(1150, 626)
+scale = Vector2(1.5, 1.5)
+remembered_as = &"hoop_treasure"
 
 [node name="SecretCover" type="Polygon2D" parent="."]
 z_index = 5

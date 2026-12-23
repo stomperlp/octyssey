@@ -1,0 +1,57 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/sibling.gd" id="1_sibling"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_spot"]
+size = Vector2(56, 60)
+
+[node name="Sibling" type="Area2D"]
+z_index = -1
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("1_sibling")
+npc_name = "Sibling"
+label = "Talk"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -30)
+shape = SubResource("RectangleShape2D_spot")
+
+[node name="Visual" type="Node2D" parent="."]
+
+[node name="Art" type="Sprite2D" parent="Visual"]
+
+[node name="Body" type="Node2D" parent="Visual"]
+
+[node name="Skin" type="Polygon2D" parent="Visual/Body"]
+color = Color(0.85, 0.5, 0.75, 1)
+polygon = PackedVector2Array(-9, -44, 9, -44, 14, -38, 14, -9, 11, 0, 7, -6, 3, 0, 0, -6, -3, 0, -7, -6, -11, 0, -14, -9, -14, -38)
+
+[node name="Eye" type="Polygon2D" parent="Visual/Body"]
+position = Vector2(6, -33)
+color = Color(0.1, 0.04, 0.1, 1)
+polygon = PackedVector2Array(-2, -3, 2, -3, 2, 3, -2, 3)
+
+[node name="Prompt" type="Label" parent="."]
+z_index = 20
+offset_left = -120.0
+offset_top = -76.0
+offset_right = 120.0
+offset_bottom = -52.0
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 14
+text = "Talk"
+horizontal_alignment = 1
+
+[node name="Bark" type="Label" parent="."]
+z_index = 20
+offset_left = -160.0
+offset_top = -96.0
+offset_right = 160.0
+offset_bottom = -70.0
+theme_override_colors/font_color = Color(1, 0.88, 0.5, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 17
+horizontal_alignment = 1

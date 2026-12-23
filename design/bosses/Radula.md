@@ -3,7 +3,7 @@ tags: [boss, idea]
 ---
 [[Clara-Marie]]'s sister, and the strongest one. The first boss of the game, but you don't have to fight her. Not built yet.
 
-- **Where:** the exit of [[Mother's Cave]].
+- **Where:** the exit of [[Mother's Cave]], so at the top of [[The way out]]. The game already knows whether you got there before most of your [[Siblings]].
 - **Named after** the toothed tongue octopuses and snails have.
 
 # Open

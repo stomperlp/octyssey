@@ -1772,7 +1772,7 @@ func _run_shield_drops_menu() -> void:
 		e.queue_free()
 		await frames(30)
 
-	# --- killed enemies leave snacks; touching them gives ink
+	# --- killed enemies leave snacks; a tentacle picks them up
 	player._invuln_t = 30.0
 	for s in _dropped_snacks():
 		s.queue_free()
@@ -1787,7 +1787,10 @@ func _run_shield_drops_menu() -> void:
 		_teleport(Vector2(drops[0].global_position.x, ground_y))
 		player.ink = 10.0
 		await frames(40)
-		check("walking over them refills ink (10 -> %.0f)" % player.ink, player.ink >= 10.0 + Crawler.DROPPED_SNACK_INK)
+		check("standing on them does nothing", player.ink == 10.0)
+		await tap("arm_%d" % (Game.loadout.find(Tools.NONE) + 1))
+		await frames(20)
+		check("a tentacle takes them and refills ink (10 -> %.0f)" % player.ink, player.ink >= 10.0 + Crawler.DROPPED_SNACK_INK)
 	for s in _dropped_snacks():
 		s.queue_free()
 	c = await _spawn_enemy_at("res://enemies/crawler.tscn", Vector2(9 * TILE, ground_y))

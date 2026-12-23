@@ -3,8 +3,8 @@ tags: [room]
 ---
 Where the game starts. A dark cave, lit by glowing plants. It teaches how to move without a word: every obstacle needs just one new thing. You begin inside a hole, with two bare [[Tentacles]] and nothing else.
 
-**Leads to:** [[The reef]]
-**Rest:** nowhere. Dying puts you back in the hole you started in, but broken walls stay broken.
+**Leads to:** [[The way out]]
+**Rest:** a big [[Save holes|save hole]] behind the brick wall. Until then, dying puts you back in the hole you started in, but broken walls stay broken.
 
 # What it teaches, in order
 1. **A direction:** out of the hole. Other keys do nothing. You can't get back in without [[Squeeze]].
@@ -17,11 +17,12 @@ Where the game starts. A dark cave, lit by glowing plants. It teaches how to mov
 8. **Going up:** a shaft with planks.
 9. **More [[Rings]]:** four in a row, then up to a ledge with more [[Guppy|guppies]].
 10. **Making something:** further up and back left are the second piece of [[Scrap metal]] and a [[Rock bench]]. Pick up a pebble and make the [[Slash]].
-11. **Using it:** a brick [[Breakable walls|wall]] is in the way out. Only a weapon breaks it.
+11. **Using it:** a brick [[Breakable walls|wall]] is in the way. Only a weapon breaks it. Behind it you can rest.
+12. **First real enemies:** one [[Crawler]]. Then a [[Waddler]] and a [[Crawler]] together. Steps keep them apart.
 
-No climbing in here: [[Suckers]] come later.
+No climbing in here: [[Suckers]] come in [[The way out]].
 
 > [!question]- Secret
 > From the top of the shaft, throw a [[Pebbles and rocks|pebble]] at the fine cracks across the shaft. Behind the [[Breakable walls|wall]] are 30 [[Pearls]].
 
-[[Radula]] is meant to wait at the exit. The hatching from [[Theme]] could happen here.
+The hatching from [[Theme]] could happen here.

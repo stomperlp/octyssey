@@ -4,12 +4,9 @@ extends StaticBody2D
 ## snatch it with the tentacle (a tap is enough) and eat it for a bit of ink.
 ## Grows back after a while. Place snack.tscn in a level (the script alone has
 ## no shape or visuals).
-## Dead enemies drop some too (pop_out): those sink to the floor, are picked up by
-## just touching them, and don't grow back.
+## Dead enemies drop some too (pop_out): those sink to the floor and don't
+## grow back.
 
-const PICKUP_DELAY := 0.35  # so you see them pop out first
-const PICKUP_RADIUS := 30.0
-const MAGNET_RADIUS := 70.0
 const DROP_LIFETIME := 15.0
 
 @export var icon: Texture2D  ## shown in the hotbar when grabbed; empty = drawn from its shapes
@@ -57,15 +54,6 @@ func _update_dropped(delta: float) -> void:
 		queue_free()
 		return
 	visible = _age < DROP_LIFETIME - 3.0 or fmod(_age, 0.25) < 0.15  # blinks before it's gone
-	var player := get_tree().get_first_node_in_group("player") as Player
-	if player != null and _age > PICKUP_DELAY:
-		var distance := global_position.distance_to(player.global_position)
-		if distance < PICKUP_RADIUS:
-			player.swallow(self)
-			return
-		if distance < MAGNET_RADIUS:
-			global_position = global_position.move_toward(player.global_position, 220.0 * delta)
-			return
 	_drop_velocity.x = move_toward(_drop_velocity.x, 0.0, 120.0 * delta)
 	_drop_velocity.y = minf(_drop_velocity.y + 320.0 * delta, 110.0)
 	var hit := move_and_collide(_drop_velocity * delta)

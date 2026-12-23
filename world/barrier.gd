@@ -3,7 +3,7 @@ extends StaticBody2D
 ## Blocks the way until every Hoop whose `opens` is this one's `id` is lit. Then it sinks
 ## away for good (until you come back into the room). The dots on it show how many hoops
 ## there are and how many are lit.
-## Without an `id` it only opens when told to (open_up).
+## Without an `id` it only opens and shuts when told to (open_up, close).
 ## It fills a doorway three tiles high; its origin is on the floor, in the middle.
 
 const OPEN_TIME := 0.45
@@ -11,6 +11,7 @@ const DOT_DIM := Color(0.5, 0.42, 0.55)
 const DOT_LIT := Color(1.0, 0.85, 0.45)
 
 @export var id := &""
+@export var starts_open := false
 
 var open := false
 var _lit := 0
@@ -25,6 +26,11 @@ func _ready() -> void:
 	collision_layer = Player.LAYER_WORLD
 	collision_mask = 0
 	_dots.draw.connect(_draw_dots)
+	if starts_open:
+		open = true
+		_visual.scale.y = 0.0
+		_dots.modulate.a = 0.0
+		($CollisionShape2D as CollisionShape2D).disabled = true
 	look_at_hoops.call_deferred()  # once they're all there
 
 
@@ -51,6 +57,15 @@ func open_up() -> void:
 	var tween := create_tween().set_parallel()
 	tween.tween_property(_visual, "scale:y", 0.0, OPEN_TIME).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	tween.tween_property(_dots, "modulate:a", 0.0, OPEN_TIME)
+
+
+## Comes up out of the floor again.
+func close() -> void:
+	if not open:
+		return
+	open = false
+	($CollisionShape2D as CollisionShape2D).set_deferred("disabled", false)
+	create_tween().tween_property(_visual, "scale:y", 1.0, OPEN_TIME * 0.5).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 
 
 func _draw_dots() -> void:

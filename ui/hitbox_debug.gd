@@ -77,7 +77,7 @@ func _kind(body: CollisionObject2D, cs: CollisionShape2D) -> String:
 		return "enemy"
 	if layer & Player.LAYER_HOOKS:
 		return "hook"
-	if layer & Player.LAYER_SNACKS:
+	if layer & (Player.LAYER_SNACKS | Player.LAYER_ITEMS):
 		return "snack"
 	if layer & Player.LAYER_SLICK:
 		return "slick"

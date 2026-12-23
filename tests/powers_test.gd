@@ -32,7 +32,7 @@ func _gaining() -> void:
 		if thing is Pickup:
 			pickups.append(thing)
 	check("what you have already isn't lying around (%d pickups)" % pickups.size(),
-		pickups.size() == 4 and pickups.all(func(p: Pickup) -> bool: return not p.visible))
+		pickups.size() == 3 and pickups.all(func(p: Pickup) -> bool: return not p.visible))
 
 	# --- without them
 	for pickup in pickups:
@@ -69,7 +69,11 @@ func _gaining() -> void:
 	for pickup in pickups:
 		player.global_position = pickup.global_position
 		await frames(4)
-		check("touching it gives you: %s" % Unlocks.title(pickup.gives), Game.has(pickup.gives) and not pickup.visible)
+		check("touching it does nothing", not Game.has(pickup.gives))
+		player.global_position = pickup.global_position
+		await tap("arm_%d" % (Game.loadout.find(Tools.NONE) + 1))
+		await frames(12)
+		check("a tentacle gives you: %s" % Unlocks.title(pickup.gives), Game.has(pickup.gives) and not pickup.visible)
 	check("a new tool goes into its arm from settings.cfg", Game.loadout[0] == Tools.SHIELD)
 	await frames(20)
 	check("...and a note says how it works", level.hud._note.modulate.a > 0.5 and Unlocks.title(Tools.SHIELD) in level.hud._note.text)

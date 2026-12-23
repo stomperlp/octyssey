@@ -11,6 +11,7 @@ tags: [enemy]
 Too heavy for one [[Tentacles|tentacle]]. Carrying it slows you to about half speed, and it doesn't fly far when thrown. Weaken it first, or it breaks free and hits you on the way out.
 
 # Where
+- [[The way out]]: one, in the last wave
 - [[The reef]]: one, in the arena
 
 # See also

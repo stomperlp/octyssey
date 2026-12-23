@@ -21,6 +21,7 @@ func _ready() -> void:
 	await _nowhere_to_write()
 	_old_name()
 	await _materials()
+	await _small_hole()
 	finish()
 
 
@@ -275,6 +276,26 @@ func _materials() -> void:
 	Game.new_game()
 	await frames(60)
 	check("a new game starts without any", Game.material(Materials.SCRAP) == 0)
+
+
+## The violet ones are only for who can squeeze.
+func _small_hole() -> void:
+	Game.travel(REEF, "GateToCave", _player())
+	await frames(60)
+	await _rest("SaveStart")
+	var small := _spot("SaveDeep")
+	_player().global_position = small.arrival_position(40.0)
+	await frames(10)
+	await tap("move_up")
+	await frames(10)
+	check("a small save hole is too tight at first (%s)" % _note(), _player().hole() == null and Game.rest_gate == "SaveStart" and _note() == "Too tight for you")
+	Game.unlock(Abilities.SQUEEZE)
+	await tap("move_up")
+	await frames(20)
+	check("...until you can squeeze", _player().hole() != null and Game.rest_gate == "SaveDeep" and SaveFile.read()["gate"] == "SaveDeep")
+	await tap("move_left")
+	await frames(20)
+	check("...and you come out on your feet", _player().hole() == null and _player().is_on_floor())
 
 
 func _nowhere_to_write() -> void:
