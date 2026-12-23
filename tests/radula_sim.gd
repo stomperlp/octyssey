@@ -1,10 +1,11 @@
 extends TestCase
 ## Tuning aid for Radula: simulated players fight her with the slash, the suckers and full
 ## health, like someone who rested first. They press real keys, and we count how it goes.
-##   godot --headless --fixed-fps 60 --path . res://tests/radula_sim.tscn -- SEED PLAYER [fury] [setting=value...]
+##   godot --headless --fixed-fps 60 --path . res://tests/radula_sim.tscn -- SEED PLAYER [fury] [first] [setting=value...]
 ## PLAYER is new, average, good, great or perfect. They differ in how fast they notice what she's up to
 ## and how often they misread it completely. They know her attacks and think a second
 ## ahead (_plan): where will I be, where will she be? They use neither rocks nor walls.
+## With "first" they have never seen her new attacks in the second fight.
 ## setting=value tries out a change to her, e.g. fury_health=200.
 
 const MOUTH := "res://levels/cave_mouth.tscn"
@@ -35,6 +36,7 @@ var _seen_state := -1
 var _seen_attack := -1
 var _seen_t := 0.0
 var _misread := false
+var _first_try := false  # doesn't know her new attacks yet, and gets every third one wrong at first
 var _plan_now := [0, false]
 var _blobs := {}  # what flies around: since when
 
@@ -47,6 +49,7 @@ func _ready() -> void:
 	_react = PLAYERS[who][0]
 	_slips = PLAYERS[who][1]
 	var fury := "fury" in args
+	_first_try = "first" in args
 	var wins := 0
 	var hearts := 0
 	var time := 0.0
@@ -109,7 +112,8 @@ func _play() -> void:
 	_swing -= 1
 	if _her.state != _seen_state or _her.attack != _seen_attack:
 		if _her.attack != _seen_attack:
-			_misread = randf() < _slips
+			var new_to_us: bool = _first_try and _her._showing and _her.attack not in [Radula.Attack.GRAB, Radula.Attack.SLAP]
+			_misread = randf() < (maxf(_slips, 0.3) if new_to_us else _slips)
 		if _her.attack != _seen_attack or _her.state != Radula.State.STRIKE:
 			_seen_t = 0.0  # (you saw a strike coming)
 		_seen_state = _her.state

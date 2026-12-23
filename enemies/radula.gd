@@ -9,12 +9,14 @@ extends AnimatableBody2D
 ##            GRAB   throws two arms at you. Caught, you're hurt and stuck until you slash
 ##                   yourself loose. Too slow, and she slams you against a wall
 ##            SLAP   up close: sweeps a wide area on one side of her with four arms
-##            A rock thrown at her while she isn't attacking, she catches (and drops).
+##            TOSS   a rock thrown at her while she isn't attacking, she catches and throws back
 ##            She's careful: keeps her distance and takes her time. Below half health she's
-##            the opposite: comes after you, slaps twice, and throws your rocks back (TOSS).
+##            the opposite: comes after you, and slaps twice.
 ##   CALM     walks around the same way, but does nothing and doesn't hurt. Hit her
 ##            (`provoked`) and it's on again:
-##   FURY     not meant to be won. All different attacks, with hardly a break:
+##   FURY     you only get this one once, so she eases into it: first the grab and the slap
+##            you know, then each new attack once, slower than later (SHOW). After that
+##            it's all of them in any order:
 ##            WHIRL  rolls along the floor and up the walls. Jump over her
 ##            WEB    hangs in the middle of the room and shoots all eight arms out
 ##            INK    spits a fan of ink, twice
@@ -56,9 +58,10 @@ const CATCHER := 4
 const CATCH_RANGE := 105.0
 const PERSONAL_SPACE := 88.0
 const WEB_ARMS := 8
+const SHOW: Array[Attack] = [Attack.GRAB, Attack.SLAP, Attack.WHIRL, Attack.POUND, Attack.WEB, Attack.INK]
 
 @export var test_health := 100
-@export var fury_health := 230
+@export var fury_health := 170
 @export_range(0.0, 1.0, 0.05) var enrage_at := 0.5
 
 @export_group("Moving")
@@ -72,33 +75,35 @@ const WEB_ARMS := 8
 @export var flee_every := 2.6
 
 @export_group("The test")
-@export var rest_careful := Vector2(1.2, 1.9)  ## between two attacks: shortest and longest
-@export var rest_fierce := Vector2(0.55, 0.95)
-@export var fierce_tempo := 1.25  ## how much faster her attacks are below half health
+@export var rest_careful := Vector2(0.6, 1.0)  ## between two attacks: shortest and longest
+@export var rest_fierce := Vector2(0.3, 0.55)
+@export var fierce_tempo := 1.2  ## how much faster her attacks are below half health
 @export var hits_per_opening := 4  ## then she gets away
 @export var grab_range := 330.0
-@export var grab_windup := 0.8
+@export var grab_windup := 0.95
 @export var grab_lock := 0.22  ## doesn't follow you any more this long before
-@export var grab_speed := 950.0
-@export var grab_gap := 0.26  ## until the second arm
+@export var grab_speed := 800.0
+@export var grab_gap := 0.32  ## until the second arm
 @export var grab_lag := 0.24  ## the second one goes where you were this long ago...
 @export var fierce_lag := 0.13  ## ...below half health
 @export var hold_time := 1.0  ## to slash yourself loose
 @export var cut_damage := 4
 @export var slap_range := 125.0
 @export var slap_reach := 135.0
-@export var slap_windup := 0.85
-@export var slap_time := 0.16
-@export var toss_windup := 0.6
-@export var toss_speed := 760.0
+@export var slap_windup := 1.2
+@export var slap_time := 0.26
+@export var toss_windup := 0.85
+@export var toss_speed := 680.0
 @export var recover_careful := 1.15
 @export var recover_fierce := 0.75
 
 @export_group("Fury")
 @export var fury_rest := Vector2(0.15, 0.4)
+@export var show_tempo := 0.8  ## while she shows each attack once
+@export var show_recover := 1.25  ## and how much longer her breaks are then
 @export var fury_tempo := 1.0
-@export var frantic_tempo := 1.25  ## below half health
-@export var fury_recover := 0.95
+@export var frantic_tempo := 1.1  ## below half health
+@export var fury_recover := 1.1
 @export var whirl_windup := 0.55
 @export var whirl_speed := 560.0
 @export var whirl_distance := 1700.0
@@ -109,7 +114,7 @@ const WEB_ARMS := 8
 @export var ink_spread := 0.42  ## between two blobs (radians): you have to fit through
 @export var pound_hang := 0.45
 @export var pound_speed := 1200.0
-@export var wave_speed := 380.0
+@export var wave_speed := 340.0
 
 var mood := Mood.AWAY
 var state := State.ROAM
@@ -139,6 +144,8 @@ var _opening_hits := 0
 var _last := Attack.NONE
 var _side := 1.0
 var _aim := Vector2.RIGHT
+var _to_show: Array[Attack] = []
+var _showing := false  # this attack is one of those
 var _again := 0  # follow-ups still to come
 var _leap_from := Vector2.ZERO
 var _leap_over := Vector2.ZERO
@@ -200,6 +207,8 @@ func test() -> void:
 func fury() -> void:
 	_fight(Mood.FURY, fury_health)
 	_tired_t = HEAD_START
+	_to_show = SHOW.duplicate()
+	_showing = true
 	_enter(State.ROAR)
 
 
@@ -408,6 +417,8 @@ func _enter(to: State) -> void:
 
 func _tempo() -> float:
 	if mood == Mood.FURY:
+		if _showing:
+			return show_tempo
 		return frantic_tempo if angry else fury_tempo
 	return fierce_tempo if angry else 1.0
 
@@ -596,14 +607,23 @@ func _choose_attack() -> bool:
 	if player.is_hidden() or player.is_caught():
 		return false
 	if mood == Mood.FURY:
-		var picks: Array[Attack] = [Attack.WHIRL, Attack.WEB, Attack.INK, Attack.POUND]
-		picks.erase(_last)
-		_start(picks.pick_random())
+		var picks := _to_show.slice(0, 1) if not _to_show.is_empty() else SHOW.duplicate()
+		if picks.size() > 1:
+			picks.erase(_last)
+		var pick: Attack = picks.pick_random()
+		if pick == Attack.GRAB and far > grab_range * 0.9:
+			_goal = _track_at(player.global_position)  # comes closer first
+			_rest_t = 0.1
+			return false
+		_showing = not _to_show.is_empty()
+		_to_show.erase(pick)
+		if pick == Attack.SLAP and far > slap_range:
+			_leap_next_to_you(pick)
+		else:
+			_start(pick)
 		return true
 	if angry and far > slap_range and far < 420.0 and randf() < 0.45 and _last != Attack.SLAP:
-		# Right at you. Lands next to you, not on you
-		var beside := player.global_position.x + (-80.0 if global_position.x < player.global_position.x else 80.0)
-		_leap_at(Vector2(clampf(beside, _track().position.x, _track().end.x), _track().end.y), Attack.SLAP)
+		_leap_next_to_you(Attack.SLAP)
 		return true
 	if far < slap_range:
 		_start(Attack.SLAP)
@@ -614,6 +634,11 @@ func _choose_attack() -> bool:
 		_rest_t = 0.15
 		return false
 	return true
+
+
+func _leap_next_to_you(what: Attack) -> void:
+	var beside := player.global_position.x + (-80.0 if global_position.x < player.global_position.x else 80.0)
+	_leap_at(Vector2(clampf(beside, _track().position.x, _track().end.x), _track().end.y), what)
 
 
 func _start(what: Attack) -> void:
@@ -637,16 +662,16 @@ func _begin(what: Attack) -> void:
 	_aim = (player.global_position - global_position).normalized()
 	match what:
 		Attack.SLAP:
-			_again = 1 if angry else 0
+			_again = 1 if angry and not _showing else 0
 			_take_arms(SLAPPERS)
 		Attack.GRAB:
 			_take_arms(GRABBERS)
 		Attack.TOSS:
 			_take_arms([CATCHER])
 		Attack.INK:
-			_again = 1
+			_again = 0 if _showing else 1
 		Attack.WEB:
-			_again = 1 if angry else 0
+			_again = 1 if angry and not _showing else 0
 			_web_turn = _aim.angle()
 			_take_arms(range(WEB_ARMS))
 	_enter(State.WINDUP)
@@ -711,7 +736,6 @@ func _launch() -> void:
 			if is_instance_valid(_rock):
 				_tossed = _rock
 				_rock = null
-				_tossed.release_hold()
 				_tossed.throw(_aim * toss_speed + Vector2(0, -50))
 			_recover(0.6)
 		Attack.INK:
@@ -864,7 +888,7 @@ func _recover(share: float) -> void:
 
 
 func _recover_time() -> float:
-	return _recover_share * (fury_recover if mood == Mood.FURY else recover_fierce if angry else recover_careful)
+	return _recover_share * (fury_recover * (show_recover if _showing else 1.0) if mood == Mood.FURY else recover_fierce if angry else recover_careful)
 
 
 func _end_attack() -> void:
@@ -909,7 +933,7 @@ func _watch_rocks(delta: float) -> void:
 		if state in [State.ROAM, State.LEAP] or mood == Mood.CALM:
 			_move_tip(CATCHER, global_position + _up * 48.0 + Vector2(0, -8), delta)
 		if state == State.ROAM and _rock_t > 0.35:
-			if mood == Mood.TEST and angry:
+			if mood == Mood.TEST:
 				_begin(Attack.TOSS)
 			elif _rock_t > 0.7:
 				_drop_rock()
@@ -978,17 +1002,17 @@ func _animate(delta: float) -> void:
 	_signs.queue_redraw()
 
 
-## What she's about to do, for whoever looks closely. In FURY only the web shows.
+## What she's about to do, for whoever looks closely.
 func _draw_signs() -> void:
 	if state != State.WINDUP or not is_fighting():
 		return
 	var part := clampf(_t / _windup_time(), 0.0, 1.0)
 	match attack:
-		Attack.GRAB:
+		Attack.GRAB, Attack.TOSS:
 			var locked := _windup_time() - _t <= grab_lock
 			if not angry or locked:
 				_signs.draw_dashed_line(_aim * 40.0, _aim * grab_range, Color(GLINT, 0.65 if locked else 0.25 * part), 2.0, 9.0)
-			for i in GRABBERS:
+			for i: int in GRABBERS if attack == Attack.GRAB else [CATCHER]:
 				_signs.draw_circle(_signs.to_local(_arms[i].tip), 5.0 + 3.0 * part, Color(GLINT, part))
 		Attack.SLAP:
 			var fan := PackedVector2Array([Vector2.ZERO])

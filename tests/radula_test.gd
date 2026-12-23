@@ -119,14 +119,8 @@ func _rocks() -> void:
 			check("while she's catching her breath, it hits", not caught and her.health < before)
 		else:
 			check("she catches a rock thrown at her", caught and her.health == before)
-			check("...and lets it drop", await until(func() -> bool: return not pebble.is_held(), 120))
-			await frames(30)
-			her.angry = true
-			her._rock = pebble
-			her._rock_t = 0.0
-			pebble.grab()
-			check("angry, she throws it back", await until(func() -> bool: return her.attack == Radula.Attack.TOSS, 60) and await until(func() -> bool: return pebble.is_flying(), 60))
-			her.angry = false
+			check("...and throws it at you, careful or not", not her.angry and await until(func() -> bool: return her.attack == Radula.Attack.TOSS, 60)
+				and await until(func() -> bool: return pebble.is_flying() and pebble.linear_velocity.x < 0.0, 80))
 		pebble.queue_free()
 		await frames(2)
 	her._enter(Radula.State.ROAM)
@@ -188,21 +182,28 @@ func _calm() -> void:
 	_room().radula.take_hit(4, Vector2.RIGHT)
 	check("hit her, and she's furious", await until(func() -> bool: return get_tree().paused, 30))
 	await _read_on()
+	await frames(60)
+	check("hit from the entrance, she waits until you come in", _room().radula.mood == Radula.Mood.WAITING and _room().door_in.open)
+	_stand(Vector2(600, 491))
 	check("...the doors shut again", await until(func() -> bool: return _room().radula.mood == Radula.Mood.FURY, 30) and not _room().door_out.open)
 
 
 func _thrown_out() -> void:
 	print("  -- the second fight --")
 	var her := _room().radula
-	var seen := {}
+	var seen: Array[Radula.Attack] = []
+	var slow := true
 	_player()._invuln_t = 1000.0
-	for i in 60 * 40:
-		if her.attack != Radula.Attack.NONE:
-			seen[her.attack] = true
+	for i in 60 * 60:
+		if her.attack != Radula.Attack.NONE and (seen.is_empty() or her.attack != seen[-1]):
+			seen.append(her.attack)
+			slow = slow and (her._tempo() < 1.0) == (seen.size() <= Radula.SHOW.size())
 		check_quietly(_room().arena.grow(-10.0).has_point(her.global_position), "she stays in the room")
+		if seen.size() > Radula.SHOW.size() + 2:
+			break
 		await get_tree().physics_frame
-	var fresh := [Radula.Attack.WHIRL, Radula.Attack.WEB, Radula.Attack.INK, Radula.Attack.POUND]
-	check("all her attacks are new ones (%s)" % [seen.keys()], fresh.all(func(a: Radula.Attack) -> bool: return seen.has(a)) and seen.size() == fresh.size())
+	check("she shows each attack once, the ones you know first (%s)" % [seen], seen.slice(0, Radula.SHOW.size()) == Radula.SHOW)
+	check("...slower than after that, when she mixes them", slow and seen.size() > Radula.SHOW.size() + 2)
 	_player()._invuln_t = 0.0
 	_player().take_damage(99, Vector2.ZERO)
 	await frames(5)
@@ -356,10 +357,10 @@ func _read_on() -> void:
 		await frames(4)
 
 
-## Goes on to the question, picks an answer and reads the rest.
-func _answer(second: bool) -> void:
+## Goes on to the question, picks an answer (fighting is the first one) and reads the rest.
+func _answer(fight: bool) -> void:
 	await until_menu(func() -> bool: return _dialog() != null and _dialog()._answers.visible)
-	if second:
+	if not fight:
 		await _menu_tap("move_down")
 	await _menu_tap("jump")
 	for i in 6:
@@ -403,6 +404,7 @@ func _start_fury() -> void:
 	_room().radula.take_hit(4, Vector2.RIGHT)
 	await until(func() -> bool: return get_tree().paused, 30)
 	await _read_on()
+	_stand(Vector2(600, 491))
 	await until(func() -> bool: return _room().radula.is_fighting(), 60)
 
 

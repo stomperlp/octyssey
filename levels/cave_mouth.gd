@@ -6,7 +6,7 @@ extends Level
 ##   agree with her       she lets you stay inside, and you can talk to her again
 ##   disagree             a fight. Lose it, and you wake up in the save hole right here
 ##   win                  she believes you and the way is free. She keeps walking around
-##   hit her after that   a second one, not meant to be won. Lose it, and she throws you out
+##   hit her after that   a second one, harder, and there's only this one try. Lose it, and she throws you out
 ##                        into the reef. Win it, and you've slashed off one of her tentacles;
 ##                        she lies there, badly hurt
 ##   hit her once more    she's dead. Leave instead, and she's against you from now on
@@ -15,7 +15,7 @@ extends Level
 signal fate_changed(fate: Radula.Fate)  ## for whatever the story does with it
 
 const STOP_AT := 165.0  # she speaks up when you're this close
-const STAY := 0
+const STAY := 1  # (the first answer is the one you get by just pressing on)
 const LOST_BEFORE := &"radula_won_once"
 const LINES_STOP: Array[String] = [
 	"[Placeholder] Stop. That's far enough, little one.",
@@ -30,7 +30,7 @@ const LINES_WON: Array[String] = ["[Placeholder] ...Okay. I believe you. You're 
 const LINES_ANGRY: Array[String] = ["[Placeholder] You hit me? After I let you go?", "[Placeholder] Then I won't be careful any more."]
 const LINES_THROWN_OUT: Array[String] = ["[Placeholder] I should never have tried to help you.", "[Placeholder] Out. I hope you die out there."]
 const LINES_HURT: Array[String] = ["[Placeholder] My arm... What are you?", "[Placeholder] Just go."]
-const ANSWERS: Array[String] = ["Stay inside", "I'm strong enough"]
+const ANSWERS: Array[String] = ["I'm strong enough", "Stay inside"]
 const REEF := "res://levels/reef.tscn"
 const REEF_GATE := "GateToCave"
 
@@ -164,9 +164,13 @@ func _on_provoked() -> void:
 	if _busy:
 		return
 	_busy = true
-	_shut(true)
 	radula.catch_breath()
 	await Dialog.say(self, Radula.NAME, LINES_ANGRY)
+	while player.global_position.x < arena.position.x + 24.0 or player.global_position.x > arena.end.x - 24.0:  # (hit with a rock from the entrance)
+		await get_tree().physics_frame
+		if not is_inside_tree():
+			return
+	_shut(true)
 	player.spared = true
 	bar.start_over("%s, furious" % Radula.NAME)
 	radula.fury()
