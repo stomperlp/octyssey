@@ -470,7 +470,7 @@ tint = 3
 [node name="Coral18" parent="Corals" instance=ExtResource("coral")]
 position = Vector2(1408, 544)
 form = 0
-size = Vector2(130, 170)
+size = Vector2(110, 64)
 look = 7
 tint = 0
 hanging = true

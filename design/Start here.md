@@ -44,6 +44,6 @@ How they work: [[Weight classes]], [[Attacks and openings]]
 **Menu:** [[The menu]], [[The map]], [[The bag]]
 
 # Working on it
-[[Building rooms]], [[Testing]]
+[[Building rooms]], [[Testing]], [[Open questions]]
 
 Notes tagged `#idea` aren't really in the game yet.

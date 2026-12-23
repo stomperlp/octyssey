@@ -369,6 +369,8 @@ func _lean_room(dir: Vector2) -> float:
 ## in direction `dir`? Where it is, and where we'd be on the next side. `level` is
 ## how far away along `surface` the surface lies. Empty if there's no way round.
 func _find_corner(surface: Vector2, dir: Vector2, level: float, ahead: float) -> Dictionary:
+	if dir != Vector2.UP and not Game.has(Abilities.WALL_CLING):
+		return {}  # round there is a wall or a ceiling, and we can't hold on to those yet
 	var here := dir * _player.global_position.dot(dir)
 	_foot_ray.collision_mask = Player.SOLID
 	_foot_ray.hit_from_inside = true  # (starting inside the ground means no corner yet)

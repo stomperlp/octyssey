@@ -307,6 +307,7 @@ func _swing(edge: float, to: float) -> bool:
 
 
 func _the_shaft() -> void:
+	await _no_way_round_corners()
 	check("nothing in here teaches you to climb", _level().find_children("*", "Pickup", true, false).is_empty() and not Game.has(Abilities.WALL_CLING))
 	_player().global_position = Vector2(156.0 * TILE, _y(18) - 20.5)
 	await frames(20)
@@ -542,3 +543,29 @@ func _forge() -> Forge:
 		if child is Forge and not child.is_queued_for_deletion():
 			return child
 	return null
+
+
+## Arms planted on the ground carry you round its edges, but not onto a wall you can't hold.
+func _no_way_round_corners() -> void:
+	var me := _player()
+	var was := me.global_position
+	me.global_position = Vector2(90.4, 41.3) * TILE
+	me.velocity = Vector2.ZERO
+	await frames(30)
+	for arm: String in ["arm_1", "arm_2"]:
+		Input.action_press("move_down")
+		await hold(arm, 3)
+		Input.action_release("move_down")
+		await frames(8)
+	var planted := me.grips.arms.size()
+	await hold("move_up", 20)
+	Input.action_press("move_up")
+	await hold("move_left", 60)
+	Input.action_release("move_up")
+	await frames(30)
+	check("planted arms don't bring you onto a wall without the Suckers", planted > 0 and me.state not in [Player.State.CLING, Player.State.CEILING])
+	me.grips.let_go()
+	me.state = Player.State.NORMAL
+	me.global_position = was
+	me.velocity = Vector2.ZERO
+	await frames(30)
