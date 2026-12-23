@@ -13,6 +13,8 @@ F6 in the game shows: red hurts you, white is yours (the [[Slash]], a [[Pebbles 
 
 F6 in the Godot editor is something else: it plays only the room that's open. Then you have everything, and nothing is saved.
 
+**On another computer:** Godot has to import the project once before the game starts, or there are only errors. How to do that is in the `README.md`.
+
 **Tests**
 - `tests/run.sh` runs all of them. Every room is checked for things that can't be reached or don't work, a new one too.
 - `tests/test_room.tscn` is a room with a spot for every way of moving and a plain test enemy of every [[Weight classes|weight class]]. Open it in Godot and press F6. It was [[The reef]] before.

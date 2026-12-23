@@ -1,9 +1,47 @@
 # Octyssey: little bit squid
 
-A 2D metroidvania in Godot 4.8, set in the world of the Odyssey. You're a small octopus with eight arms, four of
-which can hold tools so far. All art is placeholder.
+A 2D metroidvania set in the world of the Odyssey, made with [Godot](https://godotengine.org) 4.8. You're a small
+octopus with eight arms, four of which can hold tools so far. Grab, throw and eat what lives down there, swing from
+rings, climb with your suckers, and get past your sister.
 
-Open the folder in Godot and press play, or run `godot --path .`
+It's an early version: you can play from the first cave to the first two bosses. All art is placeholder, and there's
+no sound yet. [`devlog/v0.0.1`](devlog/v0.0.1) has short clips from early on.
+
+**In here:** [Running it](#running-it) · [Playing](#playing) · [Testing](#testing) · [Saving](#saving) ·
+[Settings](#settings) · [Where things are](#where-things-are) ·
+[Building rooms](#building-rooms-in-the-editor) · [Adding things](#adding-things)
+
+## Running it
+
+There's no finished download yet, so you run it with Godot. That's free, and needs no installation.
+
+1. **Get Godot 4.8** or newer from [godotengine.org/download](https://godotengine.org/download). The standard
+   version is enough, you don't need the .NET one. On Arch Linux: `sudo pacman -S godot`
+2. **Get the game**, as a [ZIP](https://github.com/stomperlp/octyssey/archive/refs/heads/v0.0.1.zip) that you unpack, or with git:
+   ```sh
+   git clone -b v0.0.1 https://github.com/stomperlp/octyssey.git
+   ```
+3. **Open it:** start Godot, click *Import*, and choose the file `project.godot` in the game's folder. The first
+   time takes a moment, because Godot looks through all the files.
+4. **Play:** press F5, or the play button at the top right.
+
+Or without the editor, from a terminal in the game's folder:
+
+```sh
+godot --headless --import   # only the first time, and after an update
+godot --path .
+```
+
+(If Godot isn't installed but only downloaded, write the path to that file instead of `godot`.)
+
+**If something's wrong**
+
+- **Lots of errors like `Identifier "SafeFile" not declared`:** Godot hasn't imported the project yet. Run the first
+  of the two commands above, or open the project in the editor once.
+- **Godot says the project was made with a newer version:** you need 4.8 or later.
+- **After an update** (`git pull`) something is missing: import it again, the same way. Your saves stay, they're
+  [somewhere else](#saving).
+- **The window is too big or too small:** Escape, Settings. Fullscreen, resolution and the size of the texts are there.
 
 ## Playing
 
@@ -63,7 +101,7 @@ costs you any. While the panel is open, F5 reloads `settings.cfg` and R restarts
 level. None of this exists in exported release builds.
 
 All of that is in the settings too, on the tab "Debug". "Creature room" there takes you to a
-row of bays with new creatures to try out.
+row of bays with new creatures to try out, "Current room" to one with currents, the double jump and the fast fall.
 
 `tests/run.sh` runs every test, in about half a minute. The editor can stay open.
 `tests/crash.sh` kills the game at all sorts of moments and checks the save (a minute).
