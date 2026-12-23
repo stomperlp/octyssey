@@ -296,6 +296,15 @@ func _debug_tab() -> void:
 	check("you can have everything for testing", Game.arm_count() == 4 and Game.has(Tools.SHIELD) and not Game.has(Abilities.PEARL))
 	Debug.hitboxes = true
 	Debug.hitboxes = false
+	await _press(KEY_ESCAPE)
+	menu.open()
+	var buttons := menu.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == "Creature room")
+	check("there's a button to the creature room", buttons.size() == 1 and not (buttons[0] as Button).disabled)
+	(buttons[0] as Button).pressed.emit()
+	await frames(90)
+	check("...that takes you there, menus closed", _level() is CreatureRoom and not menu.visible and not pause.visible and not get_tree().paused)
+	Game.new_game()
+	await frames(60)
 
 
 # ---------------------------------------------------------------- helpers

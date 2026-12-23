@@ -1,7 +1,8 @@
 class_name Bench
 extends Spot
-## A slab of rock to make things on, with a stone for a hammer: see Forge. Its origin is on
-## the floor. It's just a rock once there's nothing left to make.
+## A slab of rock to make things on, with a stone for a hammer. Shows what can be made
+## (CraftMenu), and what you pick is hammered into shape (Forge). Its origin is on the floor.
+## It's just a rock once there's nothing left to make.
 
 
 func _ready() -> void:
@@ -11,8 +12,11 @@ func _ready() -> void:
 
 
 func _look() -> void:
-	on = Recipes.next() != &""
+	on = Recipes.anything_left()
 
 
 func _use(by: Player) -> void:
-	Forge.work(owner, by)
+	while is_inside_tree():
+		var what: StringName = await CraftMenu.choose(owner, by)
+		if what == &"" or await Forge.work(owner, by, what):
+			return

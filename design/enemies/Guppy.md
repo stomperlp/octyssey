@@ -14,4 +14,4 @@ The first enemy you meet. A little fish with spines that swims back and forth an
 - [[Mother's Cave]]: five
 
 # See also
-[[Mite]], the next size up. [[Fish]] look alike but don't hurt: they have no spines.
+[[Shrimp]], just as small, but it comes at you. [[Fish]] look alike but don't hurt: they have no spines.

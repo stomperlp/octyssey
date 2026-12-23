@@ -1,5 +1,5 @@
 class_name Slug
-extends Crawler
+extends Creature
 ## Sea slug that crawls along whatever it's on: over edges, up walls and along ceilings, all
 ## the way around. Place it near a surface, it finds its own way there. Knocked or pulled off
 ## it sinks to the ground and goes on from there.
@@ -7,6 +7,9 @@ extends Crawler
 const FIND_REACH := 60.0  # it looks this far for something to sit on
 const SNUG := 6.0  # how far below its belly the ground may be
 
+@export var roam := 0.0  ## turns around this far from where it sat down. 0: goes all the way round
+
+var _went := 0.0  # how far that is right now, to the left or right
 var _up := Vector2.UP  # away from what it's on
 var _stuck := false
 var _settled := false  # looked for something to sit on
@@ -33,6 +36,8 @@ func _settle() -> void:
 
 func _sit(at: Vector2, up: Vector2) -> void:
 	_up = up
+	if not _stuck:
+		_went = 0.0
 	_stuck = true
 	velocity = Vector2.ZERO
 	global_position = at + up * _half.y
@@ -59,6 +64,9 @@ func _on_foot(delta: float) -> void:
 
 
 func _crawl(step: float) -> void:
+	_went += step * _dir
+	if roam > 0.0 and absf(_went) > roam and signf(_went) == _dir:
+		_dir = -_dir
 	var before := global_position
 	var along := Vector2(-_up.y, _up.x) * _dir
 	var ahead := _feel(global_position, along, _half.y + step)

@@ -8,7 +8,8 @@ extends Node
 ## KIND is the name of an enemy, "zoo" for all of them at once, or eel, eel2, radula or
 ## radula2 (2: the second fight). Prints each kind of problem once, with the frame it was at.
 
-const ZOO: Array[String] = ["guppy", "mite", "crawler", "waddler", "brute", "shellback", "leviathan", "snapper", "lancer", "puffer", "thrower", "urchin", "slug", "jelly"]
+const ZOO: Array[String] = ["guppy", "waddler", "slug", "shrimp", "jelly", "thrower", "urchin", "horseshoe", "manta", "shellback", "snapper", "lancer", "puffer",
+	"mantis", "clam", "anemone", "torpedo", "cuttlefish", "angler"]
 const KEYS: Array[String] = ["move_left", "move_right", "move_up", "move_down", "jump", "dash", "heal", "arm_1", "arm_2", "arm_3", "arm_4"]
 const TOOLS: Array[StringName] = [Tools.NONE, Tools.SLASH, Tools.SHIELD]
 const ROOMS := {"eel": ["eel_den"], "radula": ["cave_mouth"]}
@@ -133,11 +134,11 @@ func _add_enemies() -> void:
 	for thing in level.get_children():
 		if thing is Spot:
 			(thing as Spot).on = false
-		elif thing is Crawler:
+		elif thing is Creature:
 			thing.free()
 	player.global_position = _somewhere(player.body_size)
 	for what: String in ZOO if kind == "zoo" else [kind, kind]:
-		var enemy := (load("res://enemies/%s.tscn" % what) as PackedScene).instantiate() as Crawler
+		var enemy := (load("res://enemies/%s.tscn" % what) as PackedScene).instantiate() as Creature
 		level.add_child(enemy)
 		enemy.global_position = _somewhere(enemy.half_size() * 2.0, player.global_position)
 
@@ -251,7 +252,7 @@ func _meddle() -> void:
 func _check() -> void:
 	var bounds := level.terrain.get_bounds()
 	_check_place("you", player, player.body_size * 0.5, bounds, player.state in [Player.State.IN_HOLE, Player.State.FROZEN, Player.State.CAUGHT, Player.State.CORNER])
-	for enemy: Crawler in _enemies():
+	for enemy: Creature in _enemies():
 		_check_enemy(enemy, bounds)
 	for thing in level.get_children():
 		if (thing is Pebble or thing is Snack) and not thing.is_queued_for_deletion():
@@ -264,7 +265,7 @@ func _check() -> void:
 		_check_radula((level as CaveMouth).radula)
 
 
-func _check_enemy(enemy: Crawler, bounds: Rect2) -> void:
+func _check_enemy(enemy: Creature, bounds: Rect2) -> void:
 	var what := _what(enemy)
 	_check_place(what, enemy, enemy.half_size(), bounds)
 	var on := _arms_on(enemy)
@@ -380,7 +381,7 @@ func _check_progress(what: String, value: int, seconds: float) -> void:
 # ---------------------------------------------------------------- helpers
 
 func _enemies() -> Array:
-	return level.get_children().filter(func(thing: Node) -> bool: return thing is Crawler and not thing.is_queued_for_deletion())
+	return level.get_children().filter(func(thing: Node) -> bool: return thing is Creature and not thing.is_queued_for_deletion())
 
 
 func _bosses() -> Array:
@@ -407,7 +408,7 @@ func _around() -> String:
 	elif level is CaveMouth:
 		var her := (level as CaveMouth).radula
 		near.append("radula %s %s" % [Radula.State.keys()[her.state], Radula.Attack.keys()[her.attack]])
-	for enemy: Crawler in _enemies():
+	for enemy: Creature in _enemies():
 		if enemy.global_position.distance_to(player.global_position) < 130.0:
 			near.append("%s %s" % [_what(enemy), (enemy.global_position - player.global_position).round()])
 	return ", ".join(near)

@@ -27,8 +27,7 @@ extends Node2D
 ##   - chamber off the shaft floor: swing across the spikes on the hooks
 ##   - far right (through the chamber): slick shaft - climb it on two tentacles
 ##   - arena past the slick shaft: one enemy of every weight class
-##     (mite: tiny, crawler/waddler: small, brute: normal, shellback: large,
-##     leviathan: huge)
+##     (the plain ones in tests/dummies: they only walk back and forth)
 ##   - round holes: a tunnel between the start, the upper path and the arena, and
 ##     one into the closed-off nook at the top right
 ##   - pickups for what you don't have (turn things off in the debug panel, F1):
@@ -68,7 +67,8 @@ func _ready() -> void:
 	hud.bind(player)
 	if darkness > 0.0:
 		_make_dark()
-	add_child(MapMaker.new(self))
+	if WorldMap.ROOMS.has(scene_file_path.get_file()):  # (test rooms aren't on the map)
+		add_child(MapMaker.new(self))
 	add_child(HitboxDebug.new())
 
 

@@ -7,7 +7,7 @@ class_name Water
 
 # How fast things sink in the end, in pixels per second. You: about 245
 const SNACK_SINK := 65.0
-const ENEMY_SINK: Array[float] = [140.0, 175.0, 210.0, 250.0, 290.0]  # Crawler.Weight, TINY to HUGE
+const ENEMY_SINK: Array[float] = [140.0, 175.0, 210.0, 250.0, 290.0]  # Creature.Weight, TINY to HUGE
 
 # How quickly speed is lost, see drag()
 const DRIFT_DRAG := 2.2  # let go, adrift

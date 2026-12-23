@@ -433,9 +433,8 @@ position = Vector2(368, 384)
 secret = true
 cover = NodePath("../ThinWallCover")
 
-[node name="PearlsAtTheTop" parent="Secrets" unique_id=371850495 instance=ExtResource("pearls")]
-position = Vector2(272, 375)
-amount = 5
+[node name="ScrapAtTheTop" parent="Secrets" instance=ExtResource("scrap")]
+position = Vector2(272, 378)
 
 [node name="PebbleAtTheTop1" parent="Secrets" unique_id=142512490 instance=ExtResource("pebble")]
 position = Vector2(422.4, 377)

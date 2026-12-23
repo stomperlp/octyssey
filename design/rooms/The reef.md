@@ -30,8 +30,9 @@ The first room outside the cave, right behind [[The mouth of the cave]]. Large a
 > - On the high ledge at the far right: one of the [[Lore notes]].
 
 # Who lives here
-**With attacks:** [[Rock thrower]] (3), [[Urchin]] (5), [[Puffer]] (2), [[Snapper]] (2), [[Lancer]]
-**Without:** [[Guppy]] (2), [[Mite]] (3), [[Crawler]] (3), [[Waddler]] (2), [[Sea slug]], [[Jellyfish]], [[Brute]]
+**With attacks:** [[Rock thrower]] (3), [[Urchin]] (5), [[Puffer]] (2), [[Snapper]] (2), [[Lancer]], [[Horseshoe crab]]
+**Without:** [[Guppy]] (2), [[Shrimp]] (3), [[Waddler]] (2), [[Sea slug]] (14), [[Jellyfish]] (6)
+**Leaves you alone if you do too:** a [[Manta ray]], over the trench
 
 [[Plankton]] and [[Pebbles and rocks|pebbles]] all over.
 

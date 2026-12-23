@@ -12,7 +12,7 @@ func _ready() -> void:
 	add_child(level)
 	player = level.player
 	for thing in level.get_children():
-		if thing is Crawler:
+		if thing is Creature:
 			thing.free()
 	await frames(30)
 	await _gaining()

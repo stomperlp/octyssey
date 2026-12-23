@@ -6,13 +6,13 @@
 [ext_resource type="Script" uid="uid://crggw6ybto0xu" path="res://world/terrain.gd" id="4_w48qg"]
 [ext_resource type="PackedScene" uid="uid://sevi5isqsyjv" path="res://world/snack.tscn" id="5_vivmo"]
 [ext_resource type="PackedScene" uid="uid://bc66mjt1858nm" path="res://world/pebble.tscn" id="6_2cqfq"]
-[ext_resource type="PackedScene" uid="uid://cjat6w4rmd4sh" path="res://enemies/crawler.tscn" id="7_yaehf"]
+[ext_resource type="PackedScene" uid="uid://cjat6w4rmd4sh" path="res://tests/dummies/small.tscn" id="7_yaehf"]
 [ext_resource type="PackedScene" uid="uid://cfymdetfdaj0n" path="res://player/player.tscn" id="8_074og"]
 [ext_resource type="PackedScene" uid="uid://dbtyy6djhvxdv" path="res://enemies/waddler.tscn" id="9_cegan"]
-[ext_resource type="PackedScene" uid="uid://b041d8xh72egy" path="res://enemies/mite.tscn" id="10_82xsv"]
-[ext_resource type="PackedScene" uid="uid://do7df5dnxnpoj" path="res://enemies/brute.tscn" id="11_getpj"]
+[ext_resource type="PackedScene" uid="uid://b041d8xh72egy" path="res://tests/dummies/tiny.tscn" id="10_82xsv"]
+[ext_resource type="PackedScene" uid="uid://do7df5dnxnpoj" path="res://tests/dummies/normal.tscn" id="11_getpj"]
 [ext_resource type="PackedScene" uid="uid://hggk2rfxe23n" path="res://enemies/shellback.tscn" id="12_ryguw"]
-[ext_resource type="PackedScene" uid="uid://7oa4ybgx6rqf" path="res://enemies/leviathan.tscn" id="13_d13ii"]
+[ext_resource type="PackedScene" uid="uid://7oa4ybgx6rqf" path="res://tests/dummies/huge.tscn" id="13_d13ii"]
 [ext_resource type="PackedScene" uid="uid://2gkegxqfnu3j" path="res://enemies/puffer.tscn" id="30_puffer"]
 [ext_resource type="PackedScene" uid="uid://bovrvjv72twya" path="res://world/hole.tscn" id="40_hole"]
 [ext_resource type="PackedScene" uid="uid://c20duwikc5nuc" path="res://world/pickup.tscn" id="41_pickup"]
@@ -50,7 +50,7 @@ position = Vector2(1008, 112)
 [node name="Pebble1" parent="." unique_id=1608097585 instance=ExtResource("6_2cqfq")]
 position = Vector2(1424, 185.5)
 
-[node name="Crawler1" parent="." unique_id=1808691154 instance=ExtResource("7_yaehf")]
+[node name="Small1" parent="." unique_id=1808691154 instance=ExtResource("7_yaehf")]
 position = Vector2(1488, 180.5)
 
 [node name="Snack4" parent="." unique_id=968484868 instance=ExtResource("5_vivmo")]
@@ -115,7 +115,7 @@ gives = &"shield"
 [node name="Player" parent="." unique_id=1687321709 instance=ExtResource("8_074og")]
 position = Vector2(112, 715.5)
 
-[node name="Crawler2" parent="." unique_id=69137042 instance=ExtResource("7_yaehf")]
+[node name="Small2" parent="." unique_id=69137042 instance=ExtResource("7_yaehf")]
 position = Vector2(880, 724.5)
 
 [node name="Pebble5" parent="." unique_id=1314462146 instance=ExtResource("6_2cqfq")]
@@ -130,19 +130,19 @@ position = Vector2(2448, 729.5)
 [node name="Waddler" parent="." unique_id=1879844785 instance=ExtResource("9_cegan")]
 position = Vector2(2928, 722.5)
 
-[node name="Mite1" parent="." unique_id=757266588 instance=ExtResource("10_82xsv")]
+[node name="Tiny1" parent="." unique_id=757266588 instance=ExtResource("10_82xsv")]
 position = Vector2(3152, 729.5)
 
-[node name="Mite2" parent="." unique_id=297512921 instance=ExtResource("10_82xsv")]
+[node name="Tiny2" parent="." unique_id=297512921 instance=ExtResource("10_82xsv")]
 position = Vector2(3312, 729.5)
 
-[node name="Brute" parent="." unique_id=382158782 instance=ExtResource("11_getpj")]
+[node name="Normal" parent="." unique_id=382158782 instance=ExtResource("11_getpj")]
 position = Vector2(3376, 720.5)
 
 [node name="Shellback" parent="." unique_id=1368094121 instance=ExtResource("12_ryguw")]
 position = Vector2(3696, 715.5)
 
-[node name="Leviathan" parent="." unique_id=1965097037 instance=ExtResource("13_d13ii")]
+[node name="Huge" parent="." unique_id=1965097037 instance=ExtResource("13_d13ii")]
 position = Vector2(3920, 707.5)
 
 [node name="Puffer1" parent="." unique_id=23719909 instance=ExtResource("30_puffer")]

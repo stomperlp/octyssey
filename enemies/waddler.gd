@@ -1,5 +1,5 @@
 class_name Waddler
-extends Crawler
+extends Creature
 ## Like the crawler, but once it spots you it waddles toward you. It won't
 ## follow you off ledges, into walls or onto spikes; it waits at the edge.
 

@@ -34,10 +34,10 @@ func _ready() -> void:
 # ---------------------------------------------------------------- who has hold of what
 
 ## Wrap an arm around a creature. Small ones are yours with one arm; bigger ones
-## need more (Crawler.arms_needed) and until then are only slowed down. Large and
+## need more (Creature.arms_needed) and until then are only slowed down. Large and
 ## huge ones pull you onto them instead.
 func grab_creature(arm: Arm, creature: Node2D) -> void:
-	if creature.get("weight") >= Crawler.Weight.LARGE:
+	if creature.get("weight") >= Creature.Weight.LARGE:
 		_player.tentacles.start_latch(arm, creature)
 		return
 	attach(arm, creature)
@@ -57,7 +57,7 @@ func attach(arm: Arm, target: Node2D) -> void:
 	arm.grab_order = _grab_counter
 	for other in arms_on(target):
 		other.hold_t = 0.0  # a fresh grip
-	if target is Crawler and (target as Crawler).weight >= Crawler.Weight.NORMAL:
+	if target is Creature and (target as Creature).weight >= Creature.Weight.NORMAL:
 		Game.hit_stop(0.04)  # only heavy ones: a freeze on every little grab feels sticky
 
 
@@ -174,8 +174,8 @@ func update_hold(arm: Arm, delta: float) -> void:
 		if edible:
 			return  # too weak to struggle, waiting its turn to be eaten
 		var limit := _player.hold_break_time
-		if held is Crawler:
-			limit = (held as Crawler).hold_limit()
+		if held is Creature:
+			limit = (held as Creature).hold_limit()
 		if arm.hold_t >= limit and creature:  # only creatures wriggle free
 			held.call("break_free", _player)  # heavy ones hit you as they break loose
 			release(arm)
@@ -358,8 +358,8 @@ func arrange() -> void:
 				b.set("hold_point", to_a)
 	for thing in placed:
 		var side: float = (thing.get("hold_point") as Vector2).x - _player.global_position.x
-		if thing is Crawler and absf(side) > 4.0:
-			(thing as Crawler).face(int(signf(side)))  # claws and lances point away from us
+		if thing is Creature and absf(side) > 4.0:
+			(thing as Creature).face(int(signf(side)))  # claws and lances point away from us
 	for thing in placed:
 		_lead(thing)
 
@@ -384,7 +384,7 @@ func _drawn_rect(thing: Node2D, at := Vector2.INF) -> Rect2:
 		side = int(signf(at.x))
 	var rect: Rect2 = thing.call("drawn_rect", side)
 	rect.position += at
-	return rect.grow_individual(2.0, 12.0 if thing is Crawler else 2.0, 2.0, 2.0)
+	return rect.grow_individual(2.0, 12.0 if thing is Creature else 2.0, 2.0, 2.0)
 
 
 ## Does something this big fit there (from us), with nothing solid in between?

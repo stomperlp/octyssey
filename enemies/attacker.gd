@@ -1,5 +1,5 @@
 class_name Attacker
-extends Crawler
+extends Creature
 ## Base for enemies with a real attack. Every attack goes through the same steps,
 ## so the player can learn to read them:
 ##   READY    walks up to you and keeps its distance

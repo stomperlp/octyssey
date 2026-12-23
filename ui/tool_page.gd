@@ -114,6 +114,8 @@ func _refresh() -> void:
 	for button in _tools:
 		var tool: StringName = button.get_meta("tool")
 		button.visible = tool == Tools.NONE or Game.has(tool)
+		if tool != Tools.NONE:
+			button.text = "  " + Unlocks.title(tool)
 	var focused := get_viewport().gui_get_focus_owner()
 	var trinkets := Trinkets.found()
 	for i in _slots.size():

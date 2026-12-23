@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://b041d8xh72egy"]
 
-[ext_resource type="Script" uid="uid://c44xclgt0qajt" path="res://enemies/crawler.gd" id="1_crawler"]
+[ext_resource type="Script" uid="uid://c44xclgt0qajt" path="res://enemies/creature.gd" id="1_crawler"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
 size = Vector2(16, 12)
@@ -8,7 +8,7 @@ size = Vector2(16, 12)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_contact"]
 size = Vector2(14, 10)
 
-[node name="Mite" type="CharacterBody2D" unique_id=2064717950]
+[node name="Tiny" type="CharacterBody2D" unique_id=2064717950]
 script = ExtResource("1_crawler")
 weight = 0
 speed = 90.0

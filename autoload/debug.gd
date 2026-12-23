@@ -111,6 +111,11 @@ func revive_bosses() -> void:
 	Game.restart()
 
 
+## Off to where new creatures can be tried out (see tests/creature_room.gd).
+func creature_room() -> void:
+	Game.travel("res://tests/creature_room.tscn", "GateBack", get_tree().get_first_node_in_group("player") as Player)
+
+
 ## Reads settings.cfg again, and gives you what it says you start with.
 func reload() -> void:
 	Settings.load_settings()

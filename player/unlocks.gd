@@ -26,7 +26,7 @@ static func info(what: StringName) -> Dictionary:
 
 
 static func title(what: StringName) -> String:
-	return info(what)["name"]
+	return Tools.title_at(what, Game.tool_level(what)) if fits_arm(what) else info(what)["name"]
 
 
 ## What it does, with the keys that are set right now.

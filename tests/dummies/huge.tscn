@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://7oa4ybgx6rqf"]
 
-[ext_resource type="Script" uid="uid://c44xclgt0qajt" path="res://enemies/crawler.gd" id="1_crawler"]
+[ext_resource type="Script" uid="uid://c44xclgt0qajt" path="res://enemies/creature.gd" id="1_crawler"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
 size = Vector2(88, 56)
@@ -8,7 +8,7 @@ size = Vector2(88, 56)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_contact"]
 size = Vector2(84, 52)
 
-[node name="Leviathan" type="CharacterBody2D" unique_id=1955076011]
+[node name="Huge" type="CharacterBody2D" unique_id=1955076011]
 script = ExtResource("1_crawler")
 weight = 4
 speed = 30.0

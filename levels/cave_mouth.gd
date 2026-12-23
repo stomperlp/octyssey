@@ -5,7 +5,8 @@ extends Level
 ## with everything else:
 ##   agree with her       she lets you stay inside, and you can talk to her again
 ##   disagree             a fight. Lose it, and you wake up in the save hole right here
-##   win                  she believes you and the way is free. She keeps walking around
+##   win                  she believes you and the way is free. She keeps walking around, and
+##                        talk to her and she tells you to go already
 ##   hit her after that   a second one, harder, and there's only this one try. Lose it, and she throws you out
 ##                        into the reef. Win it, and you've slashed off one of her tentacles;
 ##                        she lies there, badly hurt
@@ -24,9 +25,17 @@ const LINES_STOP: Array[String] = [
 ]
 const LINES_AGAIN: Array[String] = ["[Placeholder] Still here. Good. Or have you changed your mind?"]
 const LINES_AFTER_LOSING: Array[String] = ["[Placeholder] See? And I was being careful with you. Stay. Please."]
-const LINES_STAY: Array[String] = ["[Placeholder] Good. There's a way to get a little stronger in here. It won't be easy."]
+const LINES_STAY: Array[String] = [
+	"[Placeholder] Good. There's a way to get a little stronger in here. It won't be easy.",
+	"[Placeholder] The rock is thin at the top of the tunnel. There's metal behind it, and you know where the bench is.",
+]
 const LINES_FIGHT: Array[String] = ["[Placeholder] No? Then show me. Get past me, and I'll believe you."]
 const LINES_WON: Array[String] = ["[Placeholder] ...Okay. I believe you. You're strong enough.", "[Placeholder] Go on. And watch out for yourself."]
+const LINES_GO: Array[String] = [  # one each time you talk to her
+	"[Placeholder] What are you still doing here? Go already.",
+	"[Placeholder] The way out is right there. Go.",
+	"[Placeholder] Go, before I change my mind.",
+]
 const LINES_ANGRY: Array[String] = ["[Placeholder] You hit me? After I let you go?", "[Placeholder] Then I won't be careful any more."]
 const LINES_THROWN_OUT: Array[String] = ["[Placeholder] I should never have tried to help you.", "[Placeholder] Out. I hope you die out there."]
 const LINES_HURT: Array[String] = ["[Placeholder] My arm... What are you?", "[Placeholder] Just go."]
@@ -38,6 +47,7 @@ const REEF_GATE := "GateToCave"
 
 var _talked := false  # since you came in
 var _busy := false  # talking, or something is about to happen
+var _told := 0  # how often she's told you to go
 var _outside := false  # you came from the reef
 
 @onready var radula: Radula = $Radula
@@ -97,6 +107,9 @@ func _set_fate(fate: Radula.Fate) -> void:
 
 
 func _physics_process(_delta: float) -> void:
+	if radula.mood == Radula.Mood.CALM and not _busy:
+		talk.on = radula.is_listening()
+		talk.global_position.x = radula.global_position.x
 	if _busy or _talked or Game.is_travelling() or radula.mood != Radula.Mood.WAITING:
 		return
 	var gap := player.global_position - radula.global_position
@@ -107,6 +120,12 @@ func _physics_process(_delta: float) -> void:
 # ---------------------------------------------------------------- the test
 
 func _talk() -> void:
+	if radula.mood == Radula.Mood.CALM and not _busy:
+		_busy = true
+		await Dialog.say(self, Radula.NAME, [LINES_GO[_told % LINES_GO.size()]])
+		_told += 1
+		_busy = false
+		return
 	if _busy or radula.mood != Radula.Mood.WAITING:
 		return
 	_busy = true
@@ -169,6 +188,7 @@ func _on_provoked() -> void:
 	if _busy:
 		return
 	_busy = true
+	talk.on = false
 	radula.catch_breath()
 	await Dialog.say(self, Radula.NAME, LINES_ANGRY)
 	while player.global_position.x < arena.position.x + 24.0 or player.global_position.x > arena.end.x - 24.0:  # (hit with a rock from the entrance)

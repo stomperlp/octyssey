@@ -2,9 +2,8 @@ class_name Forge
 extends CanvasLayer
 ## Making something at a Bench, seen through the octopus's eyes: the metal lies there, and
 ## the arm that holds a rock smashes it into shape. Pauses the game meanwhile.
-##   Forge.work(level, player)
-## What's missing (metal, or something to hit it with) shows as an outline. All placeholder
-## art, drawn below.
+##   var made: bool = await Forge.work(level, player, what)   # what: one of the Recipes
+## Only for what you have everything for, see CraftMenu. All placeholder art, drawn below.
 
 const SWING_DOWN := 0.07
 const SWING_BACK := 0.2
@@ -18,7 +17,6 @@ const HOT := Color(1.0, 0.56, 0.24)
 const SKIN := Color(0.93, 0.36, 0.66)
 const SUCKER := Color(1.0, 0.72, 0.85)
 const ROCK := Color(0.62, 0.6, 0.56)
-const OUTLINE := Color(0.8, 0.85, 0.95)
 # Each piece, before and after: together they end up as a blade
 static var PIECES: Array[PackedVector2Array] = [
 	PackedVector2Array([Vector2(-150, 10), Vector2(-128, -34), Vector2(-92, -22), Vector2(-70, -52), Vector2(-28, -30), Vector2(-36, 6), Vector2(-62, 34), Vector2(-112, 30)]),
@@ -34,7 +32,8 @@ signal _done
 var _player: Player
 var _what := &""
 var _arm := -1  # the one with the rock
-var _ready_to_work := false
+var _from: Array[PackedVector2Array] = []  # the metal before...
+var _to: Array[PackedVector2Array] = []  # ...and after
 var _hits := 0
 var _needed := 1
 var _swing := -1.0  # seconds since it started, or -1
@@ -50,18 +49,28 @@ var _key := Label.new()
 var _sparks := CPUParticles2D.new()
 
 
-static func work(level: Node, player: Player) -> void:
+## The arm that holds something to hit with, or -1.
+static func hammer_arm(player: Player) -> int:
+	for i in Game.arm_count():
+		if player.grabbed_by(i) is Pebble:
+			return i
+	return -1
+
+
+static func work(level: Node, player: Player, what: StringName) -> bool:
 	var forge := Forge.new()
 	forge._player = player
-	forge._what = Recipes.next()
+	forge._what = what
 	level.add_child(forge)
 	level.get_tree().paused = true
 	await forge._done
 	forge.get_tree().paused = false
 	forge._over = true
-	if forge._admire > 0.0:
-		Recipes.make(forge._what)
+	var made := forge._admire > 0.0
 	forge.queue_free()
+	if made:
+		Recipes.make(what)
+	return made
 
 
 func _exit_tree() -> void:
@@ -72,11 +81,9 @@ func _exit_tree() -> void:
 func _ready() -> void:
 	layer = 40
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	for i in Game.arm_count():
-		if _player.grabbed_by(i) is Pebble:
-			_arm = i
+	_arm = hammer_arm(_player)
+	_lay_out()
 	_needed = Recipes.INFO[_what]["hits"]
-	_ready_to_work = _arm >= 0 and Recipes.has_all_for(_what)
 	_view.size = GuiScale.SCREEN
 	_view.draw.connect(_draw_view)
 	add_child(_view)
@@ -101,14 +108,27 @@ func _ready() -> void:
 	_key.add_theme_constant_override("outline_size", 6)
 	_key.add_theme_color_override("font_outline_color", Color.BLACK)
 	_view.add_child(_key)
-	if _arm >= 0:
-		_key.text = "[%s]" % Settings.keys_text(Player.ARM_ACTIONS[_arm]).get_slice("/", 0)
-	_key.visible = _ready_to_work
+	_key.text = "[%s]" % Settings.keys_text(Player.ARM_ACTIONS[_arm]).get_slice("/", 0)
 	var back := Label.new()
 	back.text = "[%s]" % Settings.keys_text("move_down").get_slice("/", 0)
 	back.position = Vector2(1170, 660)
 	back.modulate = Color(0.6, 0.68, 0.76)
 	_view.add_child(back)
+
+
+## Two lumps become a blade. For an upgrade, one more lump is hammered onto the blade's edge,
+## and it gets bigger every time.
+func _lay_out() -> void:
+	if not Recipes.is_upgrade(_what):
+		_from = PIECES
+		_to = BLADE
+		return
+	var level: int = Recipes.INFO[_what]["level"]
+	for piece in BLADE:
+		_from.append(Transform2D(0.0, Vector2.ONE * (0.9 + 0.1 * (level - 1)), 0.0, Vector2.ZERO) * piece)
+		_to.append(Transform2D(0.0, Vector2.ONE * (0.9 + 0.1 * level), 0.0, Vector2.ZERO) * piece)
+	_from.append(Transform2D(0.0, Vector2(0.55, 0.55), 0.0, Vector2(50, -40)) * PIECES[0])
+	_to.append(PackedVector2Array([Vector2(-100, -28), Vector2(-90, -40), Vector2(-30, -48), Vector2(40, -48), Vector2(110, -40), Vector2(170, -10), Vector2(90, -30), Vector2(0, -36)]))
 
 
 func _process(delta: float) -> void:
@@ -134,7 +154,7 @@ func _process(delta: float) -> void:
 			if _hits >= _needed:
 				_admire = 0.001
 				_key.visible = false
-	elif _ready_to_work and Input.is_action_just_pressed(Player.ARM_ACTIONS[_arm]):
+	elif Input.is_action_just_pressed(Player.ARM_ACTIONS[_arm]):
 		_swing = 0.0
 		_landed = false
 	elif _t > 0.2 and (Input.is_action_just_pressed("ui_cancel") or Input.is_action_just_pressed("move_down")):
@@ -181,24 +201,16 @@ func _draw_view() -> void:
 
 func _draw_metal() -> void:
 	var done := smoothstep(0.0, 1.0, float(_hits) / _needed)
-	var needs: Dictionary = Recipes.INFO[_what]["needs"]
-	var have := 0
-	for one: StringName in needs:
-		have += mini(Game.material(one), needs[one])
 	var color := COLD.lerp(HOT, _heat * 0.8)
 	if _admire > 0.0:
 		color = COLD.lightened(0.35 + 0.3 * sin(minf(_admire / 0.6, 1.0) * PI))
-	for i in PIECES.size():
+	for i in _from.size():
 		var points := PackedVector2Array()
-		for k in PIECES[i].size():
-			points.append(ANVIL + PIECES[i][k].lerp(BLADE[i][k], done))
-		if i < have:
-			_view.draw_colored_polygon(points, color)
-			points.append(points[0])
-			_view.draw_polyline(points, color.lightened(0.3), 3.0)
-		else:
-			points.append(points[0])
-			_draw_outline(points)
+		for k in _from[i].size():
+			points.append(ANVIL + _from[i][k].lerp(_to[i][k], done))
+		_view.draw_colored_polygon(points, color)
+		points.append(points[0])
+		_view.draw_polyline(points, color.lightened(0.3), 3.0)
 
 
 func _draw_arm() -> void:
@@ -206,10 +218,6 @@ func _draw_arm() -> void:
 	var rock := PackedVector2Array()
 	for point: Vector2 in [Vector2(46, 0), Vector2(33, 40), Vector2(-10, 44), Vector2(-48, 24), Vector2(-42, -20), Vector2(-12, -46), Vector2(28, -36)]:
 		rock.append(tip + point)
-	if _arm < 0:
-		rock.append(rock[0])
-		_draw_outline(rock)
-		return
 	var side := -1.0 if _arm % 2 == 0 else 1.0
 	var from := Vector2(640.0 + side * 560.0, 800.0)
 	var over := Vector2(640.0 + side * 400.0, tip.y - 90.0)
@@ -226,7 +234,3 @@ func _draw_arm() -> void:
 	_view.draw_polyline(rock, ROCK.darkened(0.3), 3.0)
 	# The tip curls around it
 	_view.draw_arc(tip, 40.0, -0.3 if side > 0.0 else PI - 1.2, 1.2 if side > 0.0 else PI + 0.3, 14, SKIN, 20.0)
-
-
-func _draw_outline(points: PackedVector2Array) -> void:
-	_view.draw_polyline(points, Color(OUTLINE, 0.35 + 0.2 * sin(_t * 3.0)), 3.0)

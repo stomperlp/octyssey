@@ -1,0 +1,52 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://enemies/shrimp.gd" id="1_shrimp"]
+
+[sub_resource type="RectangleShape2D" id="body"]
+size = Vector2(18, 13)
+
+[sub_resource type="RectangleShape2D" id="contact"]
+size = Vector2(14, 10)
+
+[node name="Shrimp" type="CharacterBody2D"]
+script = ExtResource("1_shrimp")
+weight = 0
+max_health = 6
+heal_value = 0
+ink_value = 25.0
+resist = 0.4
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("body")
+debug_color = Color(0, 0.6, 0.7, 0.12)
+
+[node name="Visual" type="Polygon2D" parent="."]
+color = Color(0.98, 0.55, 0.5, 1)
+polygon = PackedVector2Array(-13, -2, -9, -6, 0, -7, 8, -5, 12, -1, 10, 4, 2, 5, -6, 5, -11, 3)
+
+[node name="Fan" type="Polygon2D" parent="Visual"]
+position = Vector2(-11, 0)
+color = Color(0.99, 0.75, 0.6, 1)
+polygon = PackedVector2Array(0, 0, -7, -6, -9, 0, -7, 6)
+
+[node name="Feelers" type="Line2D" parent="Visual"]
+points = PackedVector2Array(22, -13, 11, -3, 24, -5)
+width = 1.2
+default_color = Color(1, 0.8, 0.7, 1)
+
+[node name="Band" type="Polygon2D" parent="Visual"]
+color = Color(0.8, 0.35, 0.35, 1)
+polygon = PackedVector2Array(-3, -7, 0, -7, 0, 5, -3, 5)
+
+[node name="Eye" type="Polygon2D" parent="Visual"]
+position = Vector2(9, -4)
+color = Color(0.05, 0.05, 0.1, 1)
+polygon = PackedVector2Array(1.7, 0, 1.2, 1.2, 0, 1.7, -1.2, 1.2, -1.7, 0, -1.2, -1.2, -0, -1.7, 1.2, -1.2)
+
+[node name="ContactDamage" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ContactDamage"]
+shape = SubResource("contact")
+debug_color = Color(1, 0.2, 0.25, 0.15)

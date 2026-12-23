@@ -17,7 +17,7 @@ func _ready() -> void:
 	add_child(level)
 	player = level.player
 	for thing in level.get_children():
-		if thing is Crawler or thing is Pebble:
+		if thing is Creature or thing is Pebble:
 			thing.free()
 		elif thing is Spot:
 			(thing as Spot).on = false

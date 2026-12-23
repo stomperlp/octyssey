@@ -240,6 +240,24 @@ func _winning() -> void:
 	check("she lets you out", _fate() == Radula.Fate.LET_GO and _room().door_out.open and not _room().gates[1].shut)
 
 
+## She stops for you when you come close, and you can talk to her as often as you like.
+func _told_to_go() -> void:
+	var room := _room()
+	var her := room.radula
+	var entrance := _player().global_position
+	her._goal = her._at
+	_stand(Vector2(her.global_position.x - 70.0, 491))
+	await until(func() -> bool: return her.is_listening() and room.talk._prompt.visible, 300)
+	for i in 2:
+		_stand(Vector2(her.global_position.x - 40.0, 491))
+		await frames(10)
+		await tap("move_up")
+		check("won once, you can talk to her: go already (%d)" % (i + 1), await until(func() -> bool: return get_tree().paused, 30) and room._told == i)
+		await _read_on()
+	check("...and that's all that happens", _fate() == Radula.Fate.LET_GO and her.mood == Radula.Mood.CALM and room.door_out.open)
+	_stand(entrance)
+
+
 func _calm() -> void:
 	print("  -- afterwards --")
 	var her := _room().radula
@@ -255,6 +273,7 @@ func _calm() -> void:
 	check("she walks around, and touching her doesn't hurt", moved and _player().health == _player().max_health)
 	await _go("GateToTunnel")
 	check("still so when you come back", _room().radula.mood == Radula.Mood.CALM and _room().door_out.open)
+	await _told_to_go()
 	await frames(110)
 	_room().radula.take_hit(4, Vector2.RIGHT)
 	check("hit her, and she's furious", await until(func() -> bool: return get_tree().paused, 30))

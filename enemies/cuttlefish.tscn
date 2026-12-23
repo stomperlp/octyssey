@@ -1,0 +1,72 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://enemies/cuttlefish.gd" id="1_cuttlefish"]
+
+[sub_resource type="RectangleShape2D" id="body"]
+size = Vector2(46, 22)
+
+[sub_resource type="RectangleShape2D" id="contact"]
+size = Vector2(38, 18)
+
+[sub_resource type="RectangleShape2D" id="attack"]
+size = Vector2(114, 18)
+
+[node name="Cuttlefish" type="CharacterBody2D"]
+script = ExtResource("1_cuttlefish")
+attack_range = Vector2(135, 40)
+windup_time = 0.75
+tell_time = 0.2
+strike_time = 0.14
+recover_time = 0.9
+attack_cooldown = 0.8
+aggro_range = Vector2(420, 220)
+chase_speed = 120.0
+keep_distance = 115.0
+max_health = 24
+pearls = Vector2i(1, 2)
+ink_value = 55.0
+floats = true
+hover_height = 26.0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("body")
+debug_color = Color(0, 0.6, 0.7, 0.12)
+
+[node name="Visual" type="Polygon2D" parent="."]
+color = Color(0.8, 0.55, 0.45, 1)
+polygon = PackedVector2Array(-26, 0, -18, -9, 0, -12, 16, -9, 24, -3, 24, 4, 14, 9, -4, 11, -18, 8)
+
+[node name="Fin" type="Polygon2D" parent="Visual"]
+show_behind_parent = true
+color = Color(0.65, 0.42, 0.38, 1)
+polygon = PackedVector2Array(-28, 0, -16, -13, 4, -15, 14, -11, -14, -8, -14, 8, 14, 11, 4, 14, -16, 12)
+
+[node name="Weapon" type="Polygon2D" parent="Visual"]
+position = Vector2(20, 1)
+color = Color(0.9, 0.65, 0.55, 1)
+polygon = PackedVector2Array(0, -5, 96, -4, 112, -8, 112, -1, 96, -1, 0, -1, 0, 2, 96, 2, 112, 1, 112, 8, 96, 5, 0, 6)
+
+[node name="Tip" type="Marker2D" parent="Visual/Weapon"]
+position = Vector2(110, 0)
+
+[node name="Eye" type="Polygon2D" parent="Visual"]
+position = Vector2(14, -3)
+color = Color(0.05, 0.05, 0.1, 1)
+polygon = PackedVector2Array(3, 0, 2.1, 2.1, 0, 3, -2.1, 2.1, -3, 0, -2.1, -2.1, -0, -3, 2.1, -2.1)
+
+[node name="ContactDamage" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ContactDamage"]
+shape = SubResource("contact")
+debug_color = Color(1, 0.2, 0.25, 0.15)
+
+[node name="AttackHitbox" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="AttackHitbox"]
+position = Vector2(80, 0)
+shape = SubResource("attack")
+debug_color = Color(1, 0.2, 0.25, 0.15)

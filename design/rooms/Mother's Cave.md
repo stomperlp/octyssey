@@ -20,7 +20,7 @@ You hatch nearly dead: 1 of 3 masks, and 60 [[Ink]]. That heals you exactly once
 9. **More [[Rings]]:** four in a row, then up to a ledge with more [[Guppy|guppies]].
 10. **Making something:** further up and back left are the second piece of [[Scrap metal]] and a [[Rock bench]]. Pick up a pebble and make the [[Slash]].
 11. **Using it:** a brick [[Breakable walls|wall]] is in the way. Only a weapon breaks it, with four hits. Behind it you can rest.
-12. **First real enemies:** one [[Crawler]]. Then a [[Waddler]] and a [[Crawler]] together. Steps keep them apart.
+12. **First real enemies:** one [[Sea slug]]. Then a [[Waddler]] and a [[Sea slug]] together. Steps keep them apart.
 
 No climbing in here: [[Suckers]] come in [[The way out]].
 

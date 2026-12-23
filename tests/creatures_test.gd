@@ -5,8 +5,9 @@ extends TestCase
 
 const FLOOR := 480.0
 const FOES := "res://enemies/"
-const NO_PEARLS := ["guppy", "mite", "crawler", "waddler", "slug", "jelly"]
-const WITH_PEARLS := ["brute", "shellback", "leviathan", "snapper", "lancer", "puffer", "thrower", "urchin"]
+const NO_PEARLS := ["guppy", "shrimp", "waddler", "slug", "jelly"]
+const WITH_PEARLS := ["horseshoe", "shellback", "manta", "snapper", "lancer", "puffer", "thrower", "urchin",
+	"mantis", "torpedo", "cuttlefish", "angler"]
 
 var level: Level
 var player: Player
@@ -19,7 +20,7 @@ func _ready() -> void:
 	await frames(5)
 	player = level.player
 	for thing in level.get_children():
-		if thing is Crawler or thing is Snack:
+		if thing is Creature or thing is Snack:
 			thing.free()
 		elif thing is Spot:
 			(thing as Spot).on = false
@@ -31,7 +32,13 @@ func _ready() -> void:
 	await _urchin()
 	await _slug()
 	await _jelly()
+	await _roaming_slug()
+	await _shrimp()
+	await _horseshoe()
+	await _manta()
+	await _ideas()
 	await _what_they_drop()
+	await _creature_room()
 	finish()
 
 
@@ -40,7 +47,7 @@ func _ready() -> void:
 func _pebbles() -> void:
 	print("  -- pebbles --")
 	await _stand(600.0)
-	var foe := _foe("crawler", 900.0)
+	var foe := _foe("waddler", 900.0)
 	foe.speed = 0.0
 	var pebble := _pebble(Vector2(800, 460))
 	pebble._home = Vector2(700, 470)  # as if it had been placed there
@@ -281,6 +288,237 @@ func _jelly() -> void:
 	jelly.free()
 
 
+func _roaming_slug() -> void:
+	await _stand(200.0)
+	var slug := _foe("slug", 900.0) as Slug
+	slug.roam = 100.0
+	var least := INF
+	var most := -INF
+	for i in 900:
+		await get_tree().physics_frame
+		least = minf(least, slug.global_position.x)
+		most = maxf(most, slug.global_position.x)
+	check("one that's told to stays around its place (%d to %d)" % [least, most], least > 780.0 and most < 1020.0 and most - least > 150.0)
+	slug.free()
+
+
+# ---------------------------------------------------------------- instead of the first ones
+
+func _shrimp() -> void:
+	print("  -- shrimp --")
+	await _stand(600.0)
+	var shrimp := _foe("shrimp", 800.0) as Shrimp
+	await until(func() -> bool: return shrimp.is_on_floor(), 60)
+	await until(func() -> bool: return shrimp._rest_t < shrimp.tell_time, 200)
+	check("it ducks first", shrimp.is_on_floor() and absf(shrimp.velocity.x) < 5.0)
+	await until(func() -> bool: return not shrimp.is_on_floor(), 60)
+	check("then hops toward you", shrimp.velocity.x < -80.0)
+	check("hop by hop it gets to you", await until(func() -> bool: return player.health < player.max_health, 600))
+	await _stand(600.0)
+	player._invuln_t = 5.0
+	shrimp.global_position = Vector2(660, FLOOR - 7)
+	shrimp._rest_t = 2.0
+	await frames(3)
+	await tap("arm_3")
+	await frames(12)
+	check("one tentacle holds it", shrimp.is_held())
+	player.tentacles.cancel()
+	shrimp.free()
+	await _clear()
+
+
+func _horseshoe() -> void:
+	print("  -- horseshoe crab --")
+	await _stand(600.0)
+	var crab := _foe("horseshoe", 800.0) as Horseshoe
+	await until(func() -> bool: return crab._tell_t > 0.0, 60)
+	await frames(10)
+	check("tail up first", crab._tell_t > 0.0 and absf(crab.velocity.x) < 5.0)
+	check("then it plows into you", await until(func() -> bool: return player.health < player.max_health, 120))
+	crab.free()
+	await _stand(600.0)
+	crab = _foe("horseshoe", 800.0) as Horseshoe
+	await until(func() -> bool: return crab._plow_t > 0.0 and crab.global_position.x - player.global_position.x < 105.0, 180)
+	Input.action_press("jump")
+	await until(func() -> bool: return crab.global_position.x < player.global_position.x - 50.0, 90)
+	Input.action_release("jump")
+	check("you can jump over it", player.health == player.max_health)
+	crab.free()
+	await _stand(600.0)
+	crab = _foe("horseshoe", 655.0) as Horseshoe
+	crab.notice = Vector2.ZERO
+	crab.speed = 0.0
+	player._invuln_t = 60.0
+	await frames(20)
+	await tap("arm_2")
+	await frames(25)
+	check("a slash on the shell hardly does anything (%d of %d)" % [crab.health, crab.max_health], crab.health == crab.max_health - crab.shell_damage)
+	await tap("arm_3")
+	await until(func() -> bool: return crab.is_flipped(), 30)
+	check("a tentacle turns it over", crab.is_flipped() and not crab._touch_hurts())
+	player.tentacles.cancel()
+	var before := crab.health
+	crab.take_hit(4, Vector2.RIGHT)
+	check("...and on its back it's soft", crab.health == before - 4)
+	await frames(int(crab.flip_time * 60.0) + 40)
+	check("after a while it's back on its feet", not crab.is_flipped())
+	var wall := StaticBody2D.new()
+	wall.collision_layer = Player.LAYER_WORLD
+	wall.position = Vector2(500, FLOOR - 40)
+	var shape := CollisionShape2D.new()
+	shape.shape = RectangleShape2D.new()
+	(shape.shape as RectangleShape2D).size = Vector2(20, 80)
+	wall.add_child(shape)
+	level.add_child(wall)
+	player.global_position.x = 300.0
+	crab._dir = -1
+	crab._plow_t = 2.0
+	check("so does running into a wall", await until(func() -> bool: return crab.is_flipped(), 120))
+	wall.free()
+	crab.free()
+	await _clear()
+
+
+func _manta() -> void:
+	print("  -- manta ray --")
+	await _stand(1000.0)
+	var manta := _foe("manta", 1000.0) as Manta
+	manta.global_position = Vector2(1000, 400)
+	manta.roam_distance = 150.0
+	await frames(400)
+	check("it leaves you alone, even if you touch it", player.health == player.max_health and manta.mode == Manta.Mode.GLIDE)
+	player.global_position = manta.global_position + Vector2(-110, 0)
+	player.facing = 1
+	await tap("arm_3")
+	await until(func() -> bool: return player.state == Player.State.LATCH, 30)
+	await frames(30)
+	var from := player.global_position.x
+	var least := from
+	var most := from
+	for i in 60:
+		await get_tree().physics_frame
+		least = minf(least, player.global_position.x)
+		most = maxf(most, player.global_position.x)
+	check("grab it and it takes you along (%d px)" % (most - least), player.state == Player.State.LATCH and most - least > 20.0)
+	player.tentacles.cancel()
+	await _stand(1000.0)
+	manta.take_hit(4, Vector2.RIGHT)
+	check("hurt it, and it takes aim", await until(func() -> bool: return manta.mode == Manta.Mode.AIM, 120))
+	check("...and comes for you", await until(func() -> bool: return player.health < player.max_health, 400))
+	player._invuln_t = 60.0
+	await until(func() -> bool: return not manta.is_angry(), 900)
+	await frames(240)
+	check("after a while it calms down and goes back", manta.mode == Manta.Mode.GLIDE and absf(manta.global_position.y - 400.0) < 80.0)
+	manta.free()
+	await _clear()
+
+
+# ---------------------------------------------------------------- only in the creature room so far
+
+func _ideas() -> void:
+	print("  -- mantis shrimp, clam, anemone, torpedo ray, cuttlefish, anglerfish --")
+	for kind: String in ["mantis", "torpedo", "cuttlefish", "angler"]:
+		await _stand(600.0)
+		var foe := _foe(kind, 670.0) as Attacker
+		if foe.floats:
+			foe.global_position.y = FLOOR - 50.0
+		var warned := await until(func() -> bool: return foe.phase == Attacker.Phase.WINDUP, 300)
+		check("%s: it winds up, and hits you if you just stand there" % kind, warned and player.health == player.max_health
+			and await until(func() -> bool: return player.health < player.max_health, 200) and foe.attacks_started <= 2)
+		foe.free()
+		await _clear()
+	await _stand(600.0)
+	var mantis := _foe("mantis", 672.0) as Mantis
+	var wall := (load("res://world/breakable.tscn") as PackedScene).instantiate() as Breakable
+	wall.kind = Breakable.Kind.NORMAL
+	wall.position = Vector2(620, FLOOR)
+	level.add_child(wall)
+	player._invuln_t = 60.0
+	player.global_position.x = 200.0
+	await frames(5)
+	mantis.global_position.x = 672.0
+	mantis._dir = -1
+	mantis._enter(Attacker.Phase.STRIKE, mantis.strike_time)
+	mantis._on_strike()
+	check("mantis: its punch cracks walls (%d)" % wall.hits, wall.hits == 1)
+	wall.free()
+	mantis.free()
+
+	await _stand(600.0)
+	var clam := _foe("clam", 670.0) as Clam
+	await frames(20)
+	clam.take_hit(4, Vector2.RIGHT)
+	check("clam: shut, nothing gets through", clam.health == clam.max_health)
+	await until(func() -> bool: return clam.is_open, 200)
+	await frames(5)
+	clam.take_hit(4, Vector2.RIGHT)
+	check("...open, it does", clam.health == clam.max_health - 4)
+	await tap("arm_3")
+	await frames(15)
+	check("...and a tentacle gets the pearls out", _all("Pearls").size() == 1 and not clam.is_open and not clam.has_pearls)
+	await _stand(670.0)
+	await until(func() -> bool: return clam.is_open, 200)
+	check("...stay in there and it pinches you", player.health == player.max_health and await until(func() -> bool: return player.health < player.max_health, 200))
+	clam.free()
+	await _clear()
+
+	await _stand(600.0)
+	var anemone := _foe("anemone", 900.0) as Anemone
+	await frames(20)
+	player.global_position = Vector2(900, 380)
+	check("anemone: it stings", await until(func() -> bool: return player.health < player.max_health, 90))
+	await _stand(600.0)
+	anemone.take_hit(4, Vector2.RIGHT)
+	check("...hit it and it closes", anemone.is_closed() and anemone.health == anemone.max_health)
+	player.global_position = Vector2(900, 380)
+	player.velocity = Vector2.ZERO
+	var highest := INF
+	for i in 100:
+		await get_tree().physics_frame
+		highest = minf(highest, player.global_position.y)
+	check("...then it throws you up (%d px)" % (FLOOR - 26.0 - highest), highest < 330.0 and player.health == player.max_health)
+	anemone.free()
+
+	await _stand(600.0)
+	var cuttle := _foe("cuttlefish", 700.0) as Cuttlefish
+	cuttle.global_position.y = FLOOR - 50.0
+	player._invuln_t = 60.0
+	await frames(30)
+	var side := cuttle.global_position.x > player.global_position.x
+	cuttle.take_hit(4, Vector2.RIGHT)
+	await frames(75)
+	check("cuttlefish: hit it, and it's on your other side", (cuttle.global_position.x > player.global_position.x) != side)
+	cuttle.free()
+	await _clear()
+
+
+## The room you try them out in.
+func _creature_room() -> void:
+	print("  -- creature room --")
+	level.free()
+	Game.pearls = 7
+	Game._go("res://tests/creature_room.tscn", "GateBack")
+	await frames(60)
+	var room := get_tree().current_scene as CreatureRoom
+	check("you come in at the gate", room != null and absf(room.player.global_position.x - (room.get_node("GateBack") as Node2D).global_position.x) < 40.0)
+	await frames(1200)
+	var lost: Array[String] = []
+	for place in room._places:
+		if not is_instance_valid(place["creature"]) or (place["creature"] as Creature).global_position.x < place["bay"].x or (place["creature"] as Creature).global_position.x > place["bay"].y:
+			lost.append(String(place["scene"]).get_file())
+	check("everybody stays in their bay %s" % [lost], lost.is_empty())
+	(room._places[0]["creature"] as Creature).take_hit(999, Vector2.RIGHT)
+	await frames(10)
+	check("what dies...", not is_instance_valid(room._places[0]["creature"]))
+	await frames(200)
+	check("...comes back", is_instance_valid(room._places[0]["creature"]))
+	Game.pearls = 50
+	Game._go("res://levels/reef.tscn", "GateToCave")
+	await frames(60)
+	check("the pearls from in there don't count", Game.pearls == 7)
+	get_tree().current_scene.free()
+
+
 # ---------------------------------------------------------------- what they leave
 
 func _what_they_drop() -> void:
@@ -322,8 +560,8 @@ func _what_they_drop() -> void:
 
 # ---------------------------------------------------------------- helpers
 
-func _foe(kind: String, x: float) -> Crawler:
-	var foe := (load(FOES + kind + ".tscn") as PackedScene).instantiate() as Crawler
+func _foe(kind: String, x: float) -> Creature:
+	var foe := (load(FOES + kind + ".tscn") as PackedScene).instantiate() as Creature
 	foe.position = Vector2(x, FLOOR - 20.0)
 	level.add_child(foe)
 	return foe
@@ -354,7 +592,7 @@ func _stand(x: float) -> void:
 
 
 func _clear() -> void:
-	for kind: String in ["Pebble", "Pearls", "Snack", "Crawler", "Timer"]:
+	for kind: String in ["Pebble", "Pearls", "Snack", "Creature", "Timer"]:
 		for thing in _all(kind):
 			thing.queue_free()
 	await frames(2)

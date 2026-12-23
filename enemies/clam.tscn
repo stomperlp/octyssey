@@ -1,0 +1,47 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://enemies/clam.gd" id="1_clam"]
+
+[sub_resource type="RectangleShape2D" id="body"]
+size = Vector2(76, 34)
+
+[sub_resource type="RectangleShape2D" id="contact"]
+size = Vector2(64, 40)
+
+[node name="Clam" type="CharacterBody2D"]
+script = ExtResource("1_clam")
+weight = 3
+max_health = 16
+pearls = Vector2i(1, 2)
+edible = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("body")
+debug_color = Color(0, 0.6, 0.7, 0.12)
+
+[node name="Visual" type="Polygon2D" parent="."]
+color = Color(0.62, 0.5, 0.62, 1)
+polygon = PackedVector2Array(-38, 17, -40, 2, -30, 6, -20, 1, -10, 6, 0, 1, 10, 6, 20, 1, 30, 6, 40, 2, 38, 17)
+
+[node name="Flesh" type="Polygon2D" parent="Visual"]
+show_behind_parent = true
+color = Color(0.95, 0.5, 0.6, 1)
+polygon = PackedVector2Array(-34, 5, 34, 5, 30, 11, -30, 11)
+
+[node name="Treasure" type="Polygon2D" parent="Visual"]
+position = Vector2(4, -2)
+color = Color(0.97, 0.94, 0.9, 1)
+polygon = PackedVector2Array(5.5, 0, 4.8, 2.7, 2.8, 4.8, 0, 5.5, -2.7, 4.8, -4.8, 2.7, -5.5, 0, -4.8, -2.8, -2.8, -4.8, -0, -5.5, 2.8, -4.8, 4.8, -2.8)
+
+[node name="Lid" type="Polygon2D" parent="Visual"]
+position = Vector2(-38, 2)
+color = Color(0.72, 0.6, 0.72, 1)
+polygon = PackedVector2Array(0, 2, 0, -6, 14, -18, 38, -22, 62, -18, 76, -6, 76, 2, 66, -2, 56, 3, 46, -2, 36, 3, 26, -2, 16, 3, 8, -1)
+
+[node name="ContactDamage" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ContactDamage"]
+shape = SubResource("contact")
+debug_color = Color(1, 0.2, 0.25, 0.15)

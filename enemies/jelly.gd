@@ -1,5 +1,5 @@
 class_name Jelly
-extends Crawler
+extends Creature
 ## Jellyfish that rises in pulses and sinks again, always in the same place. The threads below
 ## it sting. Its bell doesn't: land on top and it throws you up, higher than you can jump.
 
@@ -35,11 +35,7 @@ func _swim_response() -> float:
 
 
 func _think(_delta: float) -> void:
-	if _held or not is_instance_valid(_player) or _player.velocity.y <= 0.0 or _player.is_hidden() or _player.in_scene:
-		return
-	var feet := _player.global_position + Vector2(0, _player.body_size.y * 0.5)
-	var bell := Rect2(global_position + Vector2(-BELL.x * 0.5, -_half.y - 6.0), BELL)
-	if bell.grow_individual(_player.body_size.x * 0.4, 0.0, _player.body_size.x * 0.4, 0.0).has_point(feet):
+	if _landed_on(Rect2(global_position + Vector2(-BELL.x * 0.5, -_half.y - 6.0), BELL)):
 		_player.bounce(bounce_height)
 		velocity.y = 160.0  # gives way
 		_squash = 1.0

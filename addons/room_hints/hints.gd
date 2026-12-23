@@ -220,7 +220,7 @@ func _draw_room() -> void:
 			_area(numbers["HOOP_AREA"], "made-up hoops stay in here", PLAIN)
 
 
-## One line for each: "1: Snapper, Crawler".
+## One line for each: "1: Snapper, Creature".
 static func _waves(waves: Array) -> String:
 	var lines := PackedStringArray()
 	for i in waves.size():

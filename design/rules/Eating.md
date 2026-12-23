@@ -6,12 +6,12 @@ Weaken an enemy with the [[Slash]] until its health bar turns pink (5 health or 
 | | Masks | [[Ink]] |
 |---|---|---|
 | [[Guppy]] | 1 | 15 |
-| [[Mite]] | – | 25 |
-| [[Crawler]], [[Waddler]] | 1 | 40 |
+| [[Shrimp]] | – | 25 |
+| [[Sea slug]], [[Waddler]] | 1 | 40 |
 | [[Snapper]], [[Puffer]] | 1 | 50 |
-| [[Brute]], [[Lancer]] | 2 | 60 |
+| [[Horseshoe crab]], [[Lancer]] | 2 | 60 |
 | [[Shellback]] | 3 | 80 |
-| [[Leviathan]] | can't be eaten | |
+| [[Manta ray]], [[Urchin]] | can't be eaten | |
 
 You're slow while you chew. [[Fish]] and [[Plankton]] can be eaten right away, but only give ink.
 

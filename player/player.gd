@@ -119,7 +119,6 @@ const STIR_PUSH := 900.0
 @export var action_buffer_time := 0.1
 @export var attack_cooldown := 0.35  ## time between slashes
 @export var attack_active_time := 0.1
-@export var attack_damage := 4
 @export var ink_per_hit := 4.0  ## ink gained each time a slash hits an enemy
 @export var pogo_height := 55.0
 @export var recoil_speed := 190.0
@@ -242,6 +241,7 @@ var _cut_vy := 0.0
 var _drop_t := 0.0  # dropping through a plank
 var _fall_t := 0.0
 var _floating := false
+var attack_damage := 4  # of a slash, see Tools
 var _float_blocked := false  # a slash or a hit cancels the glide until jump is pressed again
 var _last_air_speed := 0.0
 var _was_on_floor := false
@@ -309,7 +309,8 @@ func _ready() -> void:
 	health = max_health
 	ink = max_ink
 	_safe_pos = global_position
-	Game.eat_threshold = attack_damage * eat_threshold_mult
+	_update_damage()
+	Game.unlocks_changed.connect(_update_damage)
 	visual.set_up()
 	_arms = tentacles.make_arms()
 	tentacles.apply_loadout()
@@ -749,8 +750,8 @@ func _apply_gravity(delta: float) -> void:
 		velocity.y -= velocity.y * rise_drag * delta
 	var fastest := max_fall_speed
 	for held in carrying.all_carried():
-		if held is Crawler and (held as Crawler).lift > 0.0:
-			fastest = minf(fastest, lerpf(max_fall_speed, lifted_fall_speed, (held as Crawler).lift))
+		if held is Creature and (held as Creature).lift > 0.0:
+			fastest = minf(fastest, lerpf(max_fall_speed, lifted_fall_speed, (held as Creature).lift))
 	if velocity.y > fastest:
 		velocity.y = maxf(fastest, velocity.y - 1500.0 * delta) if fastest < max_fall_speed else fastest
 
@@ -945,6 +946,12 @@ func _state_healing(delta: float) -> void:
 			state = _heal_return
 
 
+## The slash gets better at a bench. What's weak enough to eat goes with it.
+func _update_damage() -> void:
+	attack_damage = Tools.damage(Tools.SLASH)
+	Game.eat_threshold = attack_damage * eat_threshold_mult
+
+
 # ---------------------------------------------------------------- health and ink
 
 ## Kresnek's pearl is worth a mask.
@@ -988,7 +995,7 @@ func swallow(snack: Object) -> void:
 
 # ---------------------------------------------------------------- getting hurt
 
-## `attacker` gets told if the shield stopped it (Crawler.blocked).
+## `attacker` gets told if the shield stopped it (Creature.blocked).
 func take_damage(amount: int, source_pos: Vector2, attacker: Node = null) -> void:
 	if _invuln_t > 0.0 or in_scene or state in [State.FROZEN, State.IN_HOLE, State.DOWN]:
 		return

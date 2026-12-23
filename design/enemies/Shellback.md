@@ -14,4 +14,4 @@ The first [[Tentacles|tentacle]] pulls you onto it and dazes it, so you can slas
 - Nowhere right now, only in the test room: see [[Testing]]
 
 # See also
-[[Leviathan]] is the only thing heavier.
+[[Manta ray]] is the only thing heavier.

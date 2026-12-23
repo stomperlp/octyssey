@@ -1,0 +1,75 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://enemies/mantis.gd" id="1_mantis"]
+
+[sub_resource type="RectangleShape2D" id="body"]
+size = Vector2(36, 24)
+
+[sub_resource type="RectangleShape2D" id="contact"]
+size = Vector2(30, 18)
+
+[sub_resource type="RectangleShape2D" id="attack"]
+size = Vector2(58, 36)
+
+[node name="Mantis" type="CharacterBody2D"]
+script = ExtResource("1_mantis")
+attack_range = Vector2(78, 46)
+windup_time = 0.75
+tell_time = 0.22
+strike_time = 0.08
+recover_time = 0.95
+attack_cooldown = 0.6
+chase_speed = 95.0
+keep_distance = 50.0
+max_health = 24
+pearls = Vector2i(1, 2)
+ink_value = 50.0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("body")
+debug_color = Color(0, 0.6, 0.7, 0.12)
+
+[node name="Visual" type="Polygon2D" parent="."]
+color = Color(0.25, 0.72, 0.55, 1)
+polygon = PackedVector2Array(-20, 12, -22, 2, -14, -7, 0, -9, 12, -13, 18, -6, 16, 5, 10, 12)
+
+[node name="Tail" type="Polygon2D" parent="Visual"]
+show_behind_parent = true
+position = Vector2(-19, 3)
+color = Color(0.9, 0.45, 0.35, 1)
+polygon = PackedVector2Array(0, -8, -12, -10, -14, 0, -12, 9, 0, 8)
+
+[node name="Weapon" type="Polygon2D" parent="Visual"]
+position = Vector2(12, 1)
+color = Color(0.95, 0.4, 0.3, 1)
+polygon = PackedVector2Array(8, 0, 6.5, 3.5, 2.5, 5.7, -2.5, 5.7, -6.5, 3.5, -8, 0, -6.5, -3.5, -2.5, -5.7, 2.5, -5.7, 6.5, -3.5)
+
+[node name="Tip" type="Marker2D" parent="Visual/Weapon"]
+position = Vector2(8, 0)
+
+[node name="EyeL" type="Polygon2D" parent="Visual"]
+position = Vector2(11, -16)
+color = Color(0.95, 0.7, 0.95, 1)
+polygon = PackedVector2Array(3.4, 0, 2.4, 2.4, 0, 3.4, -2.4, 2.4, -3.4, 0, -2.4, -2.4, -0, -3.4, 2.4, -2.4)
+
+[node name="EyeR" type="Polygon2D" parent="Visual"]
+position = Vector2(17, -14)
+color = Color(0.95, 0.7, 0.95, 1)
+polygon = PackedVector2Array(3.4, 0, 2.4, 2.4, 0, 3.4, -2.4, 2.4, -3.4, 0, -2.4, -2.4, -0, -3.4, 2.4, -2.4)
+
+[node name="ContactDamage" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ContactDamage"]
+shape = SubResource("contact")
+debug_color = Color(1, 0.2, 0.25, 0.15)
+
+[node name="AttackHitbox" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="AttackHitbox"]
+position = Vector2(40, -2)
+shape = SubResource("attack")
+debug_color = Color(1, 0.2, 0.25, 0.15)

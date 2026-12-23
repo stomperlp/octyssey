@@ -3,7 +3,7 @@ tags: [tool]
 ---
 What goes into an arm. You start with two arms, and [[More arms|two more]] can be gained. The other four are "legs", kept for [[Trinkets]], which don't do anything yet. In [[Theme]] all eight arms are tool slots.
 
-- [[Slash]], made at the [[Rock bench]] in [[Mother's Cave]]
+- [[Slash]], made at the [[Rock bench]] in [[Mother's Cave]]. It can be made better there too: see [[Scrap metal]]
 - [[Shell shield]], from the nook in [[The reef]]
 - nothing: a bare arm, see [[Tentacles]]
 

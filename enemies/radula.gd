@@ -29,6 +29,8 @@ signal beaten  ## no health left in TEST or FURY
 signal provoked  ## hit while she's CALM
 signal killed
 
+const LISTENS := 120.0  # px
+
 enum Mood { WAITING, TEST, CALM, FURY, BEATEN, AWAY }
 enum State { ROAM, LEAP, WINDUP, STRIKE, HOLDING, RECOVER, ROAR }
 enum Attack { NONE, GRAB, SLAP, TOSS, WEB, POUND }
@@ -206,6 +208,12 @@ func calm() -> void:
 	_set_mood(Mood.CALM)
 	_land()
 	_enter(State.ROAM)
+
+
+## You can talk to her while she's CALM: come close on the floor, and she stops for you.
+func is_listening() -> bool:
+	return mood == Mood.CALM and state == State.ROAM and _normal == Vector2.UP and player.is_on_floor() \
+		and global_position.distance_to(player.global_position) < LISTENS
 
 
 ## A break: stands on the floor and does nothing.
@@ -538,6 +546,9 @@ func _roam(delta: float) -> void:
 		if mood == Mood.TEST and not angry and to.length() < too_close and _flee_t <= 0.0:
 			_get_away()
 			return
+	if is_listening():
+		_pace = 0.0
+		return
 	var left := _way(_at, _goal)
 	if absf(left) < 6.0:
 		_linger -= delta

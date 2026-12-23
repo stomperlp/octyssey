@@ -1,4 +1,4 @@
-class_name Crawler
+class_name Creature
 extends CharacterBody2D
 ## Base enemy: patrols, turns around at walls, ledges and spikes, hurts the
 ## player on contact. The weight class decides how many bare tentacles it takes
@@ -399,7 +399,7 @@ func _update_thrown() -> void:
 	_hit_query.transform = Transform2D(0.0, global_position)
 	for hit in get_world_2d().direct_space_state.intersect_shape(_hit_query, 4):
 		var other: Object = hit["collider"]
-		if other.has_method("take_hit") and not other.is_queued_for_deletion() and not (other is Crawler and other.is_held()):
+		if other.has_method("take_hit") and not other.is_queued_for_deletion() and not (other is Creature and other.is_held()):
 			var dir := velocity.normalized()
 			var fought := _fought(1.0)
 			other.call("take_hit", maxi(1, roundi((throw_damage + 2 * weight) * fought)), dir)
@@ -559,9 +559,17 @@ func _touch() -> void:
 		_player.take_damage(contact_damage, global_position, self)
 
 
-## Per-frame visual flourish; nothing for the plain crawler.
+## Per-frame visual flourish.
 func _animate(_delta: float) -> void:
 	pass
+
+
+## Did the octopus just come down on this (global) box? Then it can throw you up: Player.bounce.
+func _landed_on(top: Rect2) -> bool:
+	if _held or not is_instance_valid(_player) or _player.velocity.y <= 0.0 or _player.is_hidden() or _player.in_scene:
+		return false
+	var feet := _player.global_position + Vector2(0, _player.body_size.y * 0.5)
+	return top.grow_individual(_player.body_size.x * 0.4, 0.0, _player.body_size.x * 0.4, 0.0).has_point(feet)
 
 
 ## In range and not behind a wall?

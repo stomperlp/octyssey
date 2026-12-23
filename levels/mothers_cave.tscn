@@ -1,7 +1,7 @@
 [gd_scene format=4 uid="uid://cf7ee3btjbbs4"]
 
 [ext_resource type="PackedScene" uid="uid://c2c3wx0yqpqi3" path="res://world/bench.tscn" id="bench"]
-[ext_resource type="PackedScene" uid="uid://cjat6w4rmd4sh" path="res://enemies/crawler.tscn" id="crawler"]
+[ext_resource type="PackedScene" path="res://enemies/slug.tscn" id="slug"]
 [ext_resource type="PackedScene" uid="uid://dtixtci0ejs2g" path="res://world/gate.tscn" id="gate"]
 [ext_resource type="PackedScene" uid="uid://c2b7qfq182m4g" path="res://world/glow.tscn" id="glow"]
 [ext_resource type="PackedScene" uid="uid://wk0x55fsip81" path="res://enemies/guppy.tscn" id="guppy"]
@@ -280,14 +280,16 @@ label = "The way out"
 
 [node name="Creatures" type="Node2D" parent="." unique_id=2092788794]
 
-[node name="Crawler1" parent="Creatures" unique_id=733074682 instance=ExtResource("crawler")]
-position = Vector2(4960, 368)
+[node name="Slug1" parent="Creatures" unique_id=733074682 instance=ExtResource("slug")]
+position = Vector2(4960, 372)
+roam = 190.0
 
 [node name="Waddler1" parent="Creatures" unique_id=479539965 instance=ExtResource("waddler")]
 position = Vector2(4224, 368)
 
-[node name="Crawler2" parent="Creatures" unique_id=1482918855 instance=ExtResource("crawler")]
-position = Vector2(4480, 368)
+[node name="Slug2" parent="Creatures" unique_id=1482918855 instance=ExtResource("slug")]
+position = Vector2(4480, 372)
+roam = 170.0
 
 [node name="Guppy1" parent="Creatures" unique_id=705722368 instance=ExtResource("guppy")]
 position = Vector2(2336, 1676.8)

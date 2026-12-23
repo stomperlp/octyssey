@@ -5,11 +5,11 @@ How big something is decides how many bare [[Tentacles]] it takes to pick it up.
 
 | Class | Arms | What happens | Who |
 |---|---|---|---|
-| Tiny | 1 | | [[Guppy]], [[Mite]] |
-| Small | 1 | | [[Crawler]], [[Waddler]], [[Snapper]], [[Puffer]], [[Sea slug]], [[Jellyfish]] |
-| Normal | 2 | slows you, hits you when it breaks loose | [[Brute]], [[Lancer]], [[Rock thrower]] |
+| Tiny | 1 | | [[Guppy]], [[Shrimp]] |
+| Small | 1 | | [[Waddler]], [[Snapper]], [[Puffer]], [[Sea slug]], [[Jellyfish]] |
+| Normal | 2 | slows you, hits you when it breaks loose | [[Horseshoe crab]], [[Lancer]], [[Rock thrower]] |
 | Large | 3 | the first arm pulls you onto it and dazes it | [[Shellback]] |
-| Huge | – | can't be lifted. The first arm pulls you onto it, four stun it | [[Leviathan]] |
+| Huge | – | can't be lifted. The first arm pulls you onto it, four stun it | [[Manta ray]] |
 
 - An [[Urchin]] can't be held at all. It pricks you.
 - With fewer arms than it takes, it's only slowed down: the more arms, the slower.

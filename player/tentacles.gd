@@ -277,8 +277,8 @@ func _seek(things: Array[Node2D], dir: Vector2, snacks := true, only_items := fa
 		var angle := minf(absf(dir.angle_to(to)), absf(dir.angle_to(thing.global_position - _player.global_position)))
 		if to.length() > _player.tentacle_range or (to.length() > 14.0 and angle > spread + 0.02):
 			continue
-		var cost := to.length() + angle / spread * 60.0 + (100.0 if thing is Snack else 0.0) - (45.0 if thing is Crawler else 20.0 if thing is Item else 0.0) \
-				+ (50.0 if thing is Crawler and (thing as Crawler).is_wary() else 0.0)
+		var cost := to.length() + angle / spread * 60.0 + (100.0 if thing is Snack else 0.0) - (45.0 if thing is Creature else 20.0 if thing is Item else 0.0) \
+				+ (50.0 if thing is Creature and (thing as Creature).is_wary() else 0.0)
 		if thing == _player.marker.grab_target:
 			cost -= 15.0  # don't flicker between two that are about as good
 		if cost < best_cost and in_sight(thing.global_position):
@@ -423,9 +423,9 @@ func _home_in(arm: Arm, delta: float) -> void:
 
 ## It got to a creature, or something else you can grab.
 func _catch(arm: Arm, thing: Node2D) -> void:
-	if thing is Crawler and (thing as Crawler).is_wary() and (thing as Crawler).weight < Crawler.Weight.LARGE:
+	if thing is Creature and (thing as Creature).is_wary() and (thing as Creature).weight < Creature.Weight.LARGE:
 		# On its guard: slips off (big ones you can still pull yourself to)
-		(thing as Crawler).shrug_off()
+		(thing as Creature).shrug_off()
 		arm.state = Arm.State.RETRACT
 	elif thing.has_method("prick"):
 		arm.state = Arm.State.RETRACT  # you can try
@@ -724,7 +724,7 @@ func start_latch(arm: Arm, enemy: Node2D) -> void:
 	_player.state = State.LATCH
 	_player._can_cut_jump = false
 	enemy.call("stagger", _player.latch_stagger_time)  # only LARGE ones get dazed
-	if enemy.get("weight") == Crawler.Weight.HUGE and not (enemy as Crawler).is_wary():
+	if enemy.get("weight") == Creature.Weight.HUGE and not (enemy as Creature).is_wary():
 		_player.make_safe(_player.latch_iframes)
 	_add_latch_arm(arm)
 

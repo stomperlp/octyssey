@@ -8,11 +8,11 @@ tags: [enemy]
 | Hurts | 1 mask on contact |
 | Eaten | 1 mask, 40 ink |
 
-A [[Crawler]] that waddles after you once it sees you. It won't follow you off ledges, into walls or onto [[Spikes]]; it waits at the edge.
+Waddles back and forth, and after you once it sees you. It won't follow you off ledges, into walls or onto [[Spikes]]; it waits at the edge.
 
 # Where
 - [[Mother's Cave]]: one, near the end
 - [[The reef]]: two
 
 # See also
-[[Crawler]]
+[[Sea slug]] is about as strong, but never notices you.

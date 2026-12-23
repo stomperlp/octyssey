@@ -89,7 +89,7 @@ func _set_up(kind: String, r: int) -> void:
 		await get_tree().process_frame
 	level = (load("res://levels/combat_room.tscn") as PackedScene).instantiate()
 	for n in level.get_children():
-		if n is Crawler or n is Gate:  # (the bots press up)
+		if n is Creature or n is Gate:  # (the bots press up)
 			level.remove_child(n)
 			n.free()
 	add_child(level)

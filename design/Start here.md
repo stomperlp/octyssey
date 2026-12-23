@@ -5,7 +5,7 @@ You're a small octopus, left behind in a cave under the sea. The page everything
 - **Playable from the start to the eel:** eight [[Rooms|rooms]], two bosses, fourteen kinds of enemies, one minigame.
 - **The way through:** [[Mother's Cave]], [[The way out]], past [[Radula]], [[The reef]], [[The arena]], [[Kresnek the Devourer|Kresnek]]. [[The hoops]] are on the side.
 - **Placeholders:** all the art, what everybody says, most names.
-- **There but with little or no use yet:** [[Pearls]], [[Trinkets]], keepsakes in [[The bag]], [[Scrap metal]] after the first weapon.
+- **There but with little or no use yet:** [[Pearls]], [[Trinkets]], keepsakes in [[The bag]].
 - **Planned, not built:** [[Ship]], most of [[Theme]], more [[bosses/ideas|bosses]].
 
 # Story
@@ -25,7 +25,7 @@ You're a small octopus, left behind in a cave under the sea. The page everything
 
 **Characters:** [[Siblings]], [[Shelby]], [[Pia]], [[Old Tusk]], [[Bo]]
 
-**Enemies:** [[Guppy]], [[Mite]], [[Crawler]], [[Waddler]], [[Brute]], [[Shellback]], [[Leviathan]], [[Snapper]], [[Lancer]], [[Puffer]], [[Rock thrower]], [[Urchin]], [[Sea slug]], [[Jellyfish]]
+**Enemies:** [[Guppy]], [[Shrimp]], [[Horseshoe crab]], [[Waddler]], [[Shellback]], [[Manta ray]], [[Snapper]], [[Lancer]], [[Puffer]], [[Rock thrower]], [[Urchin]], [[Sea slug]], [[Jellyfish]]
 How they work: [[Weight classes]], [[Attacks and openings]]
 
 **[[Abilities]]:** [[Tentacles]], [[More arms]], [[Suckers]], [[Ink dash]], [[Float]], [[Squeeze]], [[Kresnek's pearl]]

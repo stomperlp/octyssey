@@ -17,14 +17,15 @@ extends Level
 
 signal made_it(place: int, early: bool)
 
-const CRAWLER := "res://enemies/crawler.tscn"
+const SLUG := "res://enemies/slug.tscn"
 const SNAPPER := "res://enemies/snapper.tscn"
-const BRUTE := "res://enemies/brute.tscn"
+const HORSESHOE := "res://enemies/horseshoe.tscn"
 const WAVES: Array[Array] = [
-	[SNAPPER, CRAWLER],
-	[SNAPPER, CRAWLER, SNAPPER],
-	[CRAWLER, BRUTE, SNAPPER],
+	[SNAPPER, SLUG],
+	[SNAPPER, SLUG, SNAPPER],
+	[SLUG, HORSESHOE, SNAPPER],
 ]
+const SLUG_ROAM := 200.0  # so none of them ends up where you can't reach it
 const WARN_TIME := 1.0  # eyes in the burrows before they come out
 const TILE := 32.0
 
@@ -173,8 +174,10 @@ func _spawn() -> void:
 	for i in WAVES[wave].size():
 		var hole := burrows[i] as Hole
 		hole.warn(false)
-		var foe := (load(WAVES[wave][i]) as PackedScene).instantiate() as Crawler
+		var foe := (load(WAVES[wave][i]) as PackedScene).instantiate() as Creature
 		foe.position = hole.position + (hole.get_parent() as Node2D).position
+		if foe is Slug:
+			(foe as Slug).roam = SLUG_ROAM
 		add_child(foe)
 		_foes.append(foe)
 		Puff.pop(self, hole.global_position, Color(0.3, 0.35, 0.45), 16, Vector2(14, 14))

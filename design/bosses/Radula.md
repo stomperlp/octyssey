@@ -23,8 +23,8 @@ graph TD
 
 | | In the game | Open |
 |---|---|---|
-| **You stay inside** | nothing yet | a small upgrade somewhere in the cave, and a bit of a hassle to get |
-| **You win** | she walks around the same way as in the fight, but does nothing and touching her doesn't hurt | |
+| **You stay inside** | she tells you about the [[Scrap metal]] at the top of [[The way out]]. Carry it all the way back down to the [[Rock bench]], and your [[Slash]] gets better | |
+| **You win** | she walks around the same way as in the fight, but does nothing and touching her doesn't hurt. Come close and she stops: talk to her, and she tells you to go already | |
 | **She throws you out** | she hopes you die out there, and regrets that she tried to help you. After that she's gone | does she come back? |
 | **You win against her fury** | your last hit takes off one of her [[Tentacles\|tentacles]]. Pull it in, and it's in [[The bag]] | what is it good for? |
 | **You leave her lying there** | she's gone, and the game remembers it | she acts against you |
@@ -33,7 +33,7 @@ graph TD
 Whatever is decided with her is saved at once, and the game also saves right before the test: see [[Saving]].
 
 # The test
-100 health, a slash does 4. She's **careful** at first: keeps away from you, takes her time. Below half she's **aggressive**: comes after you, attacks faster, slaps twice, and the dashed line only shows once she has picked her aim. Her attacks are easy to see coming, but there's little time between them.
+100 health, a [[Slash]] does 4, or 5 once you've made it better. She's **careful** at first: keeps away from you, takes her time. Below half she's **aggressive**: comes after you, attacks faster, slaps twice, and the dashed line only shows once she has picked her aim. Her attacks are easy to see coming, but there's little time between them.
 
 | Attack | What you see | What to do |
 |---|---|---|
@@ -84,5 +84,4 @@ Dodge toward her, and use every break for a slash or two. How long the breaks ar
 Everything she says, and her looks.
 
 # Open
-- What does staying inside get you, and where is it?
 - Does she treat you differently if you made it out before most of your [[Siblings]]? The game already knows.

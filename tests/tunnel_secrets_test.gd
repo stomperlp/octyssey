@@ -19,8 +19,8 @@ func _ready() -> void:
 	Game.remember(CaveExit.SIBLINGS_OUT, 99)
 	Game.remember(CaveExit.PLACE, 60)
 	await _enter()
-	check("a scrap, three heaps of pearls, a note and a trinket", _secret("Scrap") is Scrap and _secret("LoreNote") is LoreNote and _secret("Trinket") is Trinket
-		and ["PearlsByTheLedge", "PearlsAtTheTop", "PearlsAcross"].all(func(heap: String) -> bool: return _secret(heap) is Pearls))
+	check("two scraps, two heaps of pearls, a note and a trinket", _secret("Scrap") is Scrap and _secret("LoreNote") is LoreNote and _secret("Trinket") is Trinket
+		and _secret("ScrapAtTheTop") is Scrap and ["PearlsByTheLedge", "PearlsAcross"].all(func(heap: String) -> bool: return _secret(heap) is Pearls))
 	await _without()
 	await _cracked_wall()
 	await _thin_wall()
@@ -122,7 +122,7 @@ func _thin_wall() -> void:
 	check("up at the exit a thin wall breaks from a pebble", not _is_there("ThinWall"))
 	await _walk_to(10.5)
 	await _reach("move_left")
-	check("...and there are a few pearls too", not _is_there("PearlsAtTheTop") and Game.pearls == 13)
+	check("...and there's scrap metal, for a better slash", not _is_there("ScrapAtTheTop") and Game.pearls == 8 and Game.material(Materials.SCRAP) == 1)
 
 
 # ---------------------------------------------------------------- the den
@@ -171,7 +171,7 @@ func _den() -> void:
 	await _walk_to(8.4)
 	await _walk_to(7.0)
 	await _reach("move_left")
-	check("...and there's scrap metal behind it", not _is_there("Scrap") and Game.material(Materials.SCRAP) == 1)
+	check("...and there's scrap metal behind it", not _is_there("Scrap") and Game.material(Materials.SCRAP) == 2)
 	await _walk_to(18.4)
 	check("nothing in there keeps you from leaving", _tile().x > 18.0)
 	Game.set_unlocked(Abilities.SQUEEZE, false)
@@ -224,7 +224,7 @@ func _cave() -> void:
 	Game.set_unlocked(Abilities.FLOAT, false)
 	await _walk_to(76.0)
 	await _reach("move_right")
-	check("...to the pearls", not _is_there("PearlsAcross") and Game.pearls == 25)
+	check("...to the pearls", not _is_there("PearlsAcross") and Game.pearls == 20)
 	# Back without gliding: down, over the floor and up the wall
 	await _climb_back()
 	check("you get back without it too", _tile().x < 54.0 and _tile().y < 31.0)
@@ -282,7 +282,7 @@ func _dash(way: String, from: float) -> void:
 
 func _afterwards() -> void:
 	await _enter()
-	check("back again, everything you took is gone for good", ["Scrap", "Trinket", "PearlsByTheLedge", "PearlsAtTheTop", "PearlsAcross", "CrackedWall", "ThinWall", "ThickWall"].all(func(what: String) -> bool: return not _is_there(what)))
+	check("back again, everything you took is gone for good", ["Scrap", "Trinket", "PearlsByTheLedge", "ScrapAtTheTop", "PearlsAcross", "CrackedWall", "ThinWall", "ThickWall"].all(func(what: String) -> bool: return not _is_there(what)))
 	check("...apart from the note", _is_there("LoreNote"))
 	await tap("menu")
 	await frames(5)

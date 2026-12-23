@@ -120,9 +120,9 @@ func _around_corners() -> void:
 
 
 func _guppies() -> void:
-	var guppies := get_tree().current_scene.find_children("Guppy*", "Crawler", true, false)
-	check("guppies are small enough to eat right away (%d)" % guppies.size(), guppies.size() == 5 and guppies.all(func(g: Crawler) -> bool: return g.health <= Game.eat_threshold))
-	var guppy := guppies[0] as Crawler
+	var guppies := get_tree().current_scene.find_children("Guppy*", "Creature", true, false)
+	check("guppies are small enough to eat right away (%d)" % guppies.size(), guppies.size() == 5 and guppies.all(func(g: Creature) -> bool: return g.health <= Game.eat_threshold))
+	var guppy := guppies[0] as Creature
 	_player().global_position = guppy.global_position
 	_player().health = 3
 	await until(func() -> bool: return _player().health < 3, 60)
@@ -366,27 +366,57 @@ func _the_bench() -> void:
 	await _walk_to(184.8)
 	await tap("move_up")
 	await frames(20)
-	check("the bench opens", _forge() != null and get_tree().paused)
+	check("the bench shows what can be made", _menu() != null and get_tree().paused and _menu().rows.keys() == Recipes.INFO.keys())
+	check("...the slash glows, and is picked already", _menu()._glow.visible and _menu()._at == 0)
+	check("...with what it takes", _menu()._needs.get_child_count() == 2)
 	await tap("arm_1")
-	await frames(30)
-	check("...but there's too little metal to start", _forge() != null and _forge()._hits == 0)
-	await tap("move_down")
 	await frames(10)
-	check("down leaves", _forge() == null and not get_tree().paused and not Game.has(Tools.SLASH))
+	check("...but there's too little metal to start", _menu() != null and _forge() == null)
+	await tap("ui_cancel")
+	await frames(10)
+	check("you can leave again", _menu() == null and not get_tree().paused and not Game.has(Tools.SLASH))
 	Game.gain_material(Materials.SCRAP, 1)
 	await tap("move_up")
 	await frames(20)
+	await tap("move_down")
+	check("the better ones are out of reach for now", _menu()._at == 1 and not _menu()._can_make(&"slash_2"))
+	await tap("move_up")
+	await tap("jump")
+	await frames(20)
+	check("pick it, and you're hammering", _menu() == null and _forge() != null and get_tree().paused)
 	await tap("arm_2")
 	await frames(30)
 	check("only the arm with the rock hits", _forge()._hits == 0)
-	for i in Recipes.INFO[Tools.SLASH]["hits"] as int:
+	await _hammer(&"slash")
+	check("a few hits make the slash", Game.has(Tools.SLASH) and _forge() == null and _menu() == null and not get_tree().paused)
+	check("...out of both pieces", Game.material(Materials.SCRAP) == 0)
+	check("...and it's in one arm, the other is still bare", Game.loadout.count(Tools.SLASH) == 1 and Game.loadout.find(Tools.SLASH) < 2)
+	check("...which does 4 damage", _player().attack_damage == 4 and Unlocks.title(Tools.SLASH) == "Slash")
+	await _better_slash(bench)
+
+
+## With more scrap you make it better, at the same bench.
+func _better_slash(bench: Bench) -> void:
+	for step: Array in [[&"slash_2", 5, "Slash II"], [&"slash_3", 6, "Slash III"]]:
+		Game.gain_material(Materials.SCRAP, Recipes.INFO[step[0]]["needs"][Materials.SCRAP])
+		check("there's more to make", bench.on)
+		await tap("move_up")
+		await frames(20)
+		check("the next one is picked already, and nothing glows any more", _menu()._all[_menu()._at].get_meta("what") == step[0] and not _menu()._glow.visible)
+		await tap("jump")
+		await frames(20)
+		await _hammer(step[0])
+		check("%s does %d damage" % [step[2], step[1]], _player().attack_damage == step[1] and Unlocks.title(Tools.SLASH) == step[2] and Game.material(Materials.SCRAP) == 0)
+	check("...and then the bench is just a rock", not bench.on)
+	Game.remember("level slash", 1)
+	Game.unlocks_changed.emit()
+
+
+func _hammer(what: StringName) -> void:
+	for i in Recipes.INFO[what]["hits"] as int:
 		await tap("arm_1")
 		await frames(24)
 	await frames(100)
-	check("a few hits make the slash", Game.has(Tools.SLASH) and _forge() == null and not get_tree().paused)
-	check("...out of both pieces", Game.material(Materials.SCRAP) == 0)
-	check("...and it's in one arm, the other is still bare", Game.loadout.count(Tools.SLASH) == 1 and Game.loadout.find(Tools.SLASH) < 2)
-	check("...and the bench is just a rock now", not bench.on)
 
 
 func _brick_wall() -> void:
@@ -412,8 +442,8 @@ func _first_enemies() -> void:
 	_player().heal(3)
 	var where := func(enemy: String) -> float: return _spot(enemy).global_position.x / TILE
 	await frames(400)
-	check("a crawler, then a waddler and another crawler, each in their own bit", where.call("Creatures/Crawler1") > 147.5 and where.call("Creatures/Crawler1") < 164.5
-		and where.call("Creatures/Waddler1") > 126.5 and where.call("Creatures/Waddler1") < 146.5 and where.call("Creatures/Crawler2") > 126.5 and where.call("Creatures/Crawler2") < 146.5)
+	check("a slug, then a waddler and another slug, each in their own bit", where.call("Creatures/Slug1") > 147.5 and where.call("Creatures/Slug1") < 164.5
+		and where.call("Creatures/Waddler1") > 126.5 and where.call("Creatures/Waddler1") < 146.5 and where.call("Creatures/Slug2") > 126.5 and where.call("Creatures/Slug2") < 146.5)
 	_player()._invuln_t = 60.0
 	for stop: Array in [[166.8, 163.2], [148.8, 145.0], [127.6, 123.8]]:
 		await _walk_to(stop[0])
@@ -498,6 +528,13 @@ func _player() -> Player:
 
 func _spot(spot: String) -> Node2D:
 	return _level().get_node(spot)
+
+
+func _menu() -> CraftMenu:
+	for child in _level().get_children():
+		if child is CraftMenu and not child.is_queued_for_deletion():
+			return child
+	return null
 
 
 func _forge() -> Forge:

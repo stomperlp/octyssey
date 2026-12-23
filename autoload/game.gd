@@ -90,6 +90,18 @@ func unlock(what: StringName) -> void:
 		unlocked.emit(what)
 
 
+## How good a tool you have: 0 not yet, 1 once you have it, more after each upgrade.
+func tool_level(tool: StringName) -> int:
+	return recall("level %s" % tool, 1) if has(tool) else 0
+
+
+## One level better. Made at a Bench, see Recipes.
+func upgrade(tool: StringName) -> void:
+	remember("level %s" % tool, tool_level(tool) + 1)
+	unlocks_changed.emit()
+	said.emit("%s\n%s" % [Unlocks.title(tool), Tools.upgrade_text(tool, tool_level(tool))])
+
+
 ## Give or take something without any fuss, for the debug panel and tests.
 func set_unlocked(what: StringName, on: bool) -> void:
 	if not Unlocks.exists(what):

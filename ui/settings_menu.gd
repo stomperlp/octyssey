@@ -166,10 +166,11 @@ func _build_debug() -> void:
 	buttons.add_theme_constant_override("v_separation", 8)
 	_rows.add_child(buttons)
 	for entry: Array in [["Restart the room", Game.restart], ["Bosses are back", Debug.revive_bosses], ["Unlock everything", Game.unlock_everything],
+			["Creature room", Debug.creature_room],
 			["New game", Game.new_game], ["Reload settings.cfg", Debug.reload]]:
 		var button := _button(entry[0], entry[1])
 		buttons.add_child(button)
-		if entry[1] in [Game.restart, Debug.revive_bosses, Game.unlock_everything]:
+		if entry[1] in [Game.restart, Debug.revive_bosses, Game.unlock_everything, Debug.creature_room]:
 			_refreshers.append(func() -> void: button.disabled = not Game.is_playing())
 	_key_header("You have it now", "New games start with it")
 	for what in Unlocks.all():

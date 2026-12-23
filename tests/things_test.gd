@@ -438,7 +438,7 @@ func _settle() -> void:
 	for thing in _room().find_children("*", "", true, false):
 		if not is_instance_valid(thing):
 			continue  # it was part of one that's gone
-		if thing is Pebble or thing is Crawler or thing is PebbleNest:
+		if thing is Pebble or thing is Creature or thing is PebbleNest:
 			thing.free()
 		elif thing is Eel or thing is Radula:
 			thing.process_mode = Node.PROCESS_MODE_DISABLED
@@ -498,7 +498,7 @@ func _bubbles() -> int:
 
 
 func _hang_up() -> void:
-	for talk in get_tree().root.find_children("*", "Dialog", true, false) + get_tree().root.find_children("*", "Forge", true, false):
+	for talk in get_tree().root.find_children("*", "Dialog", true, false) + get_tree().root.find_children("*", "CraftMenu", true, false):
 		talk.free()
 
 

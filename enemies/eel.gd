@@ -848,7 +848,7 @@ func _give_up() -> void:
 		_route(hole.mouth())
 	_length = 1.0 if inside else 0.0  # (see _leave)
 	_shake(10.0)
-	Crawler.scatter_snacks(get_parent(), head.global_position, SNACKS_DROPPED)
+	Creature.scatter_snacks(get_parent(), head.global_position, SNACKS_DROPPED)
 
 
 ## The end, after the rematch: goes to pieces from the tail to the head.
@@ -858,7 +858,7 @@ func _die() -> void:
 	_pieces_left = _parts.size()
 	_player.let_go()
 	_shake(10.0)
-	Crawler.scatter_snacks(get_parent(), head.global_position, SNACKS_DROPPED)
+	Creature.scatter_snacks(get_parent(), head.global_position, SNACKS_DROPPED)
 
 
 func _fall_apart() -> void:

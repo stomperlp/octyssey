@@ -22,6 +22,7 @@ const INFO := {
 		"name": "Slash",
 		"icon": "res://ui/textures/tool_slash.png",
 		"text": "A quick cut wherever you aim. Hits refill ink. Slash down in the air to bounce off things.",
+		"damage": [4, 5, 6],  # at each level. Better ones are made at a Bench, see Recipes
 	},
 	SHIELD: {
 		"name": "Shell shield",
@@ -34,6 +35,20 @@ const INFO := {
 		"text": "Grab, throw, eat, grapple and swing. Bigger creatures need more bare tentacles.",
 	},
 }
+
+
+## What it's called once it's been improved: "Slash II".
+static func title_at(tool: StringName, level: int) -> String:
+	return INFO[tool]["name"] + ("" if level < 2 else " " + "I".repeat(level))
+
+
+static func upgrade_text(tool: StringName, level: int) -> String:
+	var damage: Array = INFO[tool]["damage"]
+	return "Cuts deeper: %d damage instead of %d." % [damage[level - 1], damage[level - 2]]
+
+
+static func damage(tool: StringName) -> int:
+	return INFO[tool]["damage"][maxi(Game.tool_level(tool), 1) - 1]
 
 
 static func icon(tool: StringName) -> Texture2D:

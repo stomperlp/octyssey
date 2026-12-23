@@ -1,5 +1,5 @@
 class_name Urchin
-extends Crawler
+extends Creature
 ## Rolls around, and at you once it sees you: it bristles for a moment, then comes, faster and
 ## faster. It can't turn quickly, so jump over it. Every part of it is spines: touching it
 ## hurts, and so does a tentacle on it. It can't be held or eaten.

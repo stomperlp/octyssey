@@ -42,8 +42,9 @@ Things the game doesn't tell you yet:
   ones only if you can squeeze. Plain dark ones: slip in, if you've learned to
   squeeze.
 
-- **The rock bench.** Press up in front of it with a rock in one arm and enough scrap metal,
-  then hit the metal with that arm's key. Down leaves.
+- **The rock bench.** Press up in front of it to see everything that can be made and what it
+  takes. With enough scrap metal and a rock in one arm, pick something, then hit the metal
+  with that arm's key. More scrap makes the slash better.
 
 ## Testing
 
@@ -59,7 +60,8 @@ orange can be hit, green is you. F7 makes you invulnerable: your hearts turn gol
 costs you any. While the panel is open, F5 reloads `settings.cfg` and R restarts the
 level. None of this exists in exported release builds.
 
-All of that is in the settings too, on the tab "Debug".
+All of that is in the settings too, on the tab "Debug". "Creature room" there takes you to a
+row of bays with new creatures to try out.
 
 `tests/run.sh` runs every test, in about half a minute. The editor can stay open.
 `tests/crash.sh` kills the game at all sorts of moments and checks the save (a minute).
@@ -98,13 +100,13 @@ Escape, then Settings; or from the title screen. What you change goes into
 |---|---|
 | `autoload/` | `Settings` (settings.cfg), `Game` (what you own, travelling, restarting, saving), `Debug` |
 | `player/` | The octopus: `player.gd` moves it, its parts are `tentacles`, `grips`, `carrying`, `slash`, `shield`, `squeezing`, `player_visual` and `player_camera`. Also its arms, the lists of what you can own (`Abilities`, `Tools`, `Materials`, `Trinkets`, `Keepsakes`), `Recipes`, and where each room is on the map (`WorldMap`) |
-| `enemies/` | `Crawler` is the base of them all, `Attacker` of those with real attacks. The eel and Radula stand alone |
+| `enemies/` | `Creature` is the base of them all, `Attacker` of those with real attacks. The eel and Radula stand alone |
 | `levels/` | The rooms: `mothers_cave` (start), `cave_exit`, `cave_mouth`, `reef`, `combat_room`, `eel_den`, `eel_cave`, `hoop_room` |
 | `world/` | What you put in a room: terrain, gates, save points, holes, pickups, rocks, hoops, fish, corals, characters |
-| `ui/` | Title screen, settings, pause menu, the menu with its three pages (`game_menu.gd`; map, bag, tools), HUD, dialogs, the forge at the bench, boss bar, hitbox overlay |
+| `ui/` | Title screen, settings, pause menu, the menu with its three pages (`game_menu.gd`; map, bag, tools), HUD, dialogs, the bench (`craft_menu.gd` to choose, `forge.gd` to hammer), boss bar, hitbox overlay |
 | `addons/room_hints/` | The *Rooms* menu and the hints in the editor's 2D view. The game doesn't use it |
 | `design/` | Notes and plans, for Obsidian. Start with `Start here.md` |
-| `tests/` | The tests and the bots, and `test_room.tscn`: a room with a spot for every way of moving and every weight of enemy |
+| `tests/` | The tests and the bots, and `test_room.tscn`: a room with a spot for every way of moving and every weight of enemy, and `creature_room.tscn` for trying out new creatures |
 
 ## Building rooms in the editor
 
@@ -128,7 +130,8 @@ it new again in everybody's saves, and two in the same room mustn't have the sam
 - **A room:** duplicate a scene in `levels/`, give it a new `title`, repaint it. Connect it with a gate on both
   sides, and give it a place on the map in `WorldMap.ROOMS` (`player/world_map.gd`) where it overlaps no
   other room. `tests/run.sh map things` says if something's missing.
-- **Something to craft:** add it to `player/recipes.gd`; the bench offers the first thing you don't have yet.
+- **Something to craft:** add it to `player/recipes.gd`; the bench lists everything in there. For an
+  upgrade, what changes at each level goes into `Tools.INFO` (`player/tools.gd`).
 - **An ability:** add it to `player/abilities.gd` and `settings.cfg`, and check
   `Game.has(Abilities.YOURS)` in the player. The menu, the debug panel and pickups
   then know about it.

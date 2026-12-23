@@ -34,7 +34,7 @@ func _pausing() -> void:
 
 func _twice_in_one_frame() -> void:
 	await _go(TEST_ROOM)
-	var crawler := (load("res://enemies/crawler.tscn") as PackedScene).instantiate() as Crawler
+	var crawler := (load("res://tests/dummies/small.tscn") as PackedScene).instantiate() as Creature
 	crawler.position = Vector2(300, 600)
 	_level().add_child(crawler)
 	await frames(3)
@@ -44,7 +44,7 @@ func _twice_in_one_frame() -> void:
 	await frames(2)
 	var dropped := _snacks() - before
 	check("killed by two things at once, it only dies once (%d snacks)" % dropped,
-		dropped == Crawler.SNACKS_DROPPED[Crawler.Weight.SMALL])
+		dropped == Creature.SNACKS_DROPPED[Creature.Weight.SMALL])
 
 	var pebble := (load("res://world/pebble.tscn") as PackedScene).instantiate() as Pebble
 	pebble.position = Vector2(300, 600)

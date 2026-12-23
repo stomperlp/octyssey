@@ -63,16 +63,16 @@ func _waves() -> void:
 		check("wave %d: eyes in the burrows first" % (wave + 1), _room().wave == wave and _room().burrows.filter(func(h: Hole) -> bool: return h.warning).size() == _room().WAVES[wave].size())
 		await frames(65)
 		var foes := _room()._foes.duplicate()
-		var brutes := foes.filter(func(f: Crawler) -> bool: return f.weight == Crawler.Weight.NORMAL).size()
-		check("...then they come out%s" % (", one of them a brute" if wave == 2 else ""), foes.size() == _room().WAVES[wave].size() and brutes == int(wave == 2))
-		check("...none of them on top of you", foes.all(func(f: Crawler) -> bool: return f.global_position.distance_to(_player().global_position) > 100.0))
+		var heavy := foes.filter(func(f: Creature) -> bool: return f.weight == Creature.Weight.NORMAL).size()
+		check("...then they come out%s" % (", one of them a horseshoe crab" if wave == 2 else ""), foes.size() == _room().WAVES[wave].size() and heavy == int(wave == 2))
+		check("...none of them on top of you", foes.all(func(f: Creature) -> bool: return f.global_position.distance_to(_player().global_position) > 100.0))
 		await frames(120)
 		for i in foes.size():
 			check_quietly(_room().wave == wave and _room().fighting, "the next wave waits for all of them")
 			if i == 1:
-				(foes[i] as Crawler).get_eaten()  # counts too
+				(foes[i] as Creature).get_eaten()  # counts too
 			else:
-				(foes[i] as Crawler).take_hit(999, Vector2.ZERO)
+				(foes[i] as Creature).take_hit(999, Vector2.ZERO)
 			await frames(3)
 	check("beat them all, and the doors open", not _room().fighting and _room().is_cleared() and _room().door.open and _room().gates.all(func(g: Gate) -> bool: return not g.shut))
 

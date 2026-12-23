@@ -18,7 +18,7 @@ func _ready() -> void:
 	player = _find_player()
 	player.health = 99  # tests shouldn't die and reload the scene
 	for n in level.get_children():
-		if n is Crawler and n.floats:
+		if n is Creature and n.floats:
 			n.free()  # they'd come over and join in
 		elif n is Spot:
 			(n as Spot).on = false  # up is for climbing here, not for leaving
@@ -791,7 +791,7 @@ func _run_snacks_heal_cooldown() -> void:
 	# --- roughly aimed is good enough: it finds things off to the side, enemies first
 	_teleport(Vector2(5 * TILE, ground_y))
 	await frames(int(player.tentacle_cooldown * 60.0) + 2)
-	var off_axis := await _spawn_enemy_at("res://enemies/mite.tscn", player.global_position + Vector2(80, -38))
+	var off_axis := await _spawn_enemy_at("res://tests/dummies/tiny.tscn", player.global_position + Vector2(80, -38))
 	off_axis.gravity = 0.0
 	off_axis.speed = 0.0
 	var critter := SNACK_SCENE.instantiate() as Snack
@@ -1199,8 +1199,8 @@ func _run_holds_spikes_waddler() -> void:
 	await frames(10)
 
 
-func _spawn_enemy_at(path: String, pos: Vector2) -> Crawler:
-	var e: Crawler = (load(path) as PackedScene).instantiate()
+func _spawn_enemy_at(path: String, pos: Vector2) -> Creature:
+	var e: Creature = (load(path) as PackedScene).instantiate()
 	level.add_child(e)
 	e.global_position = pos
 	await frames(2)
@@ -1285,8 +1285,8 @@ func _run_weight_classes() -> void:
 	await frames(30)
 
 	# --- TINY: grab, carry, throw into another enemy (both get hurt)
-	var mite := await _spawn_enemy_at("res://enemies/mite.tscn", Vector2(6 * TILE, floor_y - 6.5))
-	var victim := await _spawn_enemy_at("res://enemies/crawler.tscn", Vector2(10 * TILE, floor_y - 11.5))
+	var mite := await _spawn_enemy_at("res://tests/dummies/tiny.tscn", Vector2(6 * TILE, floor_y - 6.5))
+	var victim := await _spawn_enemy_at("res://tests/dummies/small.tscn", Vector2(10 * TILE, floor_y - 11.5))
 	_teleport(Vector2(3 * TILE, ground_y))
 	player.facing = 1
 	await frames(int(player.tentacle_cooldown * 60.0) + 2)
@@ -1335,7 +1335,7 @@ func _run_weight_classes() -> void:
 	await frames(30)
 
 	# --- NORMAL: one arm only slows it, two pick it up; heavy, and it breaks free
-	var brute := await _spawn_enemy_at("res://enemies/brute.tscn", Vector2(8 * TILE, floor_y - 15.5))
+	var brute := await _spawn_enemy_at("res://tests/dummies/normal.tscn", Vector2(8 * TILE, floor_y - 15.5))
 	_teleport(Vector2(5 * TILE, ground_y))
 	player.facing = 1
 	player.health = 99
@@ -1434,7 +1434,7 @@ func _run_weight_classes() -> void:
 
 	# --- HUGE: each arm slows it more, four stun it
 	Game.equip(1, Tools.NONE)
-	var titan := await _spawn_enemy_at("res://enemies/leviathan.tscn", Vector2(9 * TILE, floor_y - 28.5))
+	var titan := await _spawn_enemy_at("res://tests/dummies/huge.tscn", Vector2(9 * TILE, floor_y - 28.5))
 	_teleport(Vector2(5 * TILE, ground_y))
 	player.facing = 1
 	await frames(5)
@@ -1456,7 +1456,7 @@ func _run_weight_classes() -> void:
 	await frames(40)
 
 	# --- HUGE: latch gives i-frames, no stagger
-	var huge := await _spawn_enemy_at("res://enemies/leviathan.tscn", Vector2(11 * TILE, floor_y - 28.5))
+	var huge := await _spawn_enemy_at("res://tests/dummies/huge.tscn", Vector2(11 * TILE, floor_y - 28.5))
 	_teleport(Vector2(6 * TILE, ground_y))
 	player.facing = 1
 	player._invuln_t = 0.0
@@ -1622,7 +1622,7 @@ func _run_flyers() -> void:
 	await tap("arm_3")
 	await frames(8)
 	check("tentacles slip off its spikes", not puff.is_held() and player._arms[2].state != Arm.State.HOLD)
-	var other := await _spawn_enemy_at("res://enemies/brute.tscn", player.global_position + Vector2(200, 4))
+	var other := await _spawn_enemy_at("res://tests/dummies/normal.tscn", player.global_position + Vector2(200, 4))
 	other.speed = 0.0
 	puff.global_position = player.global_position + Vector2(72, 0)
 	puff.velocity = Vector2.ZERO
@@ -1682,7 +1682,7 @@ func _run_tangles() -> void:
 	player._invuln_t = 60.0
 
 	# --- a small one that breaks free hops clear of you
-	var small := await _spawn_enemy_at("res://enemies/crawler.tscn", Vector2(7 * TILE, floor_y - 11.5))
+	var small := await _spawn_enemy_at("res://tests/dummies/small.tscn", Vector2(7 * TILE, floor_y - 11.5))
 	_teleport(Vector2(5 * TILE, ground_y))
 	player.facing = 1
 	await _let_go()
@@ -1741,7 +1741,7 @@ func _run_tangles() -> void:
 	check("the overlay shows when a batted pufferfish hits others", puff.hitboxes().any(func(h: Hitbox) -> bool: return h.kind == Hitbox.Kind.YOURS))
 	puff.interrupt()
 	puff._knock_t = 0.0
-	var other := await _spawn_enemy_at("res://enemies/brute.tscn", puff.global_position)
+	var other := await _spawn_enemy_at("res://tests/dummies/normal.tscn", puff.global_position)
 	puff._enter(Attacker.Phase.STRIKE, 0.2)
 	await frames(10)
 	check("a pufferfish only hurts others right after you batted it", other.health == other.max_health)
@@ -1862,11 +1862,11 @@ func _run_shield_drops_menu() -> void:
 	for s in _dropped_snacks():
 		s.queue_free()
 	_teleport(Vector2(2 * TILE, ground_y))
-	var c := await _spawn_enemy_at("res://enemies/crawler.tscn", Vector2(9 * TILE, ground_y))
+	var c := await _spawn_enemy_at("res://tests/dummies/small.tscn", Vector2(9 * TILE, ground_y))
 	c.take_hit(999, Vector2.ZERO)
 	await frames(60)
 	var drops := _dropped_snacks()
-	check("a killed enemy drops snacks (%d)" % drops.size(), drops.size() == Crawler.SNACKS_DROPPED[c.weight if is_instance_valid(c) else 1])
+	check("a killed enemy drops snacks (%d)" % drops.size(), drops.size() == Creature.SNACKS_DROPPED[c.weight if is_instance_valid(c) else 1])
 	check("...that settle on the floor", drops.all(func(s: Snack) -> bool: return s.global_position.y < 23 * TILE and s.global_position.y > 21 * TILE))
 	if not drops.is_empty():
 		_teleport(Vector2(drops[0].global_position.x, ground_y))
@@ -1875,10 +1875,10 @@ func _run_shield_drops_menu() -> void:
 		check("standing on them does nothing", player.ink == 10.0)
 		await tap("arm_%d" % (Game.loadout.find(Tools.NONE) + 1))
 		await frames(20)
-		check("a tentacle takes them and refills ink (10 -> %.0f)" % player.ink, player.ink >= 10.0 + Crawler.DROPPED_SNACK_INK)
+		check("a tentacle takes them and refills ink (10 -> %.0f)" % player.ink, player.ink >= 10.0 + Creature.DROPPED_SNACK_INK)
 	for s in _dropped_snacks():
 		s.queue_free()
-	c = await _spawn_enemy_at("res://enemies/crawler.tscn", Vector2(9 * TILE, ground_y))
+	c = await _spawn_enemy_at("res://tests/dummies/small.tscn", Vector2(9 * TILE, ground_y))
 	c.get_eaten()
 	await frames(5)
 	check("an eaten enemy drops nothing", _dropped_snacks().is_empty())
@@ -1886,7 +1886,7 @@ func _run_shield_drops_menu() -> void:
 	# --- aiming with two direction keys held: an enemy straight ahead still gets hit
 	_teleport(Vector2(4 * TILE, ground_y))
 	player.facing = 1
-	var ahead := await _spawn_enemy_at("res://enemies/crawler.tscn", player.global_position + Vector2(50, 9))
+	var ahead := await _spawn_enemy_at("res://tests/dummies/small.tscn", player.global_position + Vector2(50, 9))
 	ahead.speed = 0.0
 	Input.action_press("move_right")
 	Input.action_press("move_down")
@@ -1922,11 +1922,11 @@ func _run_shield_drops_menu() -> void:
 	await frames(20)
 
 	# --- walking away from something you've only got one arm on: it lets go quickly
-	for path: String in ["brute", "lancer", "shellback", "leviathan"]:
+	for path: String in ["tests/dummies/normal", "enemies/lancer", "enemies/shellback", "tests/dummies/huge"]:
 		_teleport(Vector2(9 * TILE, ground_y))
 		player.facing = 1
 		await _let_go()
-		var big := await _spawn_enemy_at("res://enemies/%s.tscn" % path, player.global_position + Vector2(90, -20))
+		var big := await _spawn_enemy_at("res://%s.tscn" % path, player.global_position + Vector2(90, -20))
 		big.speed = 0.0
 		big.global_position.y = 23 * TILE - big.half_size().y - 1.0
 		await frames(3)
@@ -1971,7 +1971,7 @@ func _run_shield_drops_menu() -> void:
 	check("...and throwing it clears the slot", not bar[2]._thing.visible and bar[2]._tool.visible)
 	rock.queue_free()
 	await frames(40)
-	var big := await _spawn_enemy_at("res://enemies/brute.tscn", player.global_position + Vector2(85, 4))
+	var big := await _spawn_enemy_at("res://tests/dummies/normal.tscn", player.global_position + Vector2(85, 4))
 	big.icon = Tools.icon(Tools.SLASH)
 	player.facing = 1
 	await tap("arm_3")
@@ -2058,7 +2058,7 @@ func _run_two_tentacles() -> void:
 	await frames(40)
 
 	# --- things carried side by side don't overlap, wherever you point
-	var pair: Array[Crawler] = []
+	var pair: Array[Creature] = []
 	for i in 2:
 		pair.append(await _spawn_test_crawler())
 		_teleport(pair[i].global_position + Vector2(-95, -9))
@@ -2288,9 +2288,9 @@ func _run_aim_and_lean(ground_y: float) -> void:
 	_teleport(Vector2(5 * TILE, ground_y))
 	player.facing = 1
 	await _let_go()
-	var a := await _spawn_enemy_at("res://enemies/mite.tscn", player.global_position + Vector2(85, 0))
-	var b := await _spawn_enemy_at("res://enemies/mite.tscn", player.global_position + Vector2(18, -76))
-	for e: Crawler in [a, b]:
+	var a := await _spawn_enemy_at("res://tests/dummies/tiny.tscn", player.global_position + Vector2(85, 0))
+	var b := await _spawn_enemy_at("res://tests/dummies/tiny.tscn", player.global_position + Vector2(18, -76))
+	for e: Creature in [a, b]:
 		e.gravity = 0.0
 		e.speed = 0.0
 	await frames(3)
@@ -2310,7 +2310,7 @@ func _run_aim_and_lean(ground_y: float) -> void:
 	# --- no aim help on slashes and throws: they go where you point
 	_teleport(Vector2(5 * TILE, ground_y))
 	player.facing = 1
-	var corner := await _spawn_enemy_at("res://enemies/mite.tscn", player.global_position + Vector2(48, -36))
+	var corner := await _spawn_enemy_at("res://tests/dummies/tiny.tscn", player.global_position + Vector2(48, -36))
 	corner.gravity = 0.0
 	corner.speed = 0.0
 	await frames(20)
@@ -2331,7 +2331,7 @@ func _run_aim_and_lean(ground_y: float) -> void:
 		await tap("arm_3")
 		await frames(25)
 		var held := rock.is_held()
-		var foe := await _spawn_enemy_at("res://enemies/crawler.tscn", player.global_position + spot)
+		var foe := await _spawn_enemy_at("res://tests/dummies/small.tscn", player.global_position + spot)
 		foe.gravity = 0.0
 		foe.speed = 0.0
 		await tap("arm_3")
@@ -2349,7 +2349,7 @@ func _run_aim_and_lean(ground_y: float) -> void:
 		player.facing = 1
 		await _let_go()
 		var off := Vector2.from_angle(deg_to_rad(-deg)) * 85.0
-		var mark := await _spawn_enemy_at("res://enemies/mite.tscn", player.global_position + off)
+		var mark := await _spawn_enemy_at("res://tests/dummies/tiny.tscn", player.global_position + off)
 		mark.gravity = 0.0
 		mark.speed = 0.0
 		mark.global_position = player.global_position + off
@@ -3075,8 +3075,8 @@ func _run_water() -> void:
 
 	# --- creatures sink at a steady speed, the heavy ones faster
 	var sinking: Array[float] = []
-	for path: String in ["mite", "crawler", "brute"]:
-		var foe := (load("res://enemies/%s.tscn" % path) as PackedScene).instantiate() as Crawler
+	for path: String in ["tiny", "small", "normal"]:
+		var foe := (load("res://tests/dummies/%s.tscn" % path) as PackedScene).instantiate() as Creature
 		foe.position = open_water
 		foe.speed = 0.0
 		level.add_child(foe)
@@ -3241,16 +3241,16 @@ func _run_mushrooms() -> void:
 
 
 ## A fresh crawler in the flat start area, 4 tiles right of the player's test spot.
-func _spawn_test_crawler() -> Crawler:
-	var c: Crawler = (load("res://enemies/crawler.tscn") as PackedScene).instantiate()
+func _spawn_test_crawler() -> Creature:
+	var c: Creature = (load("res://tests/dummies/small.tscn") as PackedScene).instantiate()
 	c.position = Vector2(11 * TILE, 23 * TILE - 11.5)
 	level.add_child(c)
 	await frames(2)
 	return c
 
 
-func _find_crawler() -> Crawler:
+func _find_crawler() -> Creature:
 	for c in level.get_children():
-		if c is Crawler and not c.is_queued_for_deletion():
+		if c is Creature and not c.is_queued_for_deletion():
 			return c
 	return null

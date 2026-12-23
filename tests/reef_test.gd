@@ -34,7 +34,7 @@ func _arriving() -> void:
 	for gate: String in ["GateToCave", "GateToHoops", "GateToArena"]:
 		check("%s stands on the floor" % gate, _level().terrain.kind_at((_level().get_node(gate) as Node2D).global_position + Vector2(0, 4)) == "solid")
 	var buried: Array[String] = []
-	for thing: Node2D in _level().find_children("*", "Crawler", true, false) + _level().find_children("*", "Snack", true, false) \
+	for thing: Node2D in _level().find_children("*", "Creature", true, false) + _level().find_children("*", "Snack", true, false) \
 			+ _level().find_children("*", "Pebble", true, false) + _level().find_children("*", "Item", true, false):
 		if _level().terrain.kind_at(thing.global_position) in ["solid", "slick", "spikes"] or _in_coral(thing.global_position):
 			buried.append(thing.name)
@@ -285,7 +285,7 @@ func _only(have: Array[StringName]) -> void:
 
 ## No enemies, nothing to eat: only the way.
 func _peace() -> void:
-	for kind: String in ["Crawler", "Snack", "Pickup"]:
+	for kind: String in ["Creature", "Snack", "Pickup"]:
 		for thing in _level().find_children("*", kind, true, false):
 			if thing.name != "PickupShield":
 				thing.free()

@@ -493,6 +493,10 @@ func start_span(arm: Arm, point: Vector2, normal: Vector2) -> void:
 			a.normal = -a.surface
 			a.foot_to = a.anchor
 			a.foot_t = 1.0
+	for a in _player._arms:
+		if a.grappling and a.state == Arm.State.ATTACHED:  # it's on something else: no use for it now
+			a.grappling = false
+			a.state = Arm.State.RETRACT
 	arm.state = Arm.State.ATTACHED
 	arm.on_hook = false
 	arm.grappling = false

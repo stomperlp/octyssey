@@ -1,0 +1,77 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://enemies/torpedo.gd" id="1_torpedo"]
+
+[sub_resource type="RectangleShape2D" id="body"]
+size = Vector2(48, 14)
+
+[sub_resource type="RectangleShape2D" id="contact"]
+size = Vector2(40, 10)
+
+[sub_resource type="CircleShape2D" id="attack"]
+radius = 92.0
+
+[node name="Torpedo" type="CharacterBody2D"]
+script = ExtResource("1_torpedo")
+attack_range = Vector2(84, 80)
+windup_time = 0.85
+tell_time = 0.2
+strike_time = 0.18
+recover_time = 1.5
+attack_cooldown = 0.4
+max_health = 20
+pearls = Vector2i(1, 2)
+ink_value = 50.0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("body")
+debug_color = Color(0, 0.6, 0.7, 0.12)
+
+[node name="Visual" type="Polygon2D" parent="."]
+color = Color(0.72, 0.6, 0.42, 1)
+polygon = PackedVector2Array(-26, 7, -22, -2, -8, -7, 10, -7, 24, -1, 27, 7)
+
+[node name="Weapon" type="Polygon2D" parent="Visual"]
+position = Vector2(0, 0)
+color = Color(0.55, 0.44, 0.3, 1)
+polygon = PackedVector2Array(-14, 0, -4, -4, 8, -4, 16, 0)
+
+[node name="Tip" type="Marker2D" parent="Visual/Weapon"]
+position = Vector2(0, -4)
+
+[node name="Tail" type="Polygon2D" parent="Visual"]
+show_behind_parent = true
+position = Vector2(-24, 4)
+color = Color(0.62, 0.5, 0.35, 1)
+polygon = PackedVector2Array(0, -3, -22, -1, -22, 2, 0, 4)
+
+[node name="EyeL" type="Polygon2D" parent="Visual"]
+position = Vector2(8, -8)
+color = Color(1, 0.95, 0.7, 1)
+polygon = PackedVector2Array(2.6, 0, 1.8, 1.8, 0, 2.6, -1.8, 1.8, -2.6, 0, -1.8, -1.8, -0, -2.6, 1.8, -1.8)
+
+[node name="EyeR" type="Polygon2D" parent="Visual"]
+position = Vector2(15, -6)
+color = Color(1, 0.95, 0.7, 1)
+polygon = PackedVector2Array(2.6, 0, 1.8, 1.8, 0, 2.6, -1.8, 1.8, -2.6, 0, -1.8, -1.8, -0, -2.6, 1.8, -1.8)
+
+[node name="Ring" type="Line2D" parent="."]
+visible = false
+width = 2.0
+
+[node name="ContactDamage" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ContactDamage"]
+shape = SubResource("contact")
+debug_color = Color(1, 0.2, 0.25, 0.15)
+
+[node name="AttackHitbox" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="AttackHitbox"]
+position = Vector2(0, 0)
+shape = SubResource("attack")
+debug_color = Color(1, 0.2, 0.25, 0.15)

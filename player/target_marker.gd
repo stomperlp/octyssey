@@ -38,7 +38,7 @@ func _physics_process(delta: float) -> void:
 
 func _draw() -> void:
 	if _alpha > 0.0:
-		var base := WARY_COLOR if is_instance_valid(grab_target) and grab_target is Crawler and (grab_target as Crawler).is_wary() else GRAB_COLOR
+		var base := WARY_COLOR if is_instance_valid(grab_target) and grab_target is Creature and (grab_target as Creature).is_wary() else GRAB_COLOR
 		var color := Color(base, base.a * _alpha)
 		var arm := minf(7.0, _box.size.x * 0.3)
 		for corner: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1)]:

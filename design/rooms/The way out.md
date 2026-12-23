@@ -12,9 +12,9 @@ The exit of [[Mother's Cave]]: a wide tunnel straight up. Your [[Siblings]] hide
 
 | Wave | |
 |---|---|
-| 1 | 1 [[Crawler]], 1 [[Snapper]] |
-| 2 | 1 [[Crawler]], 2 [[Snapper\|snappers]] |
-| 3 | 1 [[Crawler]], 1 [[Snapper]], 1 [[Brute]] |
+| 1 | 1 [[Sea slug]], 1 [[Snapper]] |
+| 2 | 1 [[Sea slug]], 2 [[Snapper\|snappers]] |
+| 3 | 1 [[Sea slug]], 1 [[Snapper]], 1 [[Horseshoe crab]] |
 
 3. **The last enemy dies, and they notice.** Slow motion, then a cutscene (6.8 seconds, black bars, you can only watch). Dozens of eyes open in the dark, one sibling looks around the corner ("...Is it gone?"), then it gets lighter.
 4. **They swarm out,** all 99 of them, up the left wall and over each other. The camera goes up the wall with the first one, then back down to you. You can't climb.
@@ -32,7 +32,7 @@ Five places in the rock around the tunnel. You pass all of them on the way up, b
 | Where | What keeps you out | What's in there |
 |---|---|---|
 | By the lowest ledge on the right | a hidden normal [[Breakable walls\|wall]]: fine cracks, four hits with any weapon | 8 [[Pearls]] |
-| At the top, left of the way out | a hidden weak wall, [[Pebbles and rocks\|pebbles]] lie in front of it | 5 pearls |
+| At the top, left of the way out | a hidden weak wall, [[Pebbles and rocks\|pebbles]] lie in front of it | [[Scrap metal]], for a better [[Slash]] |
 | **The den**, in the rock on the left | a round [[Tunnels\|hole]], so you need [[Squeeze]]. You see it through the rock from the left wall | a [[Lore notes\|note]], and five boulders |
 | ...at the end of the den | a strong wall, three boulders | [[Scrap metal]] |
 | **The wide cave**, by the middle ledge | 19 tiles across, [[Spikes]] along the ceiling and around the shelf: [[Float]], or the [[Ink dash]] and some skill | 12 pearls |
