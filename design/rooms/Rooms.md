@@ -9,6 +9,7 @@ graph LR
   out --- mouth[The mouth of the cave]
   mouth -- "past Radula" --- reef
   hoops[The hoops] --- reef[The reef]
+  hoops --- court[Pia's court]
   reef --- arena[The arena]
   arena --- den[Kresnek's den]
   den -. "beaten, with Squeeze" .-> cave[Kresnek's cave]
@@ -22,6 +23,7 @@ graph LR
 | [[The mouth of the cave]] | [[Radula]] | at the entrance |
 | [[The reef]] | open water to explore, the [[Ink dash]] and [[Float]] | at the start, past the trench, far left, small one in the nook |
 | [[The hoops]] | the [[Hoop game]] | next to [[Shelby]] |
+| [[Pia's court]] | [[Pebble ball]] against [[Pia]] | no |
 | [[The arena]] | enemies with real attacks | before the den |
 | [[Kresnek's den]] | the boss | no |
 | [[Kresnek's cave]] | the choice | no |

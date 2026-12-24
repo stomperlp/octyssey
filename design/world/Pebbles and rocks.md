@@ -10,4 +10,6 @@ tags: [object]
 
 **Whose is it?** What somebody else threw or kicked hurts you. [[Slash]] it back and it's yours: it can't hurt you, only them. A [[Rock thrower]] throws pebbles at you all the time. [[Radula]] catches what you throw while she isn't attacking.
 
+The ball in [[Pebble ball]] is thrown the same way, but it bounces, never breaks and hurts nobody.
+
 Both work for the [[Hoop game]] and any other [[Hoops]].

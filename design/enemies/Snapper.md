@@ -7,6 +7,7 @@ tags: [enemy]
 | Weight | [[Weight classes\|small]], one arm |
 | Hurts  | 1 mask, only with its claw         |
 | Eaten  | 1 mask, 50 ink                     |
+| Leaves | 1 or 2 [[Pearls]] |
 
 A crab with one oversized claw. Rears it back over its shell, then swipes in front of it with a short step forward. Warns, strikes, then needs a rest: see [[Attacks and openings]].
 

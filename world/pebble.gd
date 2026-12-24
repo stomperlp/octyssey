@@ -270,5 +270,5 @@ func _on_body_entered(body: Node) -> void:
 		(body as Breakable).strike(Breakable.Kind.WEAK)
 		_set_thrown.call_deferred(false)  # one throw, one hit
 	elif _thrown and not _broken and body.has_method("take_hit") and v.length() >= MIN_HIT_SPEED:
-		body.call("take_hit", throw_damage, v.normalized())
+		body.call("take_hit", Debug.hit(throw_damage) if thrower == null else throw_damage, v.normalized())
 		shatter()

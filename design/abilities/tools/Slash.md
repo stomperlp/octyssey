@@ -10,6 +10,7 @@ A quick cut wherever you aim. The first weapon: you make it at the [[Rock bench]
 | Slash III | 6 | 2 |
 
 
+- You keep moving while you slash, and a hit doesn't push you back or stop you. Only a [[Float]] ends.
 - Gives 4 [[Ink]] for everything it hits.
 - Slash down in the air to bounce off enemies and [[Spikes]]. If you're holding on to the enemy, you stay on it.
 - Sends [[Pebbles and rocks|pebbles and rocks]] flying. A rock you slash back is yours: it hurts others, not you.

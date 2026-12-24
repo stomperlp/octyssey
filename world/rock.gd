@@ -95,7 +95,7 @@ func _on_body_entered(body: Node) -> void:
 		(body as Breakable).strike(Breakable.Kind.STRONG)
 		shatter.call_deferred()
 	elif _thrown and not _broken and body.has_method("take_hit"):
-		body.call("take_hit", throw_damage, _flight_velocity.normalized())
+		body.call("take_hit", Debug.hit(throw_damage), _flight_velocity.normalized())
 		shatter.call_deferred()
 
 

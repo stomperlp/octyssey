@@ -29,7 +29,7 @@ func _ready() -> void:
 func _physics_process(_delta: float) -> void:
 	# (Where you stood a moment ago: with arms planted on the ground, up also leans you off it)
 	var stood := _standing
-	_standing = is_instance_valid(_player) and _player.is_on_floor() and _player.state == Player.State.NORMAL and not _player.in_scene
+	_standing = is_instance_valid(_player) and _player.is_on_floor() and _player.state == Player.State.NORMAL and not _player.in_scene and not Debug.flying
 	var here := _you_are_here()
 	_prompt.visible = on and here
 	if here and (stood or _standing) and Input.is_action_just_pressed("move_up"):

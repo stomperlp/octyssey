@@ -21,7 +21,7 @@ func tick(delta: float) -> void:
 
 ## Physics all but stands still during a hit freeze; the shield shouldn't.
 func _process(_delta: float) -> void:
-	if Engine.time_scale < 1.0:
+	if Engine.time_scale < Game.speed:
 		update()
 
 

@@ -15,7 +15,10 @@ const GAMEPLAY_ACTIONS: Array[StringName] = [
 	&"map", &"bag", &"menu", &"tab_left", &"tab_right", &"pause",
 ]
 const DEBUG_ACTIONS: Array[StringName] = [
-	&"debug_panel", &"debug_hitboxes", &"debug_invulnerable", &"debug_reload", &"debug_restart",
+	&"debug_panel", &"debug_menu", &"debug_fly", &"debug_info", &"debug_hitboxes", &"debug_invulnerable",
+	&"debug_store", &"debug_load", &"debug_stop", &"debug_step", &"debug_slower", &"debug_faster",
+	&"debug_zoom_in", &"debug_zoom_out", &"debug_zoom_reset", &"debug_hud",
+	&"debug_reload", &"debug_restart", &"debug_kill_all",
 ]
 
 const JOY_BUTTONS := {

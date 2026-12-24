@@ -2,8 +2,8 @@
 You're a small octopus, left behind in a cave under the sea. The page everything else hangs on: each line below links to its notes.
 
 # Where the game stands
-- **Playable from the start to the eel:** eight [[Rooms|rooms]], two bosses, fourteen kinds of enemies, one minigame.
-- **The way through:** [[Mother's Cave]], [[The way out]], past [[Radula]], [[The reef]], [[The arena]], [[Kresnek the Devourer|Kresnek]]. [[The hoops]] are on the side.
+- **Playable from the start to the eel:** nine [[Rooms|rooms]], two bosses, twelve kinds of enemies, two minigames.
+- **The way through:** [[Mother's Cave]], [[The way out]], past [[Radula]], [[The reef]], [[The arena]], [[Kresnek the Devourer|Kresnek]]. [[The hoops]] and [[Pia's court]] are on the side.
 - **Placeholders:** all the art, what everybody says, most names.
 - **There but with little or no use yet:** [[Pearls]], [[Trinkets]], keepsakes in [[The bag]].
 - **Planned, not built:** [[Ship]], most of [[Theme]], more [[bosses/ideas|bosses]].
@@ -17,9 +17,10 @@ You're a small octopus, left behind in a cave under the sea. The page everything
 - [[puzzles]]
 - [[bosses/ideas|Boss ideas]]
 - [[Ship]]: planned area with a captain as its boss
+- [[idea - claude read|Loose ideas]]: the mermaid cult, and more
 
 # What's in the game
-**[[Rooms]]:** [[Mother's Cave]], [[The way out]], [[The mouth of the cave]], [[The reef]], [[The arena]], [[Kresnek's den]], [[Kresnek's cave]], [[The hoops]]
+**[[Rooms]]:** [[Mother's Cave]], [[The way out]], [[The mouth of the cave]], [[The reef]], [[The arena]], [[Kresnek's den]], [[Kresnek's cave]], [[The hoops]], [[Pia's court]]
 
 **Bosses:** [[Radula]], [[Kresnek the Devourer]]
 
@@ -28,11 +29,11 @@ You're a small octopus, left behind in a cave under the sea. The page everything
 **Enemies:** [[Guppy]], [[Shrimp]], [[Horseshoe crab]], [[Waddler]], [[Shellback]], [[Manta ray]], [[Snapper]], [[Lancer]], [[Puffer]], [[Rock thrower]], [[Urchin]], [[Sea slug]], [[Jellyfish]]
 How they work: [[Weight classes]], [[Attacks and openings]]
 
-**[[Abilities]]:** [[Tentacles]], [[More arms]], [[Suckers]], [[Ink dash]], [[Float]], [[Squeeze]], [[Kresnek's pearl]]
+**[[Abilities]]:** [[Tentacles]], [[More arms]], [[Suckers]], [[Ink dash]], [[Float]], [[Squeeze]], [[Double jump]], [[Fast fall]], [[Kresnek's pearl]]
 
 **[[Tools]]:** [[Slash]], [[Shell shield]]
 
-**Minigames:** [[Hoop game]]
+**Minigames:** [[Hoop game]], [[Pebble ball]]
 
 **Things to find:** [[Pearls]], [[Scrap metal]], [[Trinkets]], [[Lore notes]]. How taking them works: [[Items]]
 **Things in the world:** [[Pebbles and rocks]], [[Breakable walls]], [[Rock bench]], [[Hoops]], [[Rings]], [[Slick walls]], [[Spikes]], [[Fish]], [[Plankton]], [[Mushrooms]], [[Coral]]

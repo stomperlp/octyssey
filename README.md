@@ -88,24 +88,39 @@ Things the game doesn't tell you yet:
 
 ## Testing
 
-F1 opens a small panel in the corner. While it's open, the number keys give you
-abilities and tools or take them away. **Insert gives you everything** (all but the pearl),
-Backspace brings beaten bosses back, Delete starts a new game.
+While you play (not in exported release builds):
+
+| Key | |
+|---|---|
+| F1 | a small panel to give yourself abilities and tools, or take them away |
+| F2 | teleport to any gate or save hole. The tab next to it has every switch and button |
+| F3 | fly through walls. Dash is faster, a click puts you where the mouse is |
+| F4 | numbers: position, speed, state, and everything's health |
+| F6 | the actual hitboxes: red hurts you, white is yours (slash, thrown rock), pink your tentacle, orange can be hit, green is you |
+| F7 | invulnerable: your hearts turn gold and nothing costs you any |
+| F9, F10 | store this moment, and go back to it |
+| F11, F12 | stop everything, and go on frame by frame |
+| , and . | slower and faster |
+| Page Up, Page Down, Home | zoom |
+| End | hide the HUD |
+
+While the F1 panel is open: **Insert gives you everything** (all but the pearl), Backspace brings beaten
+bosses back, Delete starts a new game, K kills everything, R restarts the room, F5 reloads `settings.cfg`.
+The keys are in `settings.cfg` too, under `[debug_keys]`.
+
+The Debug tab also has endless ink and jumps, one-hit kills, enemies that stand still, and eight stored
+moments. If you go to a moment from another saved game, nothing is saved from then on, so your save stays as it is.
+
+F2 also takes you to two rooms that aren't in the world: one with new creatures to try out, one with
+currents, the double jump and the fast fall.
 
 A new game starts with two bare arms and nothing else (`[abilities]` and `[tools]` in
 `settings.cfg`). A single room run from the editor gives you everything.
 
-F6 shows the actual hitboxes: red hurts you, white is yours (slash, thrown rock), pink your tentacle,
-orange can be hit, green is you. F7 makes you invulnerable: your hearts turn gold and nothing
-costs you any. While the panel is open, F5 reloads `settings.cfg` and R restarts the
-level. None of this exists in exported release builds.
-
-All of that is in the settings too, on the tab "Debug". "Creature room" there takes you to a
-row of bays with new creatures to try out, "Current room" to one with currents, the double jump and the fast fall.
-
 `tests/run.sh` runs every test, in about half a minute. The editor can stay open.
 `tests/crash.sh` kills the game at all sorts of moments and checks the save (a minute).
 `tests/eel_sim.tscn`, `tests/radula_sim.tscn` and `tests/combat_sim.tscn` let bots fight, for tuning.
+`tests/court_sim.tscn` lets them play pebble ball.
 `tests/fuzz_sim.tscn` presses random keys in a fight and complains when something gets stuck, leaves the room or hits without a hitbox.
 
 ## Saving
@@ -141,7 +156,7 @@ Escape, then Settings; or from the title screen. What you change goes into
 | `autoload/` | `Settings` (settings.cfg), `Game` (what you own, travelling, restarting, saving), `Debug` |
 | `player/` | The octopus: `player.gd` moves it, its parts are `tentacles`, `grips`, `carrying`, `slash`, `shield`, `squeezing`, `player_visual` and `player_camera`. Also its arms, the lists of what you can own (`Abilities`, `Tools`, `Materials`, `Trinkets`, `Keepsakes`), `Recipes`, and where each room is on the map (`WorldMap`) |
 | `enemies/` | `Creature` is the base of them all, `Attacker` of those with real attacks. The eel and Radula stand alone |
-| `levels/` | The rooms: `mothers_cave` (start), `cave_exit`, `cave_mouth`, `reef`, `combat_room`, `eel_den`, `eel_cave`, `hoop_room` |
+| `levels/` | The rooms: `mothers_cave` (start), `cave_exit`, `cave_mouth`, `reef`, `combat_room`, `eel_den`, `eel_cave`, `hoop_room`, `court` |
 | `world/` | What you put in a room: terrain, gates, save points, holes, pickups, rocks, hoops, fish, corals, currents, characters |
 | `ui/` | Title screen, settings, pause menu, the menu with its three pages (`game_menu.gd`; map, bag, tools), HUD, dialogs, the bench (`craft_menu.gd` to choose, `forge.gd` to hammer), boss bar, hitbox overlay |
 | `addons/room_hints/` | The *Rooms* menu and the hints in the editor's 2D view. The game doesn't use it |
@@ -217,6 +232,8 @@ it new again in everybody's saves, and two in the same room mustn't have the sam
   under `Challenge`, in that order; drag them around as you like. What it pays is on the
   room in the Inspector, and what Shelby says is at the top of `levels/hoop_room.gd`. The
   endless ones come from `world/hoop_maker.gd`.
+- **Pebble ball** (`levels/court.tscn`): the rules and what Pia says are at the top of `levels/court.gd`,
+  how good she is in `SKILLS` in `world/pia.gd`.
 - **Someone to talk to:** `world/npc.tscn` (or `world/talk_spot.tscn`, only a spot). Connect to `talked`, then use
   `Dialog.say`, or `bark` for something short. `levels/eel_cave.gd` shows how, choices included. `Game.remember`
   and `Game.recall` keep what they need to know next time.

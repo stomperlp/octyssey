@@ -42,6 +42,7 @@ const LAYER_SLICK := 128  # slick surfaces: solid, but you can only hang off the
 const LAYER_BREAKABLE := 512  # walls a slash can break (they're solid ground too)
 const LAYER_ITEMS := 1024  # things to take with you: tentacle-only (see Item)
 const LAYER_PROPS := 256  # pebbles and other things you can carry and throw
+const LAYER_COURT := 2048  # boards and rings: only the ball bounces off them
 const SOLID := LAYER_WORLD | LAYER_SLICK  # what nothing gets through
 const GROUND := SOLID | LAYER_ONEWAY  # everything you can stand on
 
@@ -61,6 +62,8 @@ const CURRENT_RESPONSE := 7.0  # how quickly it gets hold of us, and lets go
 const DIVE_SPLASH := 400.0  # landing this fast pushes small things aside
 const STIR_REACH := 70.0  # dashing pushes small things this near aside
 const STIR_PUSH := 900.0
+const FLY_SPEED := 520.0
+const FLY_FAST := 1500.0
 
 @export_group("Run")
 @export var run_speed := 190.0
@@ -132,7 +135,6 @@ const STIR_PUSH := 900.0
 @export var attack_active_time := 0.1
 @export var ink_per_hit := 4.0  ## ink gained each time a slash hits an enemy
 @export var pogo_height := 55.0
-@export var recoil_speed := 190.0
 @export var pebble_hit_speed := 800.0  ## a slash sends a pebble flying this fast (it hurts what it hits)
 
 @export_group("Tentacle")
@@ -234,7 +236,7 @@ var _arms_shown := -1  # last told to the HUD
 var _has_pearl := false
 var _heal_t := 0.0
 var _heal_return := State.NORMAL  # surface we were on when we started healing
-var _control_lock_t := 0.0  # horizontal input ignored (recoil, ledge pop)
+var _control_lock_t := 0.0  # horizontal input ignored (a blocked hit, a ledge pop)
 var _turned := Vector2.ZERO  # keys that brought us round a corner: they'd mean something else now, so they don't count until released
 
 # Jumping and falling
@@ -254,6 +256,8 @@ var _fall_t := 0.0
 var _floating := false
 var attack_damage := 4  # of a slash, see Tools
 var _can_double_jump := true
+var _flew := false  # last frame
+var _free_spot := Vector2.ZERO  # flying: the last place we fit in
 var _diving := false
 var _flow := Vector2.ZERO  # what the current we're in adds to our own speed (see Current)
 var _in_strong_current := false
@@ -337,6 +341,11 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if Debug.flying and not in_scene and state != State.DOWN:
+		_fly(delta)
+		return
+	if _flew:
+		_stop_flying()
 	_tick_timers(delta)
 	_read_keys()
 	_floating = false
@@ -508,7 +517,7 @@ func _state_normal(delta: float) -> void:
 		_jump_off()
 		_coyote_t = 0.0
 		Puff.bubbles(get_parent(), global_position + Vector2(0, body_size.y * 0.5), 4, Vector2(8, 3))
-	elif _jump_buffer_t > 0.0 and not on_floor and _can_double_jump and Game.has(Abilities.DOUBLE_JUMP) and not _about_to_land():
+	elif _jump_buffer_t > 0.0 and not on_floor and _can_jump_again() and not _about_to_land():
 		_can_double_jump = false
 		_jump_off(double_jump_lift)
 		visual.squash(Vector2(1.2, 0.8))
@@ -814,6 +823,10 @@ func _about_to_land() -> bool:
 
 
 ## We touched something, or bounced: a dash and a second jump in mid-water are possible again.
+func _can_jump_again() -> bool:
+	return Debug.endless_jumps or (_can_double_jump and Game.has(Abilities.DOUBLE_JUMP))
+
+
 func _refresh_air_moves() -> void:
 	_can_air_dash = true
 	_can_double_jump = true
@@ -1061,7 +1074,7 @@ func heal(amount: int) -> void:
 
 
 func add_ink(amount: float) -> void:
-	ink = clampf(ink + amount, 0.0, max_ink)
+	ink = clampf(ink + amount, 0.0, max_ink) if not Debug.endless_ink else max_ink
 	ink_changed.emit(ink, max_ink)
 
 
@@ -1082,7 +1095,7 @@ func take_damage(amount: int, source_pos: Vector2, attacker: Node = null) -> voi
 	if shield.covers(source_pos):
 		shield.block(amount, attacker)
 		return
-	if Debug.invulnerable:
+	if Debug.is_safe():
 		return
 	health -= amount
 	health_changed.emit(health, max_health)
@@ -1103,10 +1116,10 @@ func take_damage(amount: int, source_pos: Vector2, attacker: Node = null) -> voi
 
 ## Spikes and other hazards: lose a mask and go back to the last safe ground.
 func hit_hazard() -> void:
-	if state in [State.FROZEN, State.DOWN]:
+	if state in [State.FROZEN, State.DOWN] or Debug.flying:
 		return
 	tentacles.cancel()
-	if _invuln_t <= 0.0 and not in_scene and not Debug.invulnerable:
+	if _invuln_t <= 0.0 and not in_scene and not Debug.is_safe():
 		health -= 1
 		health_changed.emit(health, max_health)
 		if health <= 0:
@@ -1445,6 +1458,40 @@ func _firm_ground() -> bool:
 		if get_world_2d().direct_space_state.intersect_ray(_firm_query).is_empty():
 			return false
 	return true
+
+
+# ---------------------------------------------------------------- flying (for testing, see Debug)
+
+## Straight through everything. Hold dash to go faster.
+func _fly(delta: float) -> void:
+	if not _flew:
+		_flew = true
+		_free_spot = global_position
+		if hole() != null:
+			squeezing.leave()
+		let_loose()
+		tentacles.cancel()
+		state = State.NORMAL
+		slash.cancel()
+	velocity = Vector2.ZERO
+	var way := Vector2(_axis(&"move_left", &"move_right"), _axis(&"move_up", &"move_down")).limit_length()
+	global_position += way * (FLY_FAST if _pressed("dash") else FLY_SPEED) * delta
+	global_position = global_position.clamp(Vector2(camera.limit_left, camera.limit_top), Vector2(camera.limit_right, camera.limit_bottom))
+	if way.x != 0.0:
+		facing = 1 if way.x > 0.0 else -1
+	if _free_at(global_position) and not _hazard_nearby():
+		_free_spot = global_position
+	visual.update(delta)
+	camera.follow(delta)
+	_tell_hud()
+
+
+## Out of the wall, if that's where we are.
+func _stop_flying() -> void:
+	_flew = false
+	if not _free_at(global_position):
+		global_position = _free_spot
+	_safe_pos = _free_spot
 
 
 # ---------------------------------------------------------------- what's around us

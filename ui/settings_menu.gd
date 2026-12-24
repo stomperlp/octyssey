@@ -16,9 +16,12 @@ const ACTION_NAMES := {
 	&"jump": "Jump, float", &"dash": "Ink dash", &"arm_1": "Arm 1", &"arm_2": "Arm 2", &"arm_3": "Arm 3",
 	&"arm_4": "Arm 4", &"heal": "Heal (hold)", &"map": "Map", &"bag": "Bag", &"menu": "Tools",
 	&"tab_left": "Tab left", &"tab_right": "Tab right", &"pause": "Pause",
-	&"debug_panel": "Debug panel", &"debug_hitboxes": "Hitboxes", &"debug_invulnerable": "Invulnerable",
-	&"debug_reload": "Reload settings.cfg",
-	&"debug_restart": "Restart the room",
+	&"debug_panel": "Debug panel", &"debug_menu": "Teleport and all this", &"debug_fly": "Fly through walls", &"debug_info": "Numbers",
+	&"debug_hitboxes": "Hitboxes", &"debug_invulnerable": "Invulnerable",
+	&"debug_store": "Store this moment", &"debug_load": "Load it", &"debug_stop": "Stop the game", &"debug_step": "Go on by one frame",
+	&"debug_slower": "Slower", &"debug_faster": "Faster",
+	&"debug_zoom_in": "Closer", &"debug_zoom_out": "Further away", &"debug_zoom_reset": "Normal zoom", &"debug_hud": "Hide the HUD",
+	&"debug_reload": "Reload settings.cfg (panel open)", &"debug_restart": "Restart the room (panel open)", &"debug_kill_all": "Kill all (panel open)",
 }
 const RESOLUTIONS := ["960x540", "1280x720", "1600x900", "1920x1080", "2560x1440", "3840x2160"]
 
@@ -30,6 +33,7 @@ var _keys_of: Array[Array] = []  # per tab, the [section, key] pairs on it
 var _refreshers: Array[Callable] = []  # one per control: show what's set now
 var _waiting := {}  # the binding that's waiting for a key
 var _wait_t := 0.0
+var _paused_it := false  # opened right from the game
 
 
 func _ready() -> void:
@@ -71,10 +75,12 @@ func _ready() -> void:
 	_build_sound()
 	_build_video()
 	if OS.is_debug_build():
+		_build_teleport()
 		_build_debug()
 	_tabs.tab_changed.connect(func(_tab: int) -> void: _say_usual())
 	Settings.reloaded.connect(_refresh)
 	Game.unlocks_changed.connect(_refresh)
+	Debug.changed.connect(_refresh)
 	Game.leaving.connect(close)
 
 
@@ -85,10 +91,25 @@ func open() -> void:
 	_tabs.get_tab_bar().grab_focus()
 
 
+## Right from the game, without the pause menu, at this tab.
+func open_from_game(tab: String) -> void:
+	if not Game.can_pause():
+		return
+	open()
+	for i in _tabs.get_tab_count():
+		if _tabs.get_tab_title(i) == tab:
+			_tabs.current_tab = i
+	get_tree().paused = true
+	_paused_it = true
+
+
 func close() -> void:
 	if visible:
 		_stop_waiting()
 		visible = false
+		if _paused_it:
+			_paused_it = false
+			get_tree().paused = false
 		closed.emit()
 
 
@@ -156,22 +177,33 @@ func _build_video() -> void:
 	_choice("GUI size", "display", "gui_scale", [["75 %", 0.75], ["100 %", 1.0], ["125 %", 1.25], ["150 %", 1.5]])
 
 
+## A button for every gate and save hole there is.
+func _build_teleport() -> void:
+	_tab("Teleport")
+	_text("Straight to any gate or save hole. You keep what you have.")
+	for room in DebugPlaces.rooms():
+		var about := DebugPlaces.look_into(room)
+		_heading(about["title"])
+		var places: Array[Array] = []
+		for spot: String in about["spots"]:
+			places.append([about["spots"][spot], Debug.teleport.bind(room, spot)])
+		_buttons(places, true)
+
+
 func _build_debug() -> void:
 	_tab("Debug")
-	_toggle("Debug panel", "debug", "show_panel", func(on: bool) -> void: Debug.visible = on)
-	_toggle("Hitboxes", "debug", "show_hitboxes", func(on: bool) -> void: Debug.hitboxes = on)
-	_toggle("Invulnerable", "debug", "invulnerable", func(on: bool) -> void: Debug.invulnerable = on)
-	var buttons := HFlowContainer.new()
-	buttons.add_theme_constant_override("h_separation", 10)
-	buttons.add_theme_constant_override("v_separation", 8)
-	_rows.add_child(buttons)
-	for entry: Array in [["Restart the room", Game.restart], ["Bosses are back", Debug.revive_bosses], ["Unlock everything", Game.unlock_everything],
-			["Creature room", Debug.creature_room], ["Current room", Debug.current_room],
-			["New game", Game.new_game], ["Reload settings.cfg", Debug.reload]]:
-		var button := _button(entry[0], entry[1])
-		buttons.add_child(button)
-		if entry[1] in [Game.restart, Debug.revive_bosses, Game.unlock_everything, Debug.creature_room, Debug.current_room]:
-			_refreshers.append(func() -> void: button.disabled = not Game.is_playing())
+	for entry: Array in [["Debug panel", "show_panel", &"visible"], ["Hitboxes", "show_hitboxes", &"hitboxes"], ["Invulnerable", "invulnerable", &"invulnerable"]]:
+		_toggle(entry[0], "debug", entry[1], func(on: bool) -> void: Debug.set(entry[2], on), func() -> bool: return Debug.get(entry[2]))
+	_heading("Until you close the game")
+	for what: StringName in Debug.SWITCHES:
+		_cheat(Debug.SWITCHES[what], what)
+	_heading("Do it now")
+	_buttons([["Heal and fill up ink", Debug.heal], ["Pearls and scrap", Debug.pay], ["Unlock everything", Game.unlock_everything],
+		["Kill all", Debug.kill_all], ["Bosses are back", Debug.revive_bosses], ["Restart the room", Game.restart]], true)
+	_buttons([["New game", Game.new_game], ["Reload settings.cfg", Debug.reload]])
+	_heading("Moments to go back to (the first one has its own keys)")
+	for slot in range(1, DebugStates.SLOTS + 1):
+		_moment(slot)
 	_key_header("You have it now", "New games start with it")
 	for what in Unlocks.all():
 		var row := _row(Unlocks.title(what))
@@ -256,7 +288,43 @@ func _button(text: String, on_press: Callable) -> Button:
 	return button
 
 
-func _toggle(text: String, section: String, key: String, also := Callable()) -> void:
+## `playing`: they only work while you play.
+func _buttons(entries: Array, playing := false) -> void:
+	var row := HFlowContainer.new()
+	row.add_theme_constant_override("h_separation", 10)
+	row.add_theme_constant_override("v_separation", 8)
+	_rows.add_child(row)
+	for entry: Array in entries:
+		var button := _button(entry[0], entry[1])
+		row.add_child(button)
+		if playing:
+			_refreshers.append(func() -> void: button.disabled = not Game.is_playing())
+
+
+## A switch in Debug that isn't kept in the settings.
+func _cheat(text: String, what: StringName) -> void:
+	var button := CheckButton.new()
+	button.toggled.connect(func(on: bool) -> void: Debug.set(what, on))
+	button.mouse_entered.connect(button.grab_focus)
+	_row(text).add_child(button)
+	_refreshers.append(func() -> void: _show_switch(button, Debug.get(what)))
+
+
+func _moment(slot: int) -> void:
+	var row := _row("")
+	var label := row.get_child(0) as Label
+	var keep := _button("Store", Debug.store.bind(slot))
+	var back := _button("Load", Debug.load_state.bind(slot))
+	row.add_child(keep)
+	row.add_child(back)
+	_refreshers.append(func() -> void:
+		label.text = "%d   %s" % [slot, DebugStates.text(slot)]
+		keep.disabled = not Game.is_playing()
+		back.disabled = not Game.is_playing() or DebugStates.read(slot).is_empty())
+
+
+## `now`: whether it's on right now, if that isn't always what the settings say.
+func _toggle(text: String, section: String, key: String, also := Callable(), now := Callable()) -> void:
 	var row := _row(text)
 	var button := CheckButton.new()
 	button.toggled.connect(func(on: bool) -> void:
@@ -266,7 +334,7 @@ func _toggle(text: String, section: String, key: String, also := Callable()) -> 
 	button.mouse_entered.connect(button.grab_focus)
 	row.add_child(button)
 	_keys_of[-1].append([section, key])
-	_refreshers.append(func() -> void: _show_switch(button, Settings.get_value(section, key)))
+	_refreshers.append(func() -> void: _show_switch(button, now.call() if now.is_valid() else Settings.get_value(section, key)))
 
 
 ## In words too: a switch that's off is hard to see on the dark background.

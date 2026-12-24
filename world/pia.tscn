@@ -1,0 +1,110 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/pia.gd" id="1_pia"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_spot"]
+size = Vector2(110, 60)
+
+[node name="Pia" type="Area2D"]
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("1_pia")
+npc_name = "Pia"
+label = "Talk"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -30)
+shape = SubResource("RectangleShape2D_spot")
+debug_color = Color(0, 0.6, 0.7, 0.12)
+
+[node name="Visual" type="Node2D" parent="."]
+
+[node name="Art" type="Sprite2D" parent="Visual"]
+
+[node name="Body" type="Node2D" parent="Visual"]
+
+[node name="Legs" type="Line2D" parent="Visual/Body"]
+points = PackedVector2Array(-14, 0, -8, -10, -2, 0, 4, -10, 10, 0, 14, -10, 21, 0)
+width = 4.0
+default_color = Color(0.72, 0.33, 0.24, 1)
+
+[node name="Head" type="Polygon2D" parent="Visual/Body"]
+color = Color(0.88, 0.45, 0.32, 1)
+polygon = PackedVector2Array(23, -14, 21.9, -10.5, 18.9, -7.7, 14.4, -6.2, 9.6, -6.2, 5.1, -7.7, 2.1, -10.5, 1, -14, 2.1, -17.5, 5.1, -20.3, 9.6, -21.8, 14.4, -21.8, 18.9, -20.3, 21.9, -17.5)
+
+[node name="Shell" type="Polygon2D" parent="Visual/Body"]
+position = Vector2(-7, -23)
+color = Color(0.9, 0.38, 0.22, 1)
+polygon = PackedVector2Array(20, 2, 17, 9, 14, 11, 9, 17, 2, 15, -4, 18, -11, 14, -15, 13, -18, 6, -22, 2, -19, -5, -18, -11, -11, -14, -8, -20, -1, -17, 6, -20, 11, -14, 17, -12, 18, -5)
+
+[node name="Folds" type="Line2D" parent="Visual/Body"]
+position = Vector2(-7, -23)
+points = PackedVector2Array(-18, 6, -8, 1, -1, 3, 6, -3, 17, -5)
+width = 2.0
+default_color = Color(0.62, 0.22, 0.14, 1)
+
+[node name="Folds2" type="Line2D" parent="Visual/Body"]
+position = Vector2(-7, -23)
+points = PackedVector2Array(-11, 14, -5, 8, 3, 9, 9, 4)
+width = 2.0
+default_color = Color(0.62, 0.22, 0.14, 1)
+
+[node name="Trim" type="Line2D" parent="Visual/Body"]
+position = Vector2(-7, -23)
+points = PackedVector2Array(-17, -11, -9, -7, -2, -9, 5, -14, 6, -20)
+width = 3.5
+default_color = Color(0.97, 0.94, 0.86, 1)
+
+[node name="Trim2" type="Line2D" parent="Visual/Body"]
+position = Vector2(-7, -23)
+points = PackedVector2Array(-4, 18, 1, 12, 9, 12, 14, 11)
+width = 3.5
+default_color = Color(0.97, 0.94, 0.86, 1)
+
+[node name="Knot" type="Polygon2D" parent="Visual/Body"]
+position = Vector2(-7, -23)
+color = Color(0.97, 0.94, 0.86, 1)
+polygon = PackedVector2Array(-17, -9, -28, -16, -25, -9, -31, -5, -19, -3)
+
+[node name="Stalks" type="Line2D" parent="Visual/Body"]
+points = PackedVector2Array(11, -32, 13, -19, 18, -19, 20, -32)
+width = 2.5
+default_color = Color(0.88, 0.45, 0.32, 1)
+
+[node name="EyeL" type="Polygon2D" parent="Visual/Body"]
+color = Color(0.05, 0.05, 0.08, 1)
+polygon = PackedVector2Array(14.5, -34, 13.8, -31.9, 12.1, -30.7, 9.9, -30.7, 8.2, -31.9, 7.5, -34, 8.2, -36.1, 9.9, -37.3, 12.1, -37.3, 13.8, -36.1)
+
+[node name="EyeR" type="Polygon2D" parent="Visual/Body"]
+color = Color(0.05, 0.05, 0.08, 1)
+polygon = PackedVector2Array(23.5, -34, 22.8, -31.9, 21.1, -30.7, 18.9, -30.7, 17.2, -31.9, 16.5, -34, 17.2, -36.1, 18.9, -37.3, 21.1, -37.3, 22.8, -36.1)
+
+[node name="Claw" type="Polygon2D" parent="Visual/Body"]
+position = Vector2(18, -12)
+color = Color(0.95, 0.52, 0.36, 1)
+polygon = PackedVector2Array(0, 2, 8, -5, 18, -4, 11, 1, 18, 5, 8, 7)
+
+[node name="Prompt" type="Label" parent="."]
+visible = false
+z_index = 20
+offset_left = -120.0
+offset_top = -76.0
+offset_right = 120.0
+offset_bottom = -52.0
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 14
+text = "Talk"
+horizontal_alignment = 1
+
+[node name="Bark" type="Label" parent="."]
+z_index = 20
+offset_left = -120.0
+offset_top = -102.0
+offset_right = 120.0
+offset_bottom = -76.0
+theme_override_colors/font_color = Color(1, 0.88, 0.5, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 17
+horizontal_alignment = 1

@@ -19,5 +19,7 @@ Throw [[Pebbles and rocks|pebbles]] through [[Hoops]]. Grew out of the idea in [
 
 Also on the board: [[Old Tusk]] with 27, [[Bo]] with 8.
 
+Pia has a game of her own: [[Pebble ball]].
+
 > [!warning]- The secret
 > 100 in one run opens the right wall: 300 pearls, and a hidden one of the [[Achievements]].

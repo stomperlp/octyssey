@@ -82,6 +82,8 @@ func _use(by: Player) -> void:
 	match Game.save_at(self):
 		OK:
 			Game.said.emit("Saved")
+		ERR_LOCKED:
+			Game.said.emit("Rested (not saved: this moment is from another saved game)")
 		ERR_UNAVAILABLE:
 			Game.said.emit("Rested (not saved: this room was started on its own)")
 		var err:

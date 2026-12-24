@@ -35,11 +35,12 @@ Whatever is decided with her is saved at once, and the game also saves right bef
 # The test
 100 health, a [[Slash]] does 4, or 5 once you've made it better. She's **careful** at first: keeps away from you, takes her time. Below half she's **aggressive**: comes after you, attacks faster, slaps twice, and the dashed line only shows once she has picked her aim. Her attacks are easy to see coming, but there's little time between them.
 
-| Attack | What you see | What to do |
-|---|---|---|
-| **Grab** | two arms coil back, a dashed line points at you | jump over the first one, best toward her. The second goes where you just were, so keep moving. Caught: 1 heart, and you're stuck |
-| ...caught | the key of your [[Slash]] above your head | **press it within a second**. Too slow, and she slams you into the wall for another heart. Without a slash, struggle: five presses of anything |
-| **Slap** | four arms go up on the side away from you | far away from her, or behind her |
+| Attack    | What you see                                    | What to do                                                                                                                                     |
+| --------- | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Grab**  | two arms coil back, a dashed line points at you | jump over the first one, best toward her. The second goes where you just were, so keep moving. Caught: 1 heart, and you're stuck               |
+| ...caught | the key of your [[Slash]] above your head       | **press it within a second**. Too slow, and she slams you into the wall for another heart. Without a slash, struggle: five presses of anything |
+| **Slap**  | four arms go up on the side away from you       | far away from her, or behind her                                                                                                               |
+|           |                                                 |                                                                                                                                                |
 
 - After each attack she needs a moment, and touching her doesn't hurt: that's when to hit. Four hits, and she gets away.
 - **[[Pebbles and rocks|Rocks]]:** she catches what you throw while she isn't attacking, and throws it right back at you. A dashed line shows where. During her pause it hits. [[Slash]] a rock back and it's yours: it can't hurt you, even if she still held it.

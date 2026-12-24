@@ -45,6 +45,7 @@ enabled=PackedStringArray("res://addons/room_hints/plugin.cfg")
 2d_physics/layer_9="props"
 2d_physics/layer_10="breakable"
 2d_physics/layer_11="items"
+2d_physics/layer_12="court"
 
 [rendering]
 

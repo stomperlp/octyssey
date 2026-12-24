@@ -1,7 +1,7 @@
 ---
 tags: [enemy, idea]
 ---
-Creatures that work and can be tried out, but aren't in the world yet. They're in the **creature room**: in the game press Esc, then Settings, Debug, "Creature room". One kind in each bay, and they come back when they die. Its way out takes you to your last [[Save holes|save hole]]. The [[Pearls]] you get in there don't count.
+Creatures that work and can be tried out, but aren't in the world yet. They're in the **creature room**: in the game press F2 and choose the creature room, see [[Testing]]. One kind in each bay, and they come back when they die. Its way out takes you to your last [[Save holes|save hole]]. The [[Pearls]] you get in there don't count.
 
 | | What's new about it | Good for |
 |---|---|---|

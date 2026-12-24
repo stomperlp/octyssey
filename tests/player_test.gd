@@ -2155,12 +2155,38 @@ func _run_two_tentacles() -> void:
 	Input.action_press("arm_2")
 	await frames(2)
 	Input.action_release("arm_2")
-	check("slashing a held enemy: no recoil (hp %d -> %d, vx %.0f)" % [hp_h, c.health, player.velocity.x],
+	check("slashing a held enemy: it doesn't push you (hp %d -> %d, vx %.0f)" % [hp_h, c.health, player.velocity.x],
 		c.health < hp_h and c.is_held() and player.velocity.x > -60.0 and player._control_lock_t <= 0.0)
 	Input.action_release("arm_3")
 	await _let_go()
 	c.queue_free()
 	await frames(40)
+
+	# --- hitting something never takes the controls away, or your speed
+	for way: String in ["move_right", "move_left"]:
+		c = await _spawn_test_crawler()
+		c.speed = 0.0
+		c.weight = Creature.Weight.LARGE  # stays where it is
+		_teleport(c.global_position + Vector2(-75, -9))
+		player.facing = 1
+		await frames(int(player.attack_cooldown * 60.0) + 2)
+		var hp_s := c.health
+		Input.action_press(way)
+		await frames(1)
+		player.facing = 1
+		await tap("arm_2")
+		var turned := 0.0
+		for i in 8:
+			turned = maxf(turned, player.velocity.x * (-1.0 if way == "move_right" else 1.0))
+			await get_tree().physics_frame
+		Input.action_release(way)
+		if way == "move_right":
+			check("slashing while you run: you keep running (hp %d -> %d, %.0f px/s)" % [hp_s, c.health, player.velocity.x], c.health < hp_s and turned < 1.0 and player.velocity.x > 60.0)
+		else:
+			check("...and you can back off right away (%.0f px/s)" % player.velocity.x, player.velocity.x < -60.0)
+		c.queue_free()
+		player._invuln_t = 0.0
+		await frames(40)
 
 	# --- slash a pebble on the ground: it flies off and hurts an enemy
 	rock = PEBBLE_SCENE.instantiate() as Pebble

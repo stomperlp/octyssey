@@ -163,6 +163,7 @@ var _ray := PhysicsRayQueryParameters2D.new()
 
 func _ready() -> void:
 	add_to_group(Hitbox.GROUP)
+	add_to_group("bosses")
 	collision_layer = Player.LAYER_ENEMIES
 	collision_mask = 0
 	sync_to_physics = false

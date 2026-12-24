@@ -7,6 +7,7 @@ tags: [enemy]
 | Weight | [[Weight classes\|normal]], two arms |
 | Hurts | 1 mask, only when it charges |
 | Eaten | 2 masks, 60 ink |
+| Leaves | 1 or 2 [[Pearls]] |
 
 A swordfish that swims freely around. Takes aim (the thin line is the way it will go), draws back, and charges. When the lance glints, the aim is locked. Warns, strikes, then needs a rest: see [[Attacks and openings]].
 

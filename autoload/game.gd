@@ -35,6 +35,16 @@ var _rest_room := ""  # what that room is called
 var arrival_level := ""
 var arrival_gate := ""
 
+## How fast the game runs. Only for testing (see Debug).
+var speed := 1.0:
+	set(value):
+		speed = value
+		if not _hit_stop_active:
+			Engine.time_scale = speed
+
+## You're in a stored moment of another saved game (see restore): nothing is saved.
+var saving_off := false
+
 var pearls := 0  ## what you pay with (see earn_pearls)
 var materials := {}  ## what to make things from (see Materials): how much of each
 
@@ -42,6 +52,7 @@ var _owned: Array[StringName] = []
 var _fates := {}  # boss -> what became of it (see fate)
 var _facts := {}  # everything else to know next time (see remember)
 var _carry := {}  # health and ink taken along through a gate
+var _put_at := Vector2.INF  # turn up right here instead of at a gate (see restore)
 var _travelling := false
 var _restarting := false
 var _real_game := false  # started from the title screen
@@ -289,7 +300,7 @@ func restart() -> void:
 	_restarting = true
 	leaving.emit()
 	_carry.clear()  # start over with full health
-	Engine.time_scale = 1.0
+	Engine.time_scale = speed
 	await get_tree().process_frame
 	if get_tree().current_scene != null and get_tree().reload_current_scene() == OK:
 		await get_tree().scene_changed
@@ -330,7 +341,7 @@ func _go(scene: String, gate := "") -> void:
 	await _fade_to(1.0)
 	arrival_level = ResourceUID.ensure_path(scene)
 	arrival_gate = gate
-	Engine.time_scale = 1.0
+	Engine.time_scale = speed
 	if get_tree().change_scene_to_file(scene) == OK:
 		await get_tree().scene_changed
 	get_tree().paused = false
@@ -345,6 +356,10 @@ func arrive(level: Node, player: Player) -> bool:
 		player.health = mini(_carry["health"], player.max_health)
 		player.ink = _carry["ink"]
 		_carry.clear()
+	if _put_at != Vector2.INF:
+		player.arrive_at(_put_at)
+		_put_at = Vector2.INF
+		return true
 	if arrival_gate == "" or level.scene_file_path != arrival_level:
 		return false
 	var gate := level.find_child(arrival_gate) as Spot
@@ -397,16 +412,7 @@ func continue_game(save := 0) -> bool:
 		return false
 	_unsaved_for = 0.0
 	_take_over(data)
-	var owned: Array = data.get("owned", [])
-	if data.get("format", 1) < 2:
-		owned = owned + [Abilities.THIRD_ARM, Abilities.FOURTH_ARM]
-	for what in Unlocks.all():
-		set_unlocked(what, what in owned)
-	var arms: Array = data.get("arms", [])
-	loadout.fill(Tools.NONE)
-	for slot in mini(arms.size(), Tools.ARM_SLOTS):
-		equip(slot, StringName(str(arms[slot])))
-	loadout_changed.emit()
+	_equip_from(data)
 	var level: String = data.get("level", "")
 	if ResourceLoader.exists(level):
 		rest_level = level
@@ -419,9 +425,14 @@ func continue_game(save := 0) -> bool:
 
 
 ## What has happened so far in the game that starts now, as it's in the save. Nothing
-## stays behind from the one before. (What you own comes after this.)
+## stays behind from the one before. (What you own comes after this, see _equip_from.)
 func _take_over(data: Dictionary) -> void:
 	_real_game = true
+	saving_off = false
+	_recall_all(data)
+
+
+func _recall_all(data: Dictionary) -> void:
 	games_started += 1
 	_played = data.get("played", 0)
 	_fates = data.get("fates", {})
@@ -434,11 +445,26 @@ func _take_over(data: Dictionary) -> void:
 	_forget_rest()
 
 
+## What you own, as it's in the save.
+func _equip_from(data: Dictionary) -> void:
+	var owned: Array = data.get("owned", [])
+	if data.get("format", 1) < 2:
+		owned = owned + [Abilities.THIRD_ARM, Abilities.FOURTH_ARM]
+	for what in Unlocks.all():
+		set_unlocked(what, what in owned)
+	var arms: Array = data.get("arms", [])
+	loadout.fill(Tools.NONE)
+	for slot in mini(arms.size(), Tools.ARM_SLOTS):
+		equip(slot, StringName(str(arms[slot])))
+	loadout_changed.emit()
+
+
 ## Everything since the last save is gone.
 func to_title() -> void:
 	if is_travelling():
 		return
 	_real_game = false
+	saving_off = false
 	_forget_rest()
 	_go(TITLE)
 
@@ -467,7 +493,19 @@ func save_at(spot: Spot) -> Error:
 func save_progress() -> Error:
 	if not _real_game or rest_level == "":
 		return ERR_UNAVAILABLE
-	var err := SaveFile.write({
+	if saving_off:
+		return ERR_LOCKED
+	var err := SaveFile.write(_everything())
+	if err == OK:
+		_unsaved_for = 0.0
+	else:
+		said.emit("Couldn't save! (%s)" % error_string(err))
+	return err
+
+
+## All there is to know about the game so far.
+func _everything() -> Dictionary:
+	return {
 		"format": SAVE_FORMAT,
 		"owned": _owned,
 		"arms": loadout.slice(0, Tools.ARM_SLOTS),
@@ -480,18 +518,50 @@ func save_progress() -> Error:
 		"room": _rest_room,
 		"played": int(_played),
 		"saved_at": Time.get_unix_time_from_system(),
+	}
+
+
+## This very moment, wherever you are, for testing (see Debug.store). The room itself isn't
+## in it: that starts over.
+func snapshot() -> Dictionary:
+	var player := get_tree().get_first_node_in_group("player") as Player
+	var level := get_tree().current_scene as Level
+	var moment := _everything()
+	moment.merge({
+		"title": level.title,
+		"scene": level.scene_file_path,
+		"at": player.global_position,
+		"health": player.health,
+		"ink": player.ink,
+		"came_from": arrival_gate if arrival_level == level.scene_file_path else "",
+		"save": SaveFile.slot if _real_game else 0,
 	})
-	if err == OK:
-		_unsaved_for = 0.0
-	else:
-		said.emit("Couldn't save! (%s)" % error_string(err))
-	return err
+	return moment.duplicate(true)
+
+
+## Back to a snapshot. It goes on from there: in your saved game too, if that's where it was
+## taken. A moment from another one doesn't touch the saved game you're in.
+func restore(moment: Dictionary) -> void:
+	if is_travelling() or not ResourceLoader.exists(moment["scene"]):
+		return
+	moment = moment.duplicate(true)
+	saving_off = _real_game and moment["save"] != SaveFile.slot
+	_recall_all(moment)
+	_equip_from(moment)
+	rest_level = moment["level"]
+	rest_gate = moment["gate"]
+	_rest_room = moment["room"]
+	_carry = {"health": moment["health"], "ink": moment["ink"]}
+	_put_at = moment["at"]
+	_go(moment["scene"], moment["came_from"])
 
 
 ## For the pause menu.
 func last_saved_text() -> String:
 	if not _real_game:
 		return "This room was started on its own: nothing is saved."
+	if saving_off:
+		return "Nothing is saved: this moment is from another saved game."
 	if _unsaved_for < 0.0:
 		return "Not saved yet."
 	return "Last saved %s ago." % time_text(_unsaved_for)
@@ -516,14 +586,14 @@ func hit_stop(duration: float) -> void:
 	if _hit_stop_active or not Settings.get_value("general", "hit_freeze", true):
 		return
 	_hit_stop_active = true
-	Engine.time_scale = 0.05
+	Engine.time_scale = 0.05 * speed
 	await get_tree().create_timer(duration, true, false, true).timeout
-	Engine.time_scale = 1.0
+	Engine.time_scale = speed
 	_hit_stop_active = false
 
 
 ## The same but longer and not as still: for a moment that should sink in.
-func slow_motion(speed: float, duration: float) -> void:
+func slow_motion(slow: float, duration: float) -> void:
 	if not Settings.get_value("general", "hit_freeze", true):
 		return
 	while _hit_stop_active:  # the hit that caused it comes first
@@ -531,7 +601,7 @@ func slow_motion(speed: float, duration: float) -> void:
 	if is_travelling():
 		return
 	_hit_stop_active = true
-	Engine.time_scale = speed
+	Engine.time_scale = slow * speed
 	await get_tree().create_timer(duration, true, false, true).timeout
-	Engine.time_scale = 1.0
+	Engine.time_scale = speed
 	_hit_stop_active = false

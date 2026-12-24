@@ -198,6 +198,7 @@ var _kick_query := PhysicsShapeQueryParameters2D.new()
 
 func _ready() -> void:
 	add_to_group(Hitbox.GROUP)
+	add_to_group("bosses")
 	health = max_health
 	_parts = [head, $Body1, $Body2, $Body3, $Tail]
 	_ray.collision_mask = Player.LAYER_WORLD | Player.LAYER_SLICK

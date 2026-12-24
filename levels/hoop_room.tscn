@@ -34,6 +34,12 @@ target_level = "res://levels/reef.tscn"
 target_gate = "GateToHoops"
 label = "Back"
 
+[node name="GateToCourt" parent="." instance=ExtResource("6_gate")]
+position = Vector2(1136, 448)
+target_level = "res://levels/court.tscn"
+target_gate = "GateToHoops"
+label = "Pia's court"
+
 [node name="SaveHoops" parent="." unique_id=1103001243 instance=ExtResource("7_save")]
 position = Vector2(176, 640)
 

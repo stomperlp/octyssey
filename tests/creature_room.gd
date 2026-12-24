@@ -1,7 +1,7 @@
 class_name CreatureRoom
 extends Level
 ## A row of bays to try out creatures and talk about them, one kind in each. Get there with
-## Settings, Debug, Creature room. Whatever dies or wanders off is soon back in its place.
+## Settings, Teleport. Whatever dies or wanders off is soon back in its place.
 ## The pearls you get in here stay in here.
 ## To add one: put it under Creatures, with a sign, and set its metadata `bay` (from x to x).
 

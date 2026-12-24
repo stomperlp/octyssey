@@ -144,7 +144,7 @@ func start(how: Mode) -> void:
 ## Nothing to do but throw while a game is on.
 func _lock(locked: bool) -> void:
 	npc.on = not locked
-	for spot: Spot in [$GateToReef, $SaveHoops]:
+	for spot: Spot in [$GateToReef, $GateToCourt, $SaveHoops]:
 		spot.on = not locked
 
 

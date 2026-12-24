@@ -11,6 +11,7 @@ const ROOMS := {
 	"cave_mouth.tscn": Vector2i(124, -96),
 	"reef.tscn": Vector2i(8, -164),
 	"hoop_room.tscn": Vector2i(189, -189),
+	"court.tscn": Vector2i(230, -195),
 	"combat_room.tscn": Vector2i(202, -72),
 	"eel_den.tscn": Vector2i(300, -72),
 	"eel_cave.tscn": Vector2i(300, -49),

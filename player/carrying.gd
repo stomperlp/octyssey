@@ -223,14 +223,20 @@ func _aim_throw() -> Vector2:
 	return Vector2(ix, 0) if ix != 0 else _player._aim_direction(_player.state)
 
 
-## Flings it where you point, off every arm that holds it.
-func throw(thing: Node2D) -> void:
+## How fast it would fly, and where to, if you threw it now.
+func throw_velocity(thing: Node2D) -> Vector2:
 	var speed := _player.throw_speed
 	if thing.has_method("throw_speed_mult"):
 		speed *= thing.call("throw_speed_mult")
+	return _aim_throw() * speed + Vector2(0.0, -60.0)
+
+
+## Flings it where you point, off every arm that holds it.
+func throw(thing: Node2D) -> void:
+	var velocity := throw_velocity(thing)
 	for a in arms_on(thing):
 		free_arm(a)
-	thing.call("throw", _aim_throw() * speed + Vector2(0.0, -60.0))
+	thing.call("throw", velocity)
 	_player.visual.squash(Vector2(1.2, 0.85))
 
 

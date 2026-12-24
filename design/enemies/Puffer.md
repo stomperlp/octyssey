@@ -7,6 +7,7 @@ tags: [enemy]
 | Weight | [[Weight classes\|small]], one arm |
 | Hurts | 1 mask, only while spiky |
 | Eaten | 1 mask, 50 ink |
+| Leaves | 1 or 2 [[Pearls]] |
 
 A pufferfish that floats just out of reach. Drifts up to you, swells, and bursts into a ball of spikes that hurts all around. Then it runs out of air and sinks, limp. Warns, strikes, then needs a rest: see [[Attacks and openings]].
 

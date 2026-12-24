@@ -1,7 +1,7 @@
 class_name Slash
 extends Polygon2D
 ## The slash: the tool that cuts (see Tools), and the white shape you see of it. What it
-## does to the octopus itself (the bounce, the recoil) is in here too. Its numbers are on
+## does to the octopus itself (the bounce) is in here too. Its numbers are on
 ## the Player node, under "Slash".
 
 const State := Player.State
@@ -126,11 +126,11 @@ func _first_wall(from: Vector2, to: Vector2) -> Dictionary:
 
 func _hit(target: Object) -> void:
 	# Something you've got hold of (carried, or latched onto) doesn't push you
-	# back: no recoil, no pogo
+	# back: no pogo
 	var held := not _player.carrying.arms_on(target).is_empty()
 	var grabbed := held or _player.is_riding(target as Node2D)
 	if target.has_method("take_hit"):
-		target.call("take_hit", _player.attack_damage, direction)
+		target.call("take_hit", Debug.hit(_player.attack_damage), direction)
 		_push_back(true, not grabbed)
 	elif target is Breakable:
 		if (target as Breakable).strike(Breakable.Kind.NORMAL):
@@ -152,14 +152,12 @@ func _hit(target: Object) -> void:
 		_push_back(false, true)
 
 
-## It hit something: we bounce off what's below us, and recoil from an enemy ahead.
+## It hit something: we bounce off what's below us. Other than that, hitting never changes
+## how you move: you keep your speed and can steer all the way through.
 func _push_back(hit_enemy: bool, pushes: bool) -> void:
 	if pushes and direction == Vector2.DOWN:
 		if not _connected:
 			_player._pogo()
-	elif pushes and direction.x != 0.0 and hit_enemy:
-		_player.velocity.x = -direction.x * _player.recoil_speed
-		_player._control_lock_t = 0.08
 	_connected = true
 	if hit_enemy:
 		_player.add_ink(_player.ink_per_hit)
