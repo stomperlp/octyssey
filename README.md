@@ -19,7 +19,7 @@ There's no finished download yet, so you run it with Godot. That's free, and nee
    version is enough, you don't need the .NET one. On Arch Linux: `sudo pacman -S godot`
 2. **Get the game**, as a [ZIP](https://github.com/stomperlp/octyssey/archive/refs/heads/v0.0.1.zip) that you unpack, or with git:
    ```sh
-   git clone -b v0.0.1 https://github.com/stomperlp/octyssey.git
+   git clone https://github.com/stomperlp/octyssey.git
    ```
 3. **Open it:** start Godot, click *Import*, and choose the file `project.godot` in the game's folder. The first
    time takes a moment, because Godot looks through all the files.
