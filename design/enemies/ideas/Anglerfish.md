@@ -17,7 +17,7 @@ In the dark all you see is a little light that looks like a pearl. Come close an
 **Answer:** it can't turn any more once its teeth glint. Go sideways, not up. In bot fights, dashing away always worked and jumping only two times out of three.
 
 # What it could be for
-A dark area: deep in the [[Ship]], or below the trench of [[The reef]].
+A dark area: deep in the [[Ship]], or in the deep of [[The reef]].
 
 # To decide
 - Its light looks like [[Pearls]]. Funny once, or mean? A real pearl next to it now and then would keep you guessing.

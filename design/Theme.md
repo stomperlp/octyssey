@@ -46,5 +46,7 @@ Makes up for it by being crafty
 - **Start:** you wake up in a hole in [[Mother's Cave]]. You're alone, and there's no cutscene.
 - **Smaller and weaker than the siblings:** 99 [[Siblings]] climb out of [[The way out]] and leave you behind, and [[Radula]] thinks you're too weak to leave.
 - **Crafty:** you make the first weapon yourself, the [[Slash]].
+- **When:** the Bronze Age. What people made is of clay, wood, rope, linen, stone and bronze
+- **People and the sea:** [[Litter]] lies all over the reef, and nobody mentions it
 - **Areas:** the cave ([[Mother's Cave]], [[The way out]], [[The mouth of the cave]]), and [[The reef]]. [[Ship]] not yet.
 - Everything else: [[Start here]]

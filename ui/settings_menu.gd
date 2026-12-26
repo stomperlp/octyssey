@@ -7,7 +7,7 @@ extends TabMenu
 const ACTION_NAMES := {
 	&"move_left": "Left", &"move_right": "Right", &"move_up": "Up, use", &"move_down": "Down",
 	&"jump": "Jump, float", &"dash": "Ink dash", &"arm_1": "Arm 1", &"arm_2": "Arm 2", &"arm_3": "Arm 3",
-	&"arm_4": "Arm 4", &"throw_tool": "Throw tool", &"heal": "Heal (hold)", &"map": "Map", &"bag": "Bag", &"menu": "Tools", &"achievements": "Achievements",
+	&"arm_4": "Arm 4", &"throw_tool": "Throw tool", &"heal": "Heal (hold)", &"look": "Look (hold)", &"map": "Map", &"bag": "Bag", &"menu": "Tools", &"achievements": "Achievements",
 	&"tab_left": "Tab left", &"tab_right": "Tab right", &"pause": "Pause",
 }
 const RESOLUTIONS := ["960x540", "1280x720", "1600x900", "1920x1080", "2560x1440", "3840x2160"]

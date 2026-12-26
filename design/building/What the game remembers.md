@@ -12,7 +12,7 @@ The systems that are there already. **Look here before building a new one:** mos
 | [[Scrap metal]] and other materials | `player/materials.gd` | `Game.material(...)`, `gain_material` |
 | [[Trinkets]], keepsakes | `player/trinkets.gd`, `keepsakes.gd` | `Trinkets.has(...)`, `Keepsakes.has(...)` |
 | Things that only happen once: taken, broken, read | by room and name, `world/once.gd` | `Once.done`, `Once.count` |
-| Rooms and parts of them you've seen | [[The map]], `player/world_map.gd` | `WorldMap.visited()` |
+| Rooms and parts of them you've seen, and what's drawn of that | [[The map]], `player/world_map.gd` | `WorldMap.visited()`, `has_seen` |
 | Anything else: scores, whether you've met | a fact with a name | `Game.recall(...)`, `Game.remember` |
 | [[Achievements]] | a file of their own, for all saved games | `Achievements.has(...)` |
 

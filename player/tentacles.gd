@@ -301,7 +301,7 @@ func _seek(things: Array[Node2D], dir: Vector2, snacks := true, only_items := fa
 
 ## Small things to pick up: they go before planting the arm right there.
 func _is_at_our_feet(thing: Node2D) -> bool:
-	return thing is Item or (thing is Pebble and thing is not Rock)
+	return thing is Item or (thing is Pebble and thing is not Rock and not (thing is Pot and (thing as Pot).charge > 0.0))
 
 
 ## From us to the closest bit of something: big creatures are reached at their edge.

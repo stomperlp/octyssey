@@ -113,6 +113,15 @@ func _cheats() -> void:
 	check("further away", _player().camera.zoom.x < zoom.x)
 	press_key(KEY_HOME)
 	check("back to normal", _player().camera.zoom == zoom)
+	Debug.scope = 10.0
+	await frames(3)
+	check("ten times as far", is_equal_approx(_player().camera.zoom.x * 10.0, zoom.x))
+	Game.restart()
+	await frames(60)
+	check("...also in the next room", _player().camera.zoom.x < zoom.x * 0.11)
+	Debug.scope = 1.0
+	await frames(3)
+	check("...until it's back to normal", _player().camera.zoom == zoom and not _player().camera.has_meta(&"zoom_was"))
 
 
 func _flying() -> void:

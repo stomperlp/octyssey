@@ -45,6 +45,7 @@ const LIGHT_REACH := 330.0
 @export var starts_in: Hole  ## the game starts in this hole. Empty: at the Player node
 @export var forgets := false  ## only for trying things out: nothing done in here is remembered
 @export var wordless := false  ## nothing's explained in here: no texts about what you found
+@export var open := false  ## nothing in here is hidden behind corners. For arenas and games
 @export_range(0.0, 1.0, 0.05) var darkness := 0.0  ## the octopus and glowing things light it up
 
 var _dark: CanvasModulate

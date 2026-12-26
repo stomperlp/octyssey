@@ -14,6 +14,7 @@
 
 [node name="EelDen" type="Node2D" unique_id=1300243814]
 script = ExtResource("1_arena")
+open = true
 title = "Kresnek's den"
 
 [node name="Hud" type="CanvasLayer" parent="." unique_id=974415569]

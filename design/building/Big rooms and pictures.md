@@ -4,7 +4,7 @@ tags: [building]
 How a room as large as [[The reef]] stays quick, and what to watch out for once real sprites and animations replace the placeholders.
 
 # Only what's near you exists
-Creatures, corals, kelp, plankton, pebbles and the rocks in the background sit in groups in the room, called `Enemies`, `Corals` and so on. Each group is a **Nearby** node.
+Creatures, corals, kelp, plankton, pebbles and [[Litter|litter]] sit in groups in the room, called `Enemies`, `Corals` and so on. Each group is a **Nearby** node.
 
 - A bit before something comes into view, it's loaded in the background and then made, a few things per frame.
 - Once you're far away it's gone again, and its pictures with it.
@@ -18,12 +18,14 @@ The ground is one piece and always there. That's cheap, even at this size.
 # What it brings
 Measured with headless test flights through the room, without drawing.
 
-| | Old reef | New reef, nine times the area |
+| | The first reef | The large one, before it became caverns |
 |---|---|---|
 | Work per frame (60 fps allow 16.7 ms) | about 3.5 ms | about 0.6 ms |
 | Things there at once | 3020 | 2100 at most |
 
-With made-up art, 60 pictures the size of the screen and 12 large sprite sheets, on the new reef:
+The reef with its caverns, since December 26: about 0.9 ms per frame, 3900 things at most, loaded in 0.1 s. Rough rock has more edges, and there's more in less space.
+
+With made-up art, 60 pictures the size of the screen and 12 large sprite sheets, on that large reef:
 
 | | Everything at once | Only what's near |
 |---|---|---|

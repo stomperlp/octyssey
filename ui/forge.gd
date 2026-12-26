@@ -52,7 +52,7 @@ var _sparks := CPUParticles2D.new()
 ## The arm that holds something to hit with, or -1.
 static func hammer_arm(player: Player) -> int:
 	for i in Game.arm_count():
-		if player.grabbed_by(i) is Pebble and player.grabbed_by(i) is not ThrownTool:
+		if player.grabbed_by(i) is Pebble and player.grabbed_by(i) is not ThrownTool and player.grabbed_by(i) is not Pot:
 			return i
 	return -1
 

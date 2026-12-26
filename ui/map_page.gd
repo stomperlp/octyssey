@@ -1,6 +1,6 @@
 class_name MapPage
 extends MenuPage
-## The map of everywhere you've been (see WorldMap). Every room is a little picture with one
+## The map of everywhere you've been, as it was when you last rested (see WorldMap). Every room is a little picture with one
 ## pixel for each tile; the lines between them are the ways from one to another. A way you
 ## haven't taken yet ends in a blinking dot.
 ## Move to look around, jump to see all of it, or drag and scroll with the mouse.
@@ -67,7 +67,7 @@ func hint() -> String:
 ## for each tile, and a whole byte of it is turned into eight pixels at once.
 func _paint(file: String, room: Dictionary) -> void:
 	var room_size: Vector2i = room["size"]
-	var seen: PackedByteArray = room["seen"]
+	var seen: PackedByteArray = room["drawn"]
 	var water := _colored(seen, room_size, WATER_HERE if file == _here else WATER)
 	var area := water.get_used_rect()
 	if not area.has_area():
@@ -103,7 +103,7 @@ func _all() -> Rect2:
 	var all := Rect2()
 	for area: Rect2 in _areas.values():
 		all = area if not all.has_area() else all.merge(area)
-	return all
+	return all.expand(_you) if all.has_area() and _you != Vector2.INF else all
 
 
 func _process(delta: float) -> void:
@@ -150,19 +150,19 @@ func _on_page(tile: Vector2) -> Vector2:
 
 func _draw() -> void:
 	if _pictures.is_empty():
-		draw_string(get_theme_default_font(), Vector2(0, size.y * 0.5), "Nothing on it yet.", HORIZONTAL_ALIGNMENT_CENTER, size.x, 18, TITLE)
+		draw_string(get_theme_default_font(), Vector2(0, size.y * 0.5), "Nothing on it yet. It's drawn when you rest at a save hole.", HORIZONTAL_ALIGNMENT_CENTER, size.x, 18, TITLE)
 		return
 	for file: String in _pictures:
 		var picture := _pictures[file] as ImageTexture
 		draw_texture_rect(picture, Rect2(_on_page(Vector2(WorldMap.ROOMS[file] - Vector2i.ONE)), picture.get_size() * zoom), false)
 	var rooms := WorldMap.rooms()
 	for file: String in _pictures:
-		for spot: Dictionary in rooms[file]["spots"].values():
+		for spot: Dictionary in rooms[file]["drawn_spots"].values():
 			if spot["kind"] == "gate":
 				_draw_way(file, spot, rooms)
 	for file: String in _pictures:
-		for id: String in rooms[file]["spots"]:
-			var spot: Dictionary = rooms[file]["spots"][id]
+		for id: String in rooms[file]["drawn_spots"]:
+			var spot: Dictionary = rooms[file]["drawn_spots"][id]
 			if spot["kind"] != "gate":
 				var yours := Game.rest_gate == id and Game.rest_level.get_file() == file
 				_draw_dot(_spot_at(file, spot), 6.0 if spot["kind"] == "save" else 4.5, SavePoint.RIM if spot["kind"] == "save" else SavePoint.RIM_SMALL, yours)
@@ -179,7 +179,7 @@ func _spot_at(file: String, spot: Dictionary) -> Vector2:
 
 func _draw_way(file: String, spot: Dictionary, rooms: Dictionary) -> void:
 	var from := _spot_at(file, spot)
-	var there: Dictionary = rooms.get(spot["level"], {}).get("spots", {}).get(spot["gate"], {})
+	var there: Dictionary = rooms.get(spot["level"], {}).get("drawn_spots", {}).get(spot["gate"], {})
 	if there.is_empty() or not _pictures.has(spot["level"]):
 		_draw_dot(from, 5.0, Color(NEW_WAY, 0.6 + 0.4 * sin(_t * 5.0)), false)
 		return

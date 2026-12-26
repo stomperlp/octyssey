@@ -15,7 +15,7 @@ A hermit crab like [[Shelby]], but not a friendly one. Keeps its distance and th
 **Answer:** move after the glint. [[Slash]] the pebble back, or catch it with a [[Tentacles|tentacle]] and throw it yourself: its own pebbles do 5 damage to it instead of 2. Or get close. It's slow, and up close all it does is back away.
 
 # Where
-- [[The reef]]: eight, all standing somewhere high up
+- [[The reef]]: eight, on ledges on both sides
 
 # See also
 [[Radula]] throws rocks too.

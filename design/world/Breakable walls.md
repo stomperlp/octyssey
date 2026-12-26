@@ -18,6 +18,6 @@ You can't stick to them with [[Suckers]], so you can stand there and hit them.
 - [[Mother's Cave]]: two weak ones in the way, a secret weak one, and a normal one before the exit
 - [[The way out]]: a secret weak one in front of the [[Suckers]], and three more around its secrets, one of each kind
 - [[The hoops]]: the right wall isn't one of these. It opens by itself.
-- [[The reef]]: secret normal ones at the foot of the needle and in the honeycomb, a weak one in the foot of the cliff, a strong one in the trench
+- [[The reef]]: secret normal ones below the coral garden and in the west, a weak one below the clearing, a strong one in the deep below the needle
 
-Strong ones are only in the den in [[The way out]] and in the trench of [[The reef]]. Every boulder breaks when it hits, so a strong wall needs three lying nearby, or one that grows back. Other boulders only come down in [[Kresnek's den]].
+Strong ones are only in the den in [[The way out]] and in the deep of [[The reef]]. Every boulder breaks when it hits, so a strong wall needs three lying nearby, or one that grows back. Other boulders only come down in [[Kresnek's den]].

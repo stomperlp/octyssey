@@ -378,7 +378,12 @@ func _fill_up() -> void:
 func _everything() -> Dictionary:
 	var owned := Game._owned.duplicate()
 	owned.sort()
-	return {"owned": owned, "arms": Game.loadout.duplicate(), "fates": Game._fates.duplicate(), "facts": Game._facts.duplicate(),
+	# (What you've seen goes on all the time, so only the map as it was drawn is the same)
+	var facts := Game._facts.duplicate(true)
+	for room: Dictionary in (facts.get(WorldMap.FACT, {}) as Dictionary).values():
+		room.erase("seen")
+		room.erase("spots")
+	return {"owned": owned, "arms": Game.loadout.duplicate(), "fates": Game._fates.duplicate(), "facts": facts,
 		"materials": Game.materials.duplicate(), "pearls": Game.pearls, "at": Game.rest_level + Game.rest_gate}
 
 

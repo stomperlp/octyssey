@@ -198,7 +198,7 @@ func _make(thing: Thing) -> void:
 
 ## It died, got eaten or broke.
 func _on_left(thing: Thing) -> void:
-	if thing.node is Pebble:
+	if thing.node is Pebble and (thing.node as Pebble).grows_back():
 		thing.back_at = _t + Pebble.GROW_BACK_TIME
 	thing.node = null
 	thing.gone = true

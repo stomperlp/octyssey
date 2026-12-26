@@ -14,7 +14,6 @@ What the testers found in December 2026 and nobody has decided yet. Everything t
 - **What [[Pia]] says**, who she is, and what beating her at her best could be good for
 
 **Known, and left like that**
-- An [[Ink dash]] straight up gets you onto both high shelves in [[The reef]].
 - Leaving the game in the middle of [[Radula|Radula's]] second fight gives you another try.
 - A [[Slash]] through several parts of [[Kresnek the Devourer|Kresnek]] gives [[Ink]] for each of them.
 - Four planted [[Tentacles]] get you across the wide cave in [[The way out]]. The third and fourth arm aren't in the world yet.

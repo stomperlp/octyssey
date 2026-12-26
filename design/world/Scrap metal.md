@@ -8,4 +8,4 @@ Bits of metal that glow a little. Taken like all [[Items]]. How many you have sh
 **Where**
 - [[Mother's Cave]]: two, one between the pebbles at the first [[Spikes]] and one in front of the bench
 - [[The way out]]: one behind the thin wall at the top, which you can get right away. One behind the strong wall in the den, which takes [[Squeeze]].
-- [[The reef]]: one behind the strong wall in the trench, one in a closed-off chamber on the left ([[Squeeze]])
+- [[The reef]]: one behind the strong wall in the deep, one in the hollow rock in the west ([[Squeeze]])

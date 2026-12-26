@@ -36,6 +36,7 @@ const LAYER_WORLD := 1  # solid ground: stand, climb and grapple on every side
 const LAYER_PLAYER := 2
 const LAYER_ENEMIES := 4
 const LAYER_HAZARDS := 8
+const STEERING: Array[StringName] = [&"move_left", &"move_right", &"move_up", &"move_down"]
 const LAYER_HOOKS := 16  # tentacle-only anchors: not solid, can't be stood on
 const LAYER_ONEWAY := 32  # planks: stand on from above only, tentacle passes through
 const LAYER_SNACKS := 64  # background critters: tentacle-only, eaten for ink
@@ -225,6 +226,7 @@ var health := 0
 var ink := 0.0
 var spared := false  ## with no health left you're knocked out instead of dying. Whoever set this decides what happens then
 var watch := Vector2.INF  ## something else to keep in view: the camera stays halfway between it and us
+var looking := false  ## the look key is held: the keys for moving move the camera instead of you
 var in_scene := false:  ## a cutscene is on (see Level.play_scene): no key does anything and nothing hurts us, but we still fall, land and finish what we were doing. The camera only looks at `watch`
 	set(value):
 		in_scene = value
@@ -346,6 +348,7 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	looking = _pressed(&"look")
 	if Debug.flying and not in_scene and state != State.DOWN:
 		_fly(delta)
 		return
@@ -978,7 +981,7 @@ func _state_dash(delta: float) -> void:
 	var spd := _dash_vel.length()
 	var against := 0.0
 	if _pressed("dash"):
-		var want := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+		var want := Vector2(_axis("move_left", "move_right"), _axis("move_up", "move_down")).limit_length()
 		if want != Vector2.ZERO:
 			var desired := want.normalized()
 			var strength := minf(want.length(), 1.0)
@@ -1606,11 +1609,16 @@ func _pressed(action: StringName) -> bool:
 
 
 func _tapped(action: StringName) -> bool:
-	return not in_scene and Input.is_action_just_pressed(action)
+	return not in_scene and Input.is_action_just_pressed(action) and not (looking and action in STEERING)
 
 
 func _axis(less: StringName, more: StringName) -> float:
-	return 0.0 if in_scene else Input.get_axis(less, more)
+	return 0.0 if in_scene or looking else Input.get_axis(less, more)
+
+
+## Where to look while the look key is held. The same keys that move you otherwise.
+func look_way() -> Vector2:
+	return Input.get_vector("move_left", "move_right", "move_up", "move_down") if looking else Vector2.ZERO
 
 
 func _key_x() -> int:

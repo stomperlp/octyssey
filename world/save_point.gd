@@ -3,8 +3,8 @@ extends Spot
 ## A hole in the wall where you can rest: the one with a pearl in it. There are two kinds:
 ##   big (golden)      anyone fits in
 ##   small (violet)    only once you can squeeze
-## Press up in front of it: you slip in, which heals you, fills up your ink and saves the
-## game. You stay inside until you move. Dying or closing the game brings you back here.
+## Press up in front of it: you slip in, which heals you, fills up your ink, draws what you've
+## seen on the map and saves the game. You stay inside until you move. Dying or closing the game brings you back here.
 ## The pearl is bright at the one you used last, and dark while it's switched off or too
 ## small for you.
 ## Drop save_point.tscn into a level, with its origin on the floor below the hole.
@@ -79,6 +79,7 @@ func _use(by: Player) -> void:
 	by.add_ink(by.max_ink)
 	_flare = 1.0
 	Puff.pop(get_parent(), _glow.global_position, RIM_SMALL if small else RIM, 18, Vector2(12, 12))
+	WorldMap.draw_all()
 	match Game.save_at(self):
 		OK:
 			Game.said.emit("Saved")

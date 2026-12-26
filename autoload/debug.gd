@@ -21,8 +21,8 @@ const ON := Color(0.75, 1.0, 0.8)
 const OFF := Color(0.55, 0.58, 0.66)
 const SPEEDS: Array[float] = [0.1, 0.25, 0.5, 0.75, 1.0, 1.5, 2.0, 4.0]
 const ZOOM_STEP := 1.25
-const FURTHEST := 0.25
-const NEAREST := 5.0
+const WIDEST := 24.0  # times what you normally see: enough for all of the reef
+const CLOSEST := 0.25
 const STRONG := 25  # times the damage: one hit for nearly everything
 
 ## Switches that are forgotten when the game closes: variable -> what it's called.
@@ -34,6 +34,7 @@ const SWITCHES := {
 	&"strong": "Everything dies in one hit",
 	&"enemies_frozen": "Enemies stand still",
 	&"hud_hidden": "Hide the HUD",
+	&"see_all": "See what's undiscovered",
 }
 
 var hitboxes := false:
@@ -75,6 +76,16 @@ var enemies_frozen := false:
 var hud_hidden := false:
 	set(value):
 		hud_hidden = value
+		changed.emit()
+var see_all := false:
+	set(value):
+		see_all = value
+		changed.emit()
+## How much more you see than normal: 2 is twice as wide. The map only counts what you'd
+## see without it.
+var scope := 1.0:
+	set(value):
+		scope = clampf(value, CLOSEST, WIDEST)
 		changed.emit()
 
 var menu: DebugMenu  ## null when all this is off
@@ -130,6 +141,8 @@ func _physics_process(_delta: float) -> void:
 		for thing in opponents():
 			thing.set_physics_process(false)
 	var room := get_tree().current_scene as Level
+	if room != null and room.player != null:
+		_apply_scope(room.player.camera)
 	if room != null and room.hud != null and room.hud.visible == hud_hidden:
 		room.hud.visible = not hud_hidden
 		for layer_below: CanvasLayer in room.hud.find_children("*", "CanvasLayer", true, false):
@@ -362,10 +375,20 @@ func change_speed(by: int) -> void:
 
 ## 0: as it was.
 func zoom(by: float) -> void:
-	var camera := _player().camera
-	if not camera.has_meta(&"zoom_was"):
-		camera.set_meta(&"zoom_was", camera.zoom)
-	camera.zoom = camera.get_meta(&"zoom_was") if by == 0.0 else (camera.zoom * by).clampf(FURTHEST, NEAREST)
+	scope = 1.0 if by == 0.0 or absf(scope / by - 1.0) < 0.01 else scope / by
+	_apply_scope(_player().camera)
+
+
+## Every room has a camera of its own, and some change its zoom (they leave it alone while it has
+## this mark).
+func _apply_scope(camera: PlayerCamera) -> void:
+	if scope != 1.0:
+		if not camera.has_meta(&"zoom_was"):
+			camera.set_meta(&"zoom_was", camera.zoom)
+		camera.zoom = camera.get_meta(&"zoom_was") / scope
+	elif camera.has_meta(&"zoom_was"):
+		camera.zoom = camera.get_meta(&"zoom_was")
+		camera.remove_meta(&"zoom_was")
 
 
 func _say(text: String) -> void:

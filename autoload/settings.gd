@@ -11,7 +11,7 @@ const PROJECT_PATH := "res://settings.cfg"
 
 const GAMEPLAY_ACTIONS: Array[StringName] = [
 	&"move_left", &"move_right", &"move_up", &"move_down",
-	&"jump", &"dash", &"arm_1", &"arm_2", &"arm_3", &"arm_4", &"throw_tool", &"heal",
+	&"jump", &"dash", &"arm_1", &"arm_2", &"arm_3", &"arm_4", &"throw_tool", &"heal", &"look",
 	&"map", &"bag", &"menu", &"achievements", &"tab_left", &"tab_right", &"pause",
 ]
 const DEBUG_ACTIONS: Array[StringName] = [

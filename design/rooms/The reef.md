@@ -1,54 +1,68 @@
 ---
 tags: [room]
 ---
-The first room outside the cave, right behind [[The mouth of the cave]]. You come out in the middle of it, in a passage through a cliff, and can go either way. Large and open: rocks and [[Coral]] to jump around on, climb and explore. Most of it takes only [[Suckers]].
+The first room outside the cave, right behind [[The mouth of the cave]]. You come out in the middle of it, in open water, and can go anywhere: left, right, up over the rocks, or down between them. It looks endless. But rock ties it all together, so there are only a few ways to each place.
 
-By far the largest room: 1056 × 198 tiles, 33 screens wide and 11 high. Running from the start to [[The arena]] takes about a minute and a half. How that stays quick: [[Big rooms and pictures]].
+640 × 140 tiles, 20 screens wide and 8 high. From the start it's a good minute to the [[Ink dash]] and about two to [[The arena]], if you know the way. How a room this large stays quick: [[Big rooms and pictures]].
 
-**Leads to:** [[The mouth of the cave]] (on the ledge at the start), [[The hoops]] (one step below it), [[The arena]] (far right)
-**Rest:** big [[Save holes|save holes]] at the start, past the trench and at the far left, a small one in the nook
+![[reef map.png]]
+Blue: gates. Yellow: [[Save holes]]. Pink: [[Abilities]] and [[Tools]]. Violet: [[Tunnels]]. White: [[Pearls]] and [[Scrap metal]]. Green: [[Lore notes]].
 
-# To the right
-- **The cliff:** where you come out. Steps lead down to the sea floor.
-- **The coral garden:** the first things to climb, with weak enemies.
-- **The arch:** go over the top, or crawl along its underside above the [[Spikes]], or hop from stone to stone below. There's something in its belly.
-- **The needle:** a tall rock in the middle. Climb it with [[Suckers]]: under each ledge, plant a [[Tentacles|tentacle]] and it carries you around the edge. The [[Ink dash]] is at the top.
-- **The trench:** deep, with [[Urchin|urchins]] at the bottom.
-- **The far side:** plates of rock above each other, to crawl around. [[Slick walls|Slick]] in one spot.
+Only the edges, to draw on:
+![[reef outline.svg]]
 
-# To the left
-As large as the right half. No new ability here, so it's for whoever likes to look around.
-- **The kelp forest:** tall kelp between corals, with flat rocks above to hop up on. Quiet.
-- **The two pillars:** climb up between them with [[Suckers]], from one to the other. Or walk through below.
-- **The basin:** deep, with a [[Manta ray]] crossing above it.
-- **The honeycomb:** a big rock full of passages. Two ways in from the right, one out to the left, one out at the top.
-- **The quiet shore:** ledges up to a lookout, and a place to rest.
+**Leads to:** [[The mouth of the cave]] (in the middle), [[The hoops]] (right next to the clearing), [[The arena]] (bottom right)
+**Rest:** big [[Save holes|save holes]] at the start, deep in the east and in the west, a small one in the nook
+
+# How it's laid out
+99 caverns, each about as large as the screen, in five rows. The plan says which ones are connected, and how: wide, low, by a window high up, or by a shaft. That's how it can look open and still have walls.
+
+- **Something to aim for.** The needle and the pillars stick out above everything, so you always know roughly where you are.
+- **More than one way.** If one is too hard, there's another. Most of them meet again.
+- **Dead ends pay.** At nearly every one there are [[Pearls]], a hidden wall or a place to rest.
+- **You see things before you can have them:** the islands, the nook, the hollow rock.
+- **Falling is quick, climbing takes a while.** One shaft in the east has [[Slick walls|slick]] stretches, too.
+- **Each part has corals of its own:** pink and orange in the garden, violet and yellow with much kelp in the west, tubes in the east.
+
+# From the middle
+- **The clearing:** where you come out. The camera backs off here, so you see more of it. Large rocks to hop up on.
+- **The coral garden (right):** the first weak enemies, and [[The hoops]].
+- **The needle (right):** the tall rock. Climb it with [[Suckers]]. Under the ledge, plant a [[Tentacles|tentacle]] and it carries you around the edge. The [[Ink dash]] is on top.
+- **The east:** shafts and low passages, down to [[The arena]].
+- **The kelp (left):** tall kelp in wide caverns. Quieter.
+- **The two pillars (left):** over them, or through the caverns below.
+- **The west:** halls two caverns high, one with a hollow rock floating in it.
+- **The deep:** the lowest row, dark, all along the room. More [[Litter]] than anywhere else.
+- **The two walls with a brow,** far left and far right: [[Spikes]] under the edge, so nobody climbs over. You have to go below.
 
 # What takes an ability
 | Where | You need | What's there |
 |---|---|---|
 | Island east of the needle | [[Ink dash]] or [[Float]] | [[Float]] |
 | Islands west of the needle | [[Ink dash]] or [[Float]] | a [[Tunnels\|tunnel]], and the way to the shelf |
-| High shelf above the cave | [[Float]] from the islands, or the [[Ink dash]] straight up from the edge of the cliff | 25 [[Pearls]] |
-| Nook inside the needle | [[Squeeze]] | [[Shell shield]] and the small save hole |
+| High shelf above the cave | [[Float]] | 25 [[Pearls]] |
 | Island left of the pillars | [[Ink dash]] or [[Float]] | 20 [[Pearls]] |
-| High shelf at the far left | [[Float]] from that island, or the [[Ink dash]] straight up from the lookout | 25 pearls |
-| Chamber in the honeycomb | [[Squeeze]] | [[Scrap metal]] |
+| High shelf in the far west | [[Float]] | 25 pearls |
+| Nook inside the needle | [[Squeeze]] | [[Shell shield]] and the small save hole |
+| Hollow rock in the west | [[Squeeze]] | [[Scrap metal]] |
 | [[Tunnels]]: start, island west of the needle, far right, far left | [[Squeeze]] | a quick way through the room |
 
 > [!warning]- Secrets
-> - In the belly of the arch: 12 [[Pearls]].
-> - At the left foot of the needle, a normal [[Breakable walls|wall]] that looks like rock: 15 pearls.
-> - In the trench, a strong wall: [[Scrap metal]]. A boulder lies nearby, and another one grows back when it breaks.
-> - On the high ledge at the far right: one of the [[Lore notes]]. Another one on the lookout at the far left.
-> - In the foot of the cliff, left side, behind a weak wall: 8 pearls.
-> - In the honeycomb, just inside on the ground, a normal wall that looks like rock: 15 pearls.
+> - In the deep, left below the clearing: 12 [[Pearls]].
+> - Two caverns below the coral garden, a normal [[Breakable walls|wall]] that looks like rock: 15 pearls.
+> - In the deep below the needle, a strong wall: [[Scrap metal]]. A boulder lies two caverns further right, and another one grows back when it breaks.
+> - Below the clearing, a weak wall: 8 pearls.
+> - In the west, below the hollow rock, a normal wall that looks like rock: 15 pearls.
+> - Six small heaps of 5 pearls at dead ends.
+> - Two [[Lore notes]], high up at both ends.
 
 # Who lives here
-**With attacks:** [[Snapper]] (13), [[Urchin]] (10), [[Puffer]] (8), [[Rock thrower]] (8), [[Lancer]] (6), [[Horseshoe crab]] (6)
-**Without:** [[Sea slug]] (35), [[Jellyfish]] (26), [[Shrimp]] (18), [[Guppy]] (14), [[Waddler]] (12)
-**Leaves you alone if you do too:** three [[Manta ray|manta rays]], over the arch, over the trench and over the basin
+**With attacks:** [[Snapper]] (11), [[Urchin]] (10), [[Rock thrower]] (8), [[Puffer]] (7), [[Horseshoe crab]] (6), [[Lancer]] (5)
+**Without:** [[Sea slug]] (32), [[Jellyfish]] (22), [[Shrimp]] (18), [[Guppy]] (14), [[Waddler]] (12)
+**Leaves you alone if you do too:** two [[Manta ray|manta rays]], one over the clearing and one over the kelp
 
-[[Plankton]] and [[Pebbles and rocks|pebbles]] all over.
+**To eat:** [[Plankton]] all over, and 15 [[Fish]] that hide in amphorae
 
-The room that used to be here, with a spot for every way of getting around, is now only for [[Testing]].
+[[Pebbles and rocks|Pebbles]] and [[Litter]] all over. [[Rings]] hang from the old nets under the ceilings.
+
+The room that used to be here at first, with a spot for every way of getting around, is now only for [[Testing]].

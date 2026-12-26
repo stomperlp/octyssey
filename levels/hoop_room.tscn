@@ -16,6 +16,7 @@
 
 [node name="HoopRoom" type="Node2D" unique_id=1359806201]
 script = ExtResource("1_room")
+open = true
 title = "The hoops"
 
 [node name="Hud" type="CanvasLayer" parent="." unique_id=2087589675]

@@ -75,6 +75,7 @@ func _build_cheats() -> void:
 	_heading("Until you close the game")
 	for what: StringName in Debug.SWITCHES:
 		_cheat(Debug.SWITCHES[what], what)
+	_scope()
 	_heading("Also next time")
 	for entry: Array in [["Debug panel", "show_panel", &"visible"], ["Hitboxes", "show_hitboxes", &"hitboxes"], ["Invulnerable", "invulnerable", &"invulnerable"]]:
 		_toggle(entry[0], "debug", entry[1], func(on: bool) -> void: Debug.set(entry[2], on), func() -> bool: return Debug.get(entry[2]))
@@ -116,6 +117,30 @@ func _cheat(text: String, what: StringName) -> void:
 	button.mouse_entered.connect(button.grab_focus)
 	_row(text).add_child(button)
 	_refreshers.append(func() -> void: _show_switch(button, Debug.get(what)))
+
+
+## How much you see. (Page up and page down do the same.)
+func _scope() -> void:
+	var row := _row("How far you see")
+	var slider := HSlider.new()
+	slider.min_value = 0.0
+	slider.max_value = 1.0
+	slider.step = 0.01
+	slider.custom_minimum_size = Vector2(CONTROL_WIDTH - 70.0, 24)
+	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	slider.mouse_entered.connect(slider.grab_focus)
+	row.add_child(slider)
+	var amount := Label.new()
+	amount.custom_minimum_size.x = 60
+	amount.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	row.add_child(amount)
+	slider.focus_entered.connect(func() -> void: amount.modulate = Color(0.96, 0.66, 0.85))
+	slider.focus_exited.connect(func() -> void: amount.modulate = Color.WHITE)
+	# (even steps in how much bigger it gets, or everything would happen at the left end)
+	slider.value_changed.connect(func(value: float) -> void: Debug.scope = pow(Debug.WIDEST, value))
+	_refreshers.append(func() -> void:
+		slider.set_value_no_signal(log(maxf(Debug.scope, 1.0)) / log(Debug.WIDEST))
+		amount.text = "x %.1f" % Debug.scope)
 
 
 func _moment(slot: int) -> void:

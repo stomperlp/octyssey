@@ -131,6 +131,11 @@ func drawn_rect(_side := 0) -> Rect2:
 	return Rect2(-RADIUS, -RADIUS, RADIUS * 2.0, RADIUS * 2.0)
 
 
+## Is there a new one after a while when it broke?
+func grows_back() -> bool:
+	return true
+
+
 func can_be_eaten() -> bool:
 	return false
 
@@ -196,7 +201,7 @@ func shatter() -> void:
 		return
 	_broken = true
 	_show_bits()
-	if _home.is_finite() and not get_parent() is Nearby:  # (that one brings it back by itself)
+	if _home.is_finite() and grows_back() and not get_parent() is Nearby:  # (that one brings it back by itself)
 		_grow_back()
 	queue_free()
 

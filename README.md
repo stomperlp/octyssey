@@ -53,15 +53,16 @@ godot --path .
 | The four arms | H J K L | LT LB RB RT |
 | Throw a tool: hold, and press its arm | Ctrl | right stick up or down |
 | Heal (hold) | F, C | B |
+| Look around: hold, and point somewhere | G | press the right stick |
 | Menu: map | M | press the left stick |
 | Menu: bag, everything else you own | I | Y |
 | Menu: tools and abilities | Tab | Start |
-| Menu: achievements | N | press the right stick |
+| Menu: achievements | N | the last tab of the menu |
 | From one tab of the menu to the next | Q, E | right stick |
 | Pause, settings | Escape | Back |
 
 The four are tabs of one menu; the key of a tab also closes it. The tools tab lists what you can do
-right now, the map draws itself as you explore. All keys can be changed in the settings.
+right now, the map is drawn when you rest at a save hole. All keys can be changed in the settings.
 The table has the keys of an English keyboard; the game shows the ones on yours.
 
 Things the game doesn't tell you yet:
@@ -106,7 +107,7 @@ While you play (not in exported release builds):
 | F9, F10 | store this moment, and go back to it |
 | F11, F12 | stop everything, and go on frame by frame |
 | , and . | slower and faster |
-| Page Up, Page Down, Home | zoom |
+| Page Up, Page Down, Home | see less, see more (up to all of the reef), back to normal |
 | End | hide the HUD |
 
 While the F1 panel is open: **Insert gives you everything** (all but the pearl), Backspace brings beaten
@@ -196,6 +197,14 @@ it new again in everybody's saves, and two in the same room mustn't have the sam
   how far out of view things are made. Leave gates, holes, pickups and breakable walls out of it, directly in the
   room. `levels/reef.tscn` is built that way; `design/building/Big rooms and pictures.md` has the numbers, and
   what to do about large sprites.
+- **Litter:** `world/litter.tscn`: sherds, cloth, stone anchors and nets (`rings` hangs rings on one). `world/cup.tscn`, `jug.tscn`,
+  `creel.tscn` and `amphora.tscn` are things to throw (`world/pot.gd`), and a `world/fish.tscn` near an amphora hides in it.
+  In a big room they go into the groups `Litter` and `Vessels`. The game is set in the Bronze Age.
+- **A room where nothing's hidden behind corners:** turn on `open` on it. Everywhere else, what you haven't seen is dark
+  (`world/unseen.gd`, `world/map_maker.gd`).
+- **A place that feels large:** `world/wide_view.gd` on a Node2D. While you're in there, the camera backs off.
+- **Depth:** `world/distance.gd` on a Node2D draws a row of rocks far away that moves slower than the rest. The reef has three.
+- **Rock without straight edges:** turn on `rough` on `Terrain`. It only changes how it looks.
 - **Something to craft:** add it to `player/recipes.gd`; the bench lists everything in there. For an
   upgrade, what changes at each level goes into `Tools.INFO` (`player/tools.gd`).
 - **An ability:** add it to `player/abilities.gd` and `settings.cfg`, and check

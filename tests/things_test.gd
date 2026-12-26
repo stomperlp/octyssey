@@ -222,7 +222,10 @@ func _holes(room: String) -> void:
 
 func _plankton() -> void:
 	var wrong: Array[String] = []
-	for snack: Snack in _all("Snack"):
+	for group: Nearby in get_tree().get_nodes_in_group("nearby"):
+		if group.name == "Snacks":
+			group.make_all()  # (or those far away would be gone again)
+	for snack: Snack in _all("Snack").filter(Nearby.is_placed):  # (not what somebody dropped)
 		_place(snack.global_position)
 		await frames(4)
 		if not snack.visible:

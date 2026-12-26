@@ -19,7 +19,7 @@ Hit it or pull it off, and it sinks to the ground and goes on from there.
 # Where
 - [[Mother's Cave]]: two, near the end. The first real enemy you meet.
 - [[The way out]]: three in the fight
-- [[The reef]]: on the rocks and [[Coral]], the sea floor, under the arch, and on the needle
+- [[The reef]]: on the rocks and [[Coral]], the sea floor and the ceilings of the caverns
 
 In the first two it turns around after a few tiles, so it's never out of reach before you have the [[Suckers]].
 

@@ -26,8 +26,20 @@ const EDGE_COLORS := {
 	"slick": Color(0.45, 0.95, 0.75),
 }
 
+const ROCK := {"solid": Color(0.2, 0.219608, 0.278431), "slick": Color(0.2, 0.32, 0.3)}  # like the tiles
+const BULGE := Vector2(2.0, 9.0)  # px: how far rough rock sticks out of its tiles, at least and at most
+const NOOK := 21.0  # px: how much of an inner corner it fills
+
 const PATCH := 32  # tiles. The light edges are drawn in patches this big, so only those in view cost anything
 const NOTHING := 0  # in the grid; otherwise 1 + the number of its kind in KINDS
+
+## Hides the straight edges: rock bulges out a bit at its sides and below, and inner corners
+## are filled. Only for looks, what's solid are still the tiles.
+@export var rough := false:
+	set(value):
+		rough = value
+		for patch: Node2D in _patches.values():
+			patch.queue_redraw()
 
 var _patches := {}  # Vector2i -> Node2D
 var _grid: PackedByteArray = []  # what each tile is, row by row (only in the game, where nothing's painted)
@@ -72,6 +84,16 @@ func is_rock(cell: Vector2i) -> bool:
 		return false
 	var kind := _grid[(cell.y - _used.position.y) * _used.size.x + cell.x - _used.position.x]
 	return kind == 1 or kind == 2  # solid, slick
+
+
+## Where there's rock: 255 for every tile that is, 0 for the others, row by row.
+func rock_map() -> PackedByteArray:
+	var out := PackedByteArray()
+	out.resize(_grid.size())
+	for i in _grid.size():
+		if _grid[i] == 1 or _grid[i] == 2:
+			out[i] = 255
+	return out
 
 
 ## A big room has 200,000 tiles, so this and what follows is written to be quick.
@@ -167,6 +189,54 @@ func _draw_edges(on: Node2D, patch: Vector2i) -> void:
 					on.draw_rect(Rect2(from * tile.x, y * tile.y, (x - from) * tile.x, EDGE_THICKNESS), EDGE_COLORS[last])
 				from = x
 				last = kind
+
+
+	if rough:
+		for y in range(patch.y * PATCH, (patch.y + 1) * PATCH):
+			for x in range(patch.x * PATCH, (patch.x + 1) * PATCH):
+				_roughen(on, Vector2i(x, y))
+
+
+## The bulges of one tile, or what fills the corners of an empty one.
+func _roughen(on: Node2D, cell: Vector2i) -> void:
+	var kind := _kind_of(cell)
+	var tile := _tile_size()
+	var middle := (Vector2(cell) + Vector2(0.5, 0.5)) * tile
+	if kind == "":
+		var under := _kind_of(cell + Vector2i.DOWN)
+		for side: int in [-1, 1]:
+			var wall := _kind_of(cell + Vector2i(side, 0))
+			for up: int in [-1, 1]:
+				if wall == "solid" and (under if up == 1 else _kind_of(cell + Vector2i.UP)) == "solid":
+					var corner := middle + Vector2(side, up) * tile * 0.5
+					var a := NOOK * (0.7 + 0.6 * _chance(cell, side + up * 3))
+					var b := NOOK * (0.7 + 0.6 * _chance(cell, side + up * 5))
+					on.draw_colored_polygon(PackedVector2Array([corner, corner - Vector2(side * a, 0), corner - Vector2(side * a * 0.42, up * b * 0.36), corner - Vector2(0, up * b)]), ROCK["solid"])
+		return
+	if not ROCK.has(kind):
+		return
+	for out: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.DOWN]:
+		if _kind_of(cell + out) != "":
+			continue
+		var along := Vector2i(absi(out.y), absi(out.x))
+		var edge := middle + Vector2(out) * tile * 0.5
+		var half := Vector2(along) * tile * 0.5
+		var points := PackedVector2Array([edge - half])
+		for part in 5:
+			var at := part - 2
+			var next := cell + along * signi(at)
+			var by := 0.0
+			if absi(at) < 2 or (_kind_of(next) == kind and _kind_of(next + out) == ""):
+				# the two tiles that share a corner agree on how far it sticks out
+				by = lerpf(BULGE.x, BULGE.y, _chance(cell * 4 + along * at, out.x + out.y * 2))
+			points.append(edge + half * at * 0.5 + Vector2(out) * by)
+		points.append(edge + half)
+		on.draw_colored_polygon(points, ROCK[kind])
+
+
+## Between 0 and 1, always the same for the same place.
+static func _chance(cell: Vector2i, which: int) -> float:
+	return (hash(Vector3i(cell.x, cell.y, which)) % 1000) / 999.0
 
 
 func _kind_of(cell: Vector2i) -> String:

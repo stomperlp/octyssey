@@ -15,6 +15,8 @@ func _ready() -> void:
 	await frames(60)
 	_menu = Game.get_node("GameMenu") as GameMenu
 	await _drawn_as_you_go()
+	await _around_corners()
+	await _hidden()
 	await _not_through_walls()
 	await _ways()
 	await _saved()
@@ -76,6 +78,79 @@ func _drawn_as_you_go() -> void:
 	check("rock isn't drawn as water", rock == 0)
 
 
+## In a room with corners, you only see what you have a view of.
+func _around_corners() -> void:
+	print("  -- around corners --")
+	await _enter("reef.tscn", "GateToHoops")
+	var maker := _maker()
+	var terrain := _level().terrain
+	var size: Vector2i = _room()["size"]
+	var near := 0
+	var unseen := 0
+	for x in range(-MapMaker.REACH.x, MapMaker.REACH.x + 1):
+		for y in range(-MapMaker.REACH.y, MapMaker.REACH.y + 1):
+			var tile := maker.here + Vector2i(x, y)
+			if Rect2i(Vector2i.ZERO, size).has_point(tile) and not terrain.is_rock(tile + maker._origin):
+				near += 1
+				unseen += int(not WorldMap.has_seen(_room(), tile))
+	check("some of the water on the screen is out of sight (%d of %d tiles)" % [unseen, near], unseen > 15 and unseen < near * 0.7)
+	var started := Time.get_ticks_usec()
+	for i in 20:
+		maker._look(false)
+	var took := (Time.get_ticks_usec() - started) / 20000.0
+	check("looking around is quick (%.1f ms)" % took, took < 12.0)
+	for file: String in ["court.tscn", "hoop_room.tscn", "combat_room.tscn", "eel_den.tscn"]:
+		await _enter(file, _some_gate(file))
+		await frames(90)
+		maker = _maker()
+		var dark := 0
+		for x in range(-14, 15):
+			for y in range(-7, 8):
+				var tile := maker.here + Vector2i(x, y)
+				if Rect2i(Vector2i.ZERO, _room()["size"]).has_point(tile) and not _level().terrain.is_rock(tile + maker._origin) and not maker._shut().has(tile):
+					dark += int(not WorldMap.has_seen(_room(), tile))
+		check("nothing's hidden in %s (%d tiles)" % [file, dark], dark < 12)
+
+
+func _some_gate(file: String) -> String:
+	for spot: String in DebugPlaces.look_into(LEVELS + file)["spots"]:
+		return spot
+	return ""
+
+
+## What you haven't seen is dark, and stays visible once you have.
+func _hidden() -> void:
+	print("  -- the dark --")
+	WorldMap.rooms().erase("reef.tscn")
+	await _enter("reef.tscn", "GateToCave")
+	var maker := _maker()
+	var from := maker.here
+	await frames(40)
+	check("where you are isn't dark", maker._unseen.shows(from) == 255 and maker._unseen.visible)
+	var far := from + Vector2i(75, 0)
+	while maker._terrain.is_rock(far + maker._origin):
+		far.y -= 1
+	check("somewhere far away is", maker._unseen.shows(far) == 0 and not WorldMap.has_seen(_room(), far))
+	await _put(far)
+	await frames(40)
+	check("go there, and it isn't any more", maker._unseen.shows(far) == 255)
+	await _put(from)
+	await frames(40)
+	check("...and it stays that way", maker._unseen.shows(far) == 255)
+	var wrong := 0
+	for y in int(_room()["size"].y):
+		for x in int(_room()["size"].x):
+			wrong += int((maker._unseen.shows(Vector2i(x, y)) > 0) != WorldMap.has_seen(_room(), Vector2i(x, y)))
+	check("the dark and the map's notes agree everywhere", wrong == 0)
+	await _enter("cave_mouth.tscn", "GateToReef")
+	await _enter("reef.tscn", "GateToCave")
+	check("also after you've been somewhere else", _maker()._unseen.shows(far) == 255)
+	Debug.see_all = true
+	await frames(5)
+	check("the debug switch takes it away", not _maker()._unseen.visible)
+	Debug.see_all = false
+
+
 ## What's behind a wall is a secret until it's broken.
 func _not_through_walls() -> void:
 	print("  -- secrets --")
@@ -125,7 +200,11 @@ func _ways() -> void:
 func _saved() -> void:
 	print("  -- kept --")
 	await _enter("reef.tscn", "GateToCave")
-	Game.save_at(_level().find_child("SaveStart") as Spot)
+	await _put(_maker().here + Vector2i(12, -6))
+	var drawn := _count_bits(_room()["drawn"])
+	check("what you've just seen isn't on the map yet", _count(_room()) > drawn)
+	(_level().find_child("SaveStart") as SavePoint)._use(_level().player)
+	check("...until you rest at a save hole", _count_bits(_room()["drawn"]) == _count(_room()) and _room()["drawn_spots"].has("SaveStart"))
 	var before := WorldMap.rooms().duplicate(true)
 	Game.to_title()
 	await frames(60)
@@ -173,7 +252,7 @@ func _looking_around() -> void:
 	await _menu_tap("map")
 	var map := _menu.map
 	check("it's centered on you", map.center.is_equal_approx(map._you) and map._here == "reef.tscn")
-	check("rooms you've been to are drawn", map._pictures.size() == WorldMap.rooms().size())
+	check("rooms you'd been to when you rested are drawn", map._pictures.size() == WorldMap.rooms().values().filter(func(room: Dictionary) -> bool: return _count_bits(room["drawn"]) > 0).size() and map._pictures.size() > 3)
 	Input.action_press("move_left")
 	for i in 10:
 		await get_tree().process_frame
@@ -202,8 +281,12 @@ func _room() -> Dictionary:
 
 
 func _count(room: Dictionary) -> int:
+	return _count_bits(room["seen"])
+
+
+func _count_bits(seen: PackedByteArray) -> int:
 	var count := 0
-	for bits: int in room["seen"]:
+	for bits: int in seen:
 		while bits > 0:
 			count += bits & 1
 			bits >>= 1

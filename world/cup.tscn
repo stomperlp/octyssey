@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/pot.gd" id="1"]
+
+[sub_resource type="CircleShape2D" id="shape"]
+radius = 8.0
+
+[node name="Cup" type="RigidBody2D"]
+script = ExtResource("1")
+size = Vector2(18, 16)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("shape")
+debug_color = Color(0, 0.6, 0.7, 0.12)
+
+[node name="Visual" type="Polygon2D" parent="."]
+color = Color(0.74, 0.6, 0.44, 1)
+polygon = PackedVector2Array(9, -8, 8, -4, 5.5, 4, 4.5, 8, -4.5, 8, -5.5, 4, -8, -4, -9, -8)
+
+[node name="Rim" type="Polygon2D" parent="Visual"]
+color = Color(0.2, 0.13, 0.12, 1)
+polygon = PackedVector2Array(9, -8, 8.4, -5.6, -8.4, -5.6, -9, -8)

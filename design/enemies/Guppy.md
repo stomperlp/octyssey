@@ -12,7 +12,7 @@ The first enemy you meet. A little fish with spines that swims back and forth an
 
 # Where
 - [[Mother's Cave]]: five
-- [[The reef]]: 14, in the lower water on both sides
+- [[The reef]]: 14, in the caverns on both sides
 
 # See also
 [[Shrimp]], just as small, but it comes at you. [[Fish]] look alike but don't hurt: they have no spines.

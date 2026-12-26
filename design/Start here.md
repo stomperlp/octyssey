@@ -36,7 +36,7 @@ How they work: [[Weight classes]], [[Attacks and openings]]
 **Minigames:** [[Hoop game]], [[Pebble ball]]
 
 **Things to find:** [[Pearls]], [[Scrap metal]], [[Trinkets]], [[Lore notes]]. How taking them works: [[Items]]
-**Things in the world:** [[Pebbles and rocks]], [[Breakable walls]], [[Rock bench]], [[Hoops]], [[Rings]], [[Slick walls]], [[Spikes]], [[Fish]], [[Plankton]], [[Mushrooms]], [[Coral]]
+**Things in the world:** [[Pebbles and rocks]], [[Breakable walls]], [[Rock bench]], [[Hoops]], [[Rings]], [[Slick walls]], [[Spikes]], [[Fish]], [[Plankton]], [[Mushrooms]], [[Coral]], [[Litter]]
 **Holes:** [[Save holes]], [[Transition holes]], [[Tunnels]]
 
 **Water:** [[Currents]]

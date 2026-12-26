@@ -1,0 +1,39 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/pot.gd" id="1"]
+
+[sub_resource type="CapsuleShape2D" id="shape"]
+radius = 12.5
+height = 36.0
+
+[node name="Jug" type="RigidBody2D"]
+script = ExtResource("1")
+size = Vector2(26, 36)
+heft = 1.1
+charge = 0.3
+brittle = true
+throw_damage = 4
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("shape")
+debug_color = Color(0, 0.6, 0.7, 0.12)
+
+[node name="Visual" type="Polygon2D" parent="."]
+color = Color(0.66, 0.42, 0.29, 1)
+polygon = PackedVector2Array(4, -19, 4, -12, 9, -7, 12.5, 0, 11.5, 8, 7, 15, 6, 17, -6, 17, -7, 15, -11.5, 8, -12.5, 0, -9, -7, -4, -12, -4, -19)
+
+[node name="Spout" type="Polygon2D" parent="Visual"]
+color = Color(0.66, 0.42, 0.29, 1)
+polygon = PackedVector2Array(-4, -19, -10, -22, -4, -14)
+
+[node name="Handle" type="Polygon2D" parent="Visual"]
+color = Color(0.66, 0.42, 0.29, 1)
+polygon = PackedVector2Array(4, -17, 12, -15, 15, -8, 12.5, -1, 9.8, -3, 11.8, -8, 10, -12.4, 4, -14)
+
+[node name="Stripe" type="Polygon2D" parent="Visual"]
+color = Color(0.36, 0.2, 0.16, 1)
+polygon = PackedVector2Array(10.5, -4, 12, -1, -12, -1, -10.5, -4)
+
+[node name="Stripe2" type="Polygon2D" parent="Visual"]
+color = Color(0.36, 0.2, 0.16, 1)
+polygon = PackedVector2Array(12.125, 3, 11.5, 8, -11.5, 8, -12.125, 3)

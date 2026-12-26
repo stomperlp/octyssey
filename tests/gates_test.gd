@@ -16,7 +16,7 @@ func _ready() -> void:
 	await get_tree().scene_changed
 	await frames(30)
 	var spawn := _player().global_position
-	check("a fresh start uses the Player node's spot", spawn.distance_to(Vector2(640, 3531.5)) < 5.0)
+	check("a fresh start uses the Player node's spot", spawn.distance_to(Vector2(80, 2635.5)) < 5.0)
 
 	# --- up does nothing away from the door
 	await _tap_up()

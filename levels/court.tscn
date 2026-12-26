@@ -12,6 +12,7 @@
 
 [node name="Court" type="Node2D"]
 script = ExtResource("court")
+open = true
 title = "Pia's court"
 
 [node name="Hud" type="CanvasLayer" parent="."]

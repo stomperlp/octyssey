@@ -14,12 +14,12 @@ tags: [building]
 | F9, F10 | store this moment, and go back to it |
 | F11, F12 | stop everything, and go on frame by frame |
 | , and . | slower and faster |
-| Page Up, Page Down, Home | zoom in, out, and back to normal |
+| Page Up, Page Down, Home | see less, more (up to 24 times as far, all of [[The reef]]), and back to normal. It stays that way in the next room |
 | End | hide the HUD |
 
 **While the F1 panel is open:** the keys next to the names give and take. Insert gives everything but [[Kresnek's pearl]], Backspace brings beaten bosses back, Delete starts a new game, K kills everything, R restarts the room, F5 reloads the settings.
 
-**Only in the debug menu:** endless [[Ink]], endless jumps, everything dies in one hit, enemies stand still, heal, [[Pearls]] and [[Scrap metal]], and eight stored moments instead of one.
+**Only in the debug menu:** a slider for how far you see, seeing what's undiscovered (see [[The map]]), endless [[Ink]], endless jumps, everything dies in one hit, enemies stand still, heal, [[Pearls]] and [[Scrap metal]], and eight stored moments instead of one.
 
 **A stored moment** has the room, the spot, your health, everything you own and everything that has happened. Enemies start fresh. It stays after you close the game. If you load one from another saved game, nothing is saved from then on, so your own [[Saving|saved game]] stays as it is.
 
@@ -41,6 +41,8 @@ F6 in the Godot editor is something else: it plays only the room that's open. Th
 - `tests/reef_test.tscn` plays the ways through the reef, with and without each of the [[abilities]].
 - `tests/court_test.tscn` checks the rules of [[Pebble ball]], and `tests/court_sim.tscn` lets bots play against [[Pia]]. Bots are only worth something if a better one also does better: check that first (`drill` lets them throw alone, and Pia too). Alone they come out in the right order. In games they do too at the first two levels. At the third, good and expert are about the same. If a game takes very long, look at it with `LOG=1`: so far it was always something stuck in a loop, a bot or Pia.
 - `tests/tools_test.tscn` checks throwing [[Tools]] and getting them back.
+- `tests/litter_test.tscn` checks what you can do with [[Litter]], the shy [[Fish]], and looking around.
+- `tests/map_test.tscn` checks [[The map]] and what's dark.
 - `tests/achievements_test.tscn` checks that every goal of the [[Achievements]] can be reached.
 - `tests/debug_test.tscn` checks teleporting, stored moments and the other debug tools.
 - `tests/crash.sh` kills the game in the middle of [[saving]].
