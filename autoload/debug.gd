@@ -1,15 +1,15 @@
 extends CanvasLayer
-## Everything for testing the game (autoloaded as "Debug"). Exported release builds have
-## none of this. There are three ways in:
-##   - the settings menu, tabs "Teleport" (every gate and save hole there is) and "Debug"
-##     (all the switches and buttons, stored moments, and what every key is). F2 opens it
-##     right from the game.
+## Everything for testing the game (autoloaded as "Debug"). One line turns all of it off:
+## `enabled` under [debug] in settings.cfg. Exported release builds never have it.
+## There are three ways in:
+##   - a menu of its own (F2, see DebugMenu): every gate and save hole there is, all the
+##     switches and buttons, stored moments, and what every key is
 ##   - keys that always work: flying, numbers, hitboxes, invulnerable, storing and loading a
 ##     moment, stopping the game and going frame by frame, its speed, the zoom, the HUD
 ##   - a small panel (F1) that lists every ability and tool. Only while it's open, the number
 ##     keys give or take those, and the keys that could spoil a game work: restart, new game
 ## To add a switch: a variable here with `changed.emit()`, a line in SWITCHES, and maybe a
-## key (Settings.DEBUG_ACTIONS, SettingsMenu.ACTION_NAMES, settings.cfg and _press).
+## key (Settings.DEBUG_ACTIONS, DebugMenu.ACTION_NAMES, settings.cfg and _press).
 
 signal hitboxes_toggled
 signal invulnerable_toggled
@@ -77,6 +77,8 @@ var hud_hidden := false:
 		hud_hidden = value
 		changed.emit()
 
+var menu: DebugMenu  ## null when all this is off
+
 var _rows: Array[Label] = []
 var _keys: Label
 var _stopped := false  # the whole game, to go through it frame by frame
@@ -86,14 +88,18 @@ var _steps := 0  # frames still to go on by
 func _ready() -> void:
 	layer = 90
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	visible = OS.is_debug_build() and Settings.get_value("debug", "show_panel", false)
-	hitboxes = OS.is_debug_build() and Settings.get_value("debug", "show_hitboxes", false)
-	invulnerable = OS.is_debug_build() and Settings.get_value("debug", "invulnerable", false)
+	if not Settings.is_debug_on():
+		visible = false
+		set_process_unhandled_input(false)
+		set_physics_process(false)
+		return
+	visible = Settings.get_value("debug", "show_panel", false)
+	hitboxes = Settings.get_value("debug", "show_hitboxes", false)
+	invulnerable = Settings.get_value("debug", "invulnerable", false)
 	GuiScale.add(self, Vector2(1280, 0))
-	set_process_unhandled_input(OS.is_debug_build())
-	set_physics_process(OS.is_debug_build())
-	if OS.is_debug_build():
-		add_child(DebugInfo.new())
+	add_child(DebugInfo.new())
+	menu = DebugMenu.new()
+	add_child(menu)
 	var panel := PanelContainer.new()
 	panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	panel.offset_left = -WIDTH - 12.0
@@ -168,11 +174,11 @@ func _press(event: InputEvent) -> bool:
 		hitboxes = not hitboxes
 	elif event.is_action_pressed("debug_invulnerable"):
 		invulnerable = not invulnerable
-	elif not Game.is_playing():
-		return false  # the rest is only for while you play
 	elif event.is_action_pressed("debug_menu"):
 		stop_game(false)
-		(Game.get_node("SettingsMenu") as SettingsMenu).open_from_game("Teleport")
+		menu.open()
+	elif not Game.is_playing():
+		return false  # the rest is only for while you play
 	elif event.is_action_pressed("debug_fly"):
 		toggle(&"flying")
 	elif event.is_action_pressed("debug_info"):

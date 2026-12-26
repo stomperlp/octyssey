@@ -11,6 +11,8 @@ extends Level
 ##                        into the reef. Win it, and you've slashed off one of her tentacles;
 ##                        she lies there, badly hurt
 ##   hit her once more    she's dead. Leave instead, and she's against you from now on
+## If you made it out of the den before most of your siblings (CaveExit.OUT_EARLY), she's a bit
+## faster in the test (Radula.early) and says other things: each LINES_ has an EARLY_.
 ## Everything she says is a placeholder.
 
 signal fate_changed(fate: Radula.Fate)  ## for whatever the story does with it
@@ -39,6 +41,30 @@ const LINES_GO: Array[String] = [  # one each time you talk to her
 const LINES_ANGRY: Array[String] = ["[Placeholder] You hit me? After I let you go?", "[Placeholder] Then I won't be careful any more."]
 const LINES_THROWN_OUT: Array[String] = ["[Placeholder] I should never have tried to help you.", "[Placeholder] Out. I hope you die out there."]
 const LINES_HURT: Array[String] = ["[Placeholder] My arm... What are you?", "[Placeholder] Just go."]
+
+# The same moments, if you made it out of the den before most of your siblings
+const EARLY_STOP: Array[String] = [
+	"[Placeholder] You? Already? Most of the others were still climbing.",
+	"[Placeholder] So you're quick. Quick isn't strong, and what's out there is both.",
+	"[Placeholder] Stay inside. I don't want to lose the one who surprised me.",
+]
+const EARLY_AGAIN: Array[String] = ["[Placeholder] You're never still for long, are you? Changed your mind?"]
+const EARLY_AFTER_LOSING: Array[String] = ["[Placeholder] You nearly had me hurrying. Nearly. Stay. Please."]
+const EARLY_STAY: Array[String] = [
+	"[Placeholder] Good. Then use that head start, and get stronger in here.",
+	"[Placeholder] You raced right past it: the rock is thin at the top of the tunnel. There's metal behind it, and you know where the bench is.",
+]
+const EARLY_FIGHT: Array[String] = ["[Placeholder] No? Then I won't go as easy on you as I would on the others. Keep up."]
+const EARLY_WON: Array[String] = ["[Placeholder] ...First the tunnel, and now me. I had you all wrong.", "[Placeholder] Go on. Show them out there, too."]
+const EARLY_GO: Array[String] = [  # one each time you talk to her
+	"[Placeholder] You were in such a hurry before. What's keeping you?",
+	"[Placeholder] The way out is right there. You're losing your head start.",
+	"[Placeholder] Go, or I'll race you for it.",
+]
+const EARLY_ANGRY: Array[String] = ["[Placeholder] I was proud of you. And you hit me?", "[Placeholder] Let's see how quick you really are."]
+const EARLY_THROWN_OUT: Array[String] = ["[Placeholder] I thought you were the special one.", "[Placeholder] Out. Nobody will wait for you out there."]
+const EARLY_HURT: Array[String] = ["[Placeholder] My arm... I never even saw you coming.", "[Placeholder] Just go. You're good at that."]
+
 const ANSWERS: Array[String] = ["I'm strong enough", "Stay inside"]
 const REEF := "res://levels/reef.tscn"
 const REEF_GATE := "GateToCave"
@@ -49,6 +75,7 @@ var _talked := false  # since you came in
 var _busy := false  # talking, or something is about to happen
 var _told := 0  # how often she's told you to go
 var _outside := false  # you came from the reef
+var _early := false  # you made it out before most of your siblings
 
 @onready var radula: Radula = $Radula
 @onready var bar: BossBar = $BossBar
@@ -64,6 +91,8 @@ func _ready() -> void:
 	_outside = Game.arrival_gate == "GateToReef" and Game.arrival_level == scene_file_path
 	super()
 	radula.set_up(arena, player)
+	_early = Game.recall(CaveExit.OUT_EARLY, false)
+	radula.early = _early
 	bar.bind(radula, Radula.NAME)
 	radula.beaten.connect(_on_beaten)
 	radula.provoked.connect(_on_provoked)
@@ -122,7 +151,8 @@ func _physics_process(_delta: float) -> void:
 func _talk() -> void:
 	if radula.mood == Radula.Mood.CALM and not _busy:
 		_busy = true
-		await Dialog.say(self, Radula.NAME, [LINES_GO[_told % LINES_GO.size()]])
+		var go := _words(LINES_GO, EARLY_GO)
+		await Dialog.say(self, Radula.NAME, [go[_told % go.size()]])
 		_told += 1
 		_busy = false
 		return
@@ -130,19 +160,19 @@ func _talk() -> void:
 		return
 	_busy = true
 	_talked = true
-	var lines := LINES_STOP
+	var lines := _words(LINES_STOP, EARLY_STOP)
 	if _lost_before():
-		lines = LINES_AFTER_LOSING
+		lines = _words(LINES_AFTER_LOSING, EARLY_AFTER_LOSING)
 	elif _fate() == Radula.Fate.STAYED:
-		lines = LINES_AGAIN
+		lines = _words(LINES_AGAIN, EARLY_AGAIN)
 	var answer: int = await Dialog.say(self, Radula.NAME, lines, ANSWERS)
 	if answer == STAY:
-		await Dialog.say(self, Radula.NAME, LINES_STAY)
+		await Dialog.say(self, Radula.NAME, _words(LINES_STAY, EARLY_STAY))
 		_set_fate(Radula.Fate.STAYED)
 		talk.on = true
 	else:
 		if not _lost_before():  # (or you want to get on with it)
-			await Dialog.say(self, Radula.NAME, LINES_FIGHT)
+			await Dialog.say(self, Radula.NAME, _words(LINES_FIGHT, EARLY_FIGHT))
 		talk.on = false
 		if Game.save_at(save) == OK:  # (whether you rested or not)
 			Game.said.emit("Saved")
@@ -169,7 +199,7 @@ func _on_beaten() -> void:
 		_set_fate(Radula.Fate.LET_GO)
 		radula.catch_breath()
 		await _after(1.1)
-		await Dialog.say(self, Radula.NAME, LINES_WON)
+		await Dialog.say(self, Radula.NAME, _words(LINES_WON, EARLY_WON))
 		radula.calm()
 	else:
 		var from := radula.lose_arm()
@@ -177,7 +207,7 @@ func _on_beaten() -> void:
 		_drop_tentacle(from)
 		_set_fate(Radula.Fate.HURT)
 		await _after(1.3)
-		await Dialog.say(self, Radula.NAME, LINES_HURT)
+		await Dialog.say(self, Radula.NAME, _words(LINES_HURT, EARLY_HURT))
 	_shut(false)
 	_busy = false
 
@@ -190,7 +220,7 @@ func _on_provoked() -> void:
 	_busy = true
 	talk.on = false
 	radula.catch_breath()
-	await Dialog.say(self, Radula.NAME, LINES_ANGRY)
+	await Dialog.say(self, Radula.NAME, _words(LINES_ANGRY, EARLY_ANGRY))
 	while player.global_position.x < arena.position.x + 24.0 or player.global_position.x > arena.end.x - 24.0:  # (hit with a rock from the entrance)
 		await get_tree().physics_frame
 		if not is_inside_tree():
@@ -209,7 +239,7 @@ func _on_knocked_out() -> void:
 	_clear_attacks()
 	radula.catch_breath()
 	await _after(1.2)
-	await Dialog.say(self, Radula.NAME, LINES_THROWN_OUT)
+	await Dialog.say(self, Radula.NAME, _words(LINES_THROWN_OUT, EARLY_THROWN_OUT))
 	player.health = 1
 	Game.travel(REEF, REEF_GATE, player)
 
@@ -229,6 +259,10 @@ func _on_leaving() -> void:
 
 
 # ---------------------------------------------------------------- helpers
+
+func _words(usual: Array[String], early: Array[String]) -> Array[String]:
+	return early if _early else usual
+
 
 func _shut(on: bool) -> void:
 	for gate in gates:

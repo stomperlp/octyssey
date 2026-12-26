@@ -118,6 +118,7 @@ func _refresh() -> void:
 			button.text = "  " + Unlocks.title(tool)
 	var focused := get_viewport().gui_get_focus_owner()
 	var trinkets := Trinkets.found()
+	var player := get_tree().get_first_node_in_group("player") as Player
 	for i in _slots.size():
 		var slot := _slots[i]
 		var usable := i < Tools.ARM_SLOTS
@@ -125,7 +126,9 @@ func _refresh() -> void:
 		slot.modulate = FOCUSED if slot == focused else (PICKED if i == _picked else NORMAL)
 		(slot.get_node("Key") as Label).text = Settings.keys_text(Player.ARM_ACTIONS[i]) if usable else "Leg"
 		if usable:
-			(slot.get_node("Icon") as TextureRect).texture = Tools.icon(Game.loadout[i])
+			var picture := slot.get_node("Icon") as TextureRect
+			picture.texture = Tools.icon(Game.loadout[i])
+			picture.modulate.a = 0.35 if player != null and player.carrying.tools_out.has(Game.loadout[i]) else 1.0  # thrown
 		else:
 			_show_trinket(slot, i - Tools.ARM_SLOTS < trinkets.size())
 	if focused != null and focused.has_meta("tool"):

@@ -91,7 +91,7 @@ func _not_through_walls() -> void:
 				var step := middle
 				while _maker()._shut().has(step):
 					step += way
-				if Rect2i(Vector2i.ZERO, _room()["size"]).has_point(step) and not _maker()._rock.has(step):
+				if Rect2i(Vector2i.ZERO, _room()["size"]).has_point(step) and not _maker()._terrain.is_rock(step + _maker()._origin):
 					sides.append(step)
 			if sides.size() != 2:
 				continue
@@ -150,9 +150,11 @@ func _tabs() -> void:
 	await _menu_tap("tab_right")
 	check("next: the tools", _menu.page_open() == _menu.tools)
 	await _menu_tap("tab_right")
+	check("next: the achievements", _menu.page_open() == _menu.achievements)
+	await _menu_tap("tab_right")
 	check("...and around to the map", _menu.page_open() == _menu.map)
 	await _menu_tap("tab_left")
-	check("and back", _menu.page_open() == _menu.tools and _menu._tabs[2].button_pressed and not _menu._tabs[0].button_pressed)
+	check("and back", _menu.page_open() == _menu.achievements and _menu._tabs[3].button_pressed and not _menu._tabs[0].button_pressed)
 	await _menu_tap("bag")
 	check("another page's key turns to it", _menu.page_open() == _menu.bag)
 	_menu._tabs[0].pressed.emit()

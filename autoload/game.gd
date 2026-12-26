@@ -58,6 +58,7 @@ var _restarting := false
 var _real_game := false  # started from the title screen
 var _played := 0.0  # seconds
 var games_started := 0  ## goes up whenever another game begins: a new one, or a saved one
+var _looking := false  # for achievements, at the end of this frame
 var _unsaved_for := -1.0  # seconds since the last save, or -1 if there was none
 var _hit_stop_active := false
 var _fade: ColorRect
@@ -100,6 +101,7 @@ func unlock(what: StringName) -> void:
 	if not has(what):
 		set_unlocked(what, true)
 		unlocked.emit(what)
+		_look_for_achievements()
 
 
 ## How good a tool you have: 0 not yet, 1 once you have it, more after each upgrade.
@@ -166,6 +168,7 @@ func fate(boss: StringName) -> int:
 func set_fate(boss: StringName, what: int) -> void:
 	_fates[boss] = what
 	save_progress()
+	_look_for_achievements()
 
 
 func forget_fates() -> void:
@@ -205,10 +208,16 @@ func gain_material(what: StringName, amount: int) -> void:
 ## you've met. Saved like everything else.
 func remember(what: StringName, value: Variant) -> void:
 	_facts[what] = value
+	_look_for_achievements()
 
 
 func recall(what: StringName, otherwise: Variant) -> Variant:
 	return _facts.get(what, otherwise)
+
+
+## How many of the things to remember start with this.
+func count_facts(start: String) -> int:
+	return _facts.keys().filter(func(what: StringName) -> bool: return what.begins_with(start)).size()
 
 
 ## Only a game started from the title screen keeps it for good.
@@ -216,6 +225,23 @@ func achieve(what: StringName) -> void:
 	if not Achievements.has(what):
 		Achievements.earn(what, _real_game)
 		achieved.emit(what)
+
+
+## Something changed that one may depend on, see Achievements.progress. Only in a real game:
+## a room run on its own has everything from the start.
+func _look_for_achievements() -> void:
+	if _looking or not _counts_for_achievements():
+		return
+	_looking = true
+	(func() -> void:
+		_looking = false
+		if _counts_for_achievements():
+			for what in Achievements.due():
+				achieve(what)).call_deferred()
+
+
+func _counts_for_achievements() -> bool:
+	return _real_game and not saving_off
 
 
 # ---------------------------------------------------------------- arms
@@ -338,12 +364,26 @@ func _go(scene: String, gate := "") -> void:
 	_travelling = true
 	leaving.emit()
 	get_tree().paused = true
+	Background.ask_for(scene)  # big rooms take a moment, so start right away
 	await _fade_to(1.0)
 	arrival_level = ResourceUID.ensure_path(scene)
 	arrival_gate = gate
 	Engine.time_scale = speed
-	if get_tree().change_scene_to_file(scene) == OK:
+	if get_tree().change_scene_to_packed(Background.fetch(scene) as PackedScene) == OK:
 		await get_tree().scene_changed
+	get_tree().paused = false
+	_travelling = false
+	_fade_to(0.0)
+
+
+## The screen goes black for a moment, and meanwhile `what` happens.
+func blink(what: Callable) -> void:
+	if is_travelling():
+		return
+	_travelling = true
+	get_tree().paused = true
+	await _fade_to(1.0)
+	what.call()
 	get_tree().paused = false
 	_travelling = false
 	_fade_to(0.0)
@@ -352,6 +392,7 @@ func _go(scene: String, gate := "") -> void:
 ## Called by a level once it's ready: moves the player to the gate they came
 ## through. False if they didn't come through one.
 func arrive(level: Node, player: Player) -> bool:
+	_look_for_achievements()  # (another room, or a save from before there were some of them)
 	if not _carry.is_empty():
 		player.health = mini(_carry["health"], player.max_health)
 		player.ink = _carry["ink"]

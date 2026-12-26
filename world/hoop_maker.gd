@@ -11,7 +11,14 @@ const STEP := 1.0 / 60.0
 const TRIES := 200
 const RUN_SPEED := 190.0  # (see Player)
 const CLIMB_SPEED := 160.0  # from platform to platform
+const APART := 220.0  # from the last one, and from those that are still there
+const APART_AT_LEAST := 130.0  # if there's no better place
 const NEAR := 60.0  # more than a pebble and a hoop move in one frame
+const MORE_TIME := 0.15  # as a share, for each other hoop that's there at the same time
+# With several, a hoop stays open for at least so many times the longest way to it. If you go for
+# another one first, that takes up to one way and gives half the time back (HoopRoom.TIME_BACK):
+# 1.5 times 4/3, minus one, leaves one way for this one.
+const SPARE := 4.0 / 3.0
 const TIME_TO_AIM := 2.4  # pick up a pebble, wait for the moment, throw
 
 var stands: Array[Vector2] = []  # everywhere you can stand
@@ -40,16 +47,19 @@ static func difficulty(n: float) -> float:
 	return 1.0 - exp(-n / 20.0)
 
 
-## The `n`th hoop (from 0), well away from `last`. Asleep; add it to the room and wake() it.
-func make(n: float, last := Vector2.INF) -> Hoop:
+## The `n`th hoop (from 0), well away from those at `others`. Asleep; add it to the room and wake() it.
+## `at_once`: how many you have to keep an eye on.
+func make(n: float, others: Array[Vector2] = [], kind := Hoop.Kind.PLAIN, at_once := 1) -> Hoop:
 	var hard := difficulty(n)
 	var hoop := HOOP.instantiate() as Hoop
 	hoop.awake = false
-	hoop.size = lerpf(1.1, 0.55, hard)
-	var time := lerpf(18.0, 7.0, hard)
+	hoop.kind = kind
+	hoop.size = lerpf(1.1, 0.55, hard) * Hoop.SIZES[kind]
+	var time := lerpf(18.0, 7.0, hard) * (1.0 + MORE_TIME * (at_once - 1))
 	_set_moving(hoop, n, hard)
 	for calmer in 5:
 		for i in TRIES:
+			var apart := APART if i <= TRIES / 2 else APART_AT_LEAST if calmer < 4 else 0.0
 			var aim: Vector2 = AIMS[_rng.randi() % AIMS.size()]
 			var from: Vector2 = stands[_rng.randi() % stands.size()]
 			var lift := _rng.randf_range(40.0, 110.0) if _rng.randf() < hard else 0.0  # jumping
@@ -58,10 +68,10 @@ func make(n: float, last := Vector2.INF) -> Hoop:
 			for step in range(1, flight.size()):
 				if flight[step].distance_to(from) < far:
 					continue
-				if (last == Vector2.INF or flight[step].distance_to(last) > 220.0 or i > TRIES / 2) and _fits(hoop, flight[step]):
+				if others.all(func(at: Vector2) -> bool: return flight[step].distance_to(at) > apart) and _fits(hoop, flight[step]):
 					hoop.position = flight[step]
 					hoop.rotation = (flight[step] - flight[step - 1]).angle() + _rng.randf_range(-0.6, 0.6) * hard
-					hoop.time_limit = maxf(time, _time_to_get_there(from))
+					hoop.time_limit = maxf(time, _time_to_get_there(from) if at_once == 1 else _longest_way(from) * SPARE)
 					if share_of_hits(hoop, flight) <= 0.0:
 						break
 					_last_from = from
@@ -103,7 +113,20 @@ static func share_of_hits(hoop: Hoop, flight: PackedVector2Array) -> float:
 func _time_to_get_there(from: Vector2) -> float:
 	if _last_from == Vector2.INF:
 		return 0.0
-	return absf(from.x - _last_from.x) / RUN_SPEED + maxf(_last_from.y - from.y, 0.0) / CLIMB_SPEED + TIME_TO_AIM
+	return time_between(_last_from, from)
+
+
+## With several there's no telling where you'll come from.
+func _longest_way(to: Vector2) -> float:
+	var longest := 0.0
+	for stand in stands:
+		longest = maxf(longest, time_between(stand, to))
+	return longest
+
+
+## How long it takes to get from one place to the other and throw from there.
+static func time_between(from: Vector2, to: Vector2) -> float:
+	return absf(to.x - from.x) / RUN_SPEED + maxf(from.y - to.y, 0.0) / CLIMB_SPEED + TIME_TO_AIM
 
 
 ## Where a pebble goes that's thrown from here, frame by frame, until it hits something.

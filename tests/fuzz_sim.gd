@@ -6,14 +6,14 @@ extends Node
 ## something. Run with:
 ##   godot --headless --fixed-fps 60 --path . res://tests/fuzz_sim.tscn -- SEED KIND [SECONDS]
 ## KIND is the name of an enemy, "zoo" for all of them at once, "currents" for that in the
-## room full of currents, or eel, eel2, radula or
-## radula2 (2: the second fight). Prints each kind of problem once, with the frame it was at.
+## room full of currents, "reef" for the reef with everything that lives there, or eel, eel2,
+## radula or radula2 (2: the second fight). Prints each kind of problem once, with the frame it was at.
 
 const ZOO: Array[String] = ["guppy", "waddler", "slug", "shrimp", "jelly", "thrower", "urchin", "horseshoe", "manta", "shellback", "snapper", "lancer", "puffer",
 	"mantis", "clam", "anemone", "torpedo", "cuttlefish", "angler"]
-const KEYS: Array[String] = ["move_left", "move_right", "move_up", "move_down", "jump", "dash", "heal", "arm_1", "arm_2", "arm_3", "arm_4"]
+const KEYS: Array[String] = ["move_left", "move_right", "move_up", "move_down", "jump", "dash", "heal", "arm_1", "arm_2", "arm_3", "arm_4", "throw_tool"]
 const TOOLS: Array[StringName] = [Tools.NONE, Tools.SLASH, Tools.SHIELD]
-const ROOMS := {"eel": ["eel_den"], "radula": ["cave_mouth"], "currents": ["../tests/current_room"]}
+const ROOMS := {"eel": ["eel_den"], "radula": ["cave_mouth"], "currents": ["../tests/current_room"], "reef": ["reef"]}
 const DEEP_IN_WALL := 5.0  # px
 const STUCK_AFTER := 30  # frames inside a wall
 # The longest anything should stay in one state, in seconds
@@ -104,6 +104,8 @@ func _set_up() -> void:
 		_start_eel(level as BossArena)
 	elif level is CaveMouth:
 		_start_radula(level as CaveMouth)
+	elif kind == "reef":
+		player.global_position = _somewhere(player.body_size)
 	else:
 		_add_enemies()
 	_last_health = player.health
@@ -137,6 +139,8 @@ func _add_enemies() -> void:
 			(thing as Spot).on = false
 		elif thing is Creature:
 			thing.free()
+		elif thing is Nearby and thing.name == &"Enemies":
+			(thing as Nearby).clear()
 	player.global_position = _somewhere(player.body_size)
 	for what: String in ZOO if kind in ["zoo", "currents"] else [kind, kind]:
 		var enemy := (load("res://enemies/%s.tscn" % what) as PackedScene).instantiate() as Creature
@@ -234,10 +238,13 @@ func _meddle() -> void:
 			rock.position = _somewhere(Vector2(30, 30), player.global_position)
 			level.add_child(rock)
 		return
+	if kind == "reef" and randf() < 0.004:  # off to somewhere else, near or far
+		player.global_position = _somewhere(player.body_size, player.global_position if randf() < 0.3 else Vector2.INF)
 	var enemies := _enemies()
 	if enemies.is_empty():
-		_win()
-		_ends_at = _frame
+		if kind != "reef":
+			_win()
+			_ends_at = _frame
 	elif randf() < 0.001:
 		enemies.pick_random().queue_free()
 	elif randf() < 0.002:
@@ -255,15 +262,51 @@ func _check() -> void:
 	_check_place("you", player, player.body_size * 0.5, bounds, player.state in [Player.State.IN_HOLE, Player.State.FROZEN, Player.State.CAUGHT, Player.State.CORNER])
 	for enemy: Creature in _enemies():
 		_check_enemy(enemy, bounds)
-	for thing in level.get_children():
+	for thing in _all():
 		if (thing is Pebble or thing is Snack) and not thing.is_queued_for_deletion():
 			_check_thing(thing as Node2D, bounds)
+	for group in level.get_children():
+		if group is Nearby:
+			_check_nearby(group as Nearby)
 	_check_arms()
+	_check_tools()
 	_check_player()
 	if level is BossArena:
 		_check_eel((level as BossArena).eel, bounds)
 	elif level is CaveMouth:
 		_check_radula((level as CaveMouth).radula)
+
+
+## Everything in the room, also what's in groups.
+func _all() -> Array[Node]:
+	var out: Array[Node] = []
+	for thing in level.get_children():
+		if thing is Nearby:
+			out.append_array(thing.get_children())
+		else:
+			out.append(thing)
+	return out
+
+
+## What it thinks is there is there, once, and nothing's missing where you are.
+func _check_nearby(group: Nearby) -> void:
+	var known := {}
+	for thing in group._here:
+		if not is_instance_valid(thing.node) or known.has(thing.node):
+			_problem("%s: %s is there without being there" % [group.name, thing.name], "%s ghost" % group.name)
+			continue
+		known[thing.node] = true
+	for thing in group.get_children():
+		if thing.has_meta(Nearby.PLACED) and not known.has(thing) and not thing.is_queued_for_deletion():
+			_problem("%s: nobody knows about %s" % [group.name, thing.name], "%s lost" % group.name)
+	var around := Rect2(player.global_position, Vector2.ZERO).grow(150.0)
+	for thing in group.things:
+		if thing.node == null and not thing.gone and around.intersects(thing.area, true):
+			_since["missing %s" % thing.name] = _since.get("missing %s" % thing.name, 0) + 1
+			if _since["missing %s" % thing.name] > 3:
+				_problem("%s: %s is missing" % [group.name, thing.name], "%s missing" % group.name)
+		else:
+			_since.erase("missing %s" % thing.name)
 
 
 func _check_enemy(enemy: Creature, bounds: Rect2) -> void:
@@ -305,6 +348,20 @@ func _check_arms() -> void:
 				_problem("grappling arm %s" % where)
 		elif arm not in player.grips.arms:
 			_problem("arm attached to nothing %s" % where)
+
+
+## Every tool in a slot is either there, or somewhere in the room (once).
+func _check_tools() -> void:
+	var about := {}
+	for thing: ThrownTool in get_tree().get_nodes_in_group(ThrownTool.GROUP):
+		if not thing.is_queued_for_deletion():
+			about[thing.tool] = about.get(thing.tool, 0) + 1
+	for tool: StringName in [Tools.SLASH, Tools.SHIELD]:
+		var slot := Game.loadout.find(tool)
+		var there := slot >= 0 and player._arms[slot].tool == tool
+		var count: int = about.get(tool, 0) + int(there)
+		if count != int(slot >= 0) or player.carrying.tools_out.has(tool) != about.has(tool):
+			_problem("the %s is there %d times, slot %d" % [tool, count, slot], "%s count" % tool)
 
 
 func _check_player() -> void:
@@ -382,7 +439,7 @@ func _check_progress(what: String, value: int, seconds: float) -> void:
 # ---------------------------------------------------------------- helpers
 
 func _enemies() -> Array:
-	return level.get_children().filter(func(thing: Node) -> bool: return thing is Creature and not thing.is_queued_for_deletion())
+	return _all().filter(func(thing: Node) -> bool: return thing is Creature and not thing.is_queued_for_deletion())
 
 
 func _bosses() -> Array:

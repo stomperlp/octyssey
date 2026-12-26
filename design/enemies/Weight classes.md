@@ -14,6 +14,7 @@ How big something is decides how many bare [[Tentacles]] it takes to pick it up.
 - An [[Urchin]] can't be held at all. It pricks you.
 - With fewer arms than it takes, it's only slowed down: the more arms, the slower.
 - The healthier it is, the more it struggles, and the worse it flies when thrown. Weaken it first.
+- Everything but the tiny ones has to be wound up to fly far: see [[Tentacles]].
 - After it got loose, tentacles slip off it for a moment.
 - Thrown into another enemy, it hurts both. Heavier ones hit harder.
 - The heavier, the faster it sinks: see [[Water]].

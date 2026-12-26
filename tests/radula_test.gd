@@ -1,6 +1,6 @@
 extends TestCase
 ## Radula at the mouth of the cave: the talk, both fights and every way they can end, what
-## she does with her arms, and the bag. Run with:
+## she does with her arms, the bag, and what changes if you were out early. Run with:
 ##   godot --headless --fixed-fps 60 --path . res://tests/radula_test.tscn
 
 const MOUTH := "res://levels/cave_mouth.tscn"
@@ -27,6 +27,7 @@ func _ready() -> void:
 	await _killing_her()
 	await _from_outside()
 	await _quitting()
+	await _early()
 	finish()
 
 
@@ -453,6 +454,48 @@ func _quitting() -> void:
 	Debug.revive_bosses()
 	await _arrived()
 	check("bosses back (for testing): she doesn't know you any more", _fate() == Radula.Fate.UNMET and not _room()._lost_before())
+
+
+## Out of the den before most of your siblings: she's a bit faster, and says other things.
+func _early() -> void:
+	print("  -- out early --")
+	Game.new_game()
+	await _arrived()
+	await _go("GateToTunnel")
+	var her := _room().radula
+	var usual := her._tempo()
+	check("late or not out yet: she's as fast as usual, and says the usual", usual == her.test_quickness and await _first_words() == CaveMouth.LINES_STOP[0])
+	await _answer(false)
+	Game.new_game()
+	await _arrived()
+	Game.remember(CaveExit.OUT_EARLY, true)
+	await _go("GateToTunnel")
+	her = _room().radula
+	check("early: she says something else", await _first_words() == CaveMouth.EARLY_STOP[0])
+	await _answer(true)
+	await until(func() -> bool: return her.is_fighting(), 60)
+	check("...and is slightly faster (%.2f times)" % her._tempo(), her._tempo() > usual and her._tempo() <= usual * 1.2)
+	her._begin(Radula.Attack.GRAB)
+	check("...her attacks too, but they still take a moment", her._windup_time() < her.grab_windup / usual and her._windup_time() > 0.6)
+	her._recover(1.0)
+	check("...her breaks are as long as ever", her._recover_time() == her.recover_careful)
+	her.mood = Radula.Mood.FURY
+	check("...but furious she's the same as always", her._tempo() == her.fury_tempo)
+	her.mood = Radula.Mood.TEST
+	await _beat_her()
+	await until(func() -> bool: return get_tree().paused, 240)
+	check("beaten, that's different too", _dialog() != null and _dialog()._lines == CaveMouth.EARLY_WON)
+	await _read_on()
+	check("...and she lets you out just the same", _fate() == Radula.Fate.LET_GO and _room().door_out.open)
+	for words: Array in [[CaveMouth.LINES_STAY, CaveMouth.EARLY_STAY], [CaveMouth.LINES_GO, CaveMouth.EARLY_GO], [CaveMouth.LINES_HURT, CaveMouth.EARLY_HURT]]:
+		check_quietly(_room()._words(words[0], words[1]) == words[1], "the early words are used")
+
+
+## Go up to her, and see what she says first.
+func _first_words() -> String:
+	_stand(Vector2(1120, 491))
+	await until(func() -> bool: return get_tree().paused, 60)
+	return _dialog()._lines[0] if _dialog() != null else ""
 
 
 # ---------------------------------------------------------------- helpers

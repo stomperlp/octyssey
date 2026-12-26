@@ -32,6 +32,13 @@ graph TD
 
 Whatever is decided with her is saved at once, and the game also saves right before the test: see [[Saving]].
 
+## If you were out early
+Make it out of [[The way out]] before most of your [[Siblings]], and she treats you differently:
+- **She's slightly faster in the test:** 1.2 times instead of the usual 1.1, how she moves and how her attacks come. Her breaks are as long as ever. (`test_quickness` and `test_quickness_early` in the Inspector.) Furious, she's the same as always.
+- **She says other things,** at every moment: surprised that you're there already, and she doesn't go as easy on you. What can happen stays the same.
+
+New players notice it: new bots win 25 % of their tests at 1.2 instead of 53 %. For average and good ones there's no clear difference.
+
 # The test
 100 health, a [[Slash]] does 4, or 5 once you've made it better. She's **careful** at first: keeps away from you, takes her time. Below half she's **aggressive**: comes after you, attacks faster, slaps twice, and the dashed line only shows once she has picked her aim. Her attacks are easy to see coming, but there's little time between them.
 
@@ -47,12 +54,13 @@ Whatever is decided with her is saved at once, and the game also saves right bef
 - Cutting yourself loose hurts her too.
 - Her arms hit exactly where you see them, the slap too. F6 shows it.
 
-Meant to be well beatable. Won by bots with the slash, three hearts and no rocks, in a bit less than a minute:
+Meant to be well beatable. Won by bots with the slash, three hearts and no rocks, in about a minute. They only go by what they see. 60 fights each, so give or take about 10 %:
 
 | Player | Reacts in | Misreads | Wins |
 |---|---|---|---|
-| new | 0.45 s | 1 attack in 3 | 19 of 24 |
-| average | 0.35 s | 1 in 6 | 21 of 24 |
+| new | 0.45 s | 1 attack in 3 | 53 % |
+| average | 0.35 s | 1 in 6 | 80 % |
+| good | 0.27 s | 1 in 14 | 98 % |
 
 They always know what an attack does, so somebody who sees her for the first time will lose more often. Most hits are from the grab.
 
@@ -73,16 +81,14 @@ Bots on their first try, who get every third new attack wrong while she shows th
 
 | Player | Reacts in | Misreads | Wins |
 |---|---|---|---|
-| new | 0.45 s | 1 attack in 3 | 10 of 24 |
-| average | 0.35 s | 1 in 6 | 18 of 24 |
-| good | 0.27 s | 1 in 14 | 17 of 24 |
+| new | 0.45 s | 1 attack in 3 | 20 % |
+| average | 0.35 s | 1 in 6 | 42 % |
+| good | 0.27 s | 1 in 14 | 73 % |
 
 That takes them about a minute. How to run the bots: [[Testing]].
 
 Dodge toward her, and use every break for a slash or two. How long the breaks are makes the biggest difference.
 
 # Placeholders
-Everything she says, and her looks.
+Everything she says, both versions of it, and her looks.
 
-# Open
-- Does she treat you differently if you made it out before most of your [[Siblings]]? The game already knows.

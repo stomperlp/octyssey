@@ -13,6 +13,7 @@ func _enter_tree() -> void:
 	SaveFile.old_path = "user://save_test.cfg"
 	SaveFile.use(1)
 	Settings.user_path = "user://settings_test.cfg"
+	Settings.for_tests = true
 	DebugStates.pattern = "user://debug_state_test_%d.dat"
 	DebugStates.erase_all()
 	Achievements.path = "user://achievements_test.cfg"

@@ -39,7 +39,7 @@ var _flight_velocity := Vector2.ZERO  # velocity before this step's collisions, 
 func _ready() -> void:
 	collision_layer = Player.LAYER_PROPS
 	collision_mask = Player.LAYER_WORLD | Player.LAYER_ONEWAY | Player.LAYER_SLICK
-	if owner != null:
+	if Nearby.is_placed(self):
 		_home = position
 	add_to_group("pebbles")
 	add_to_group(Water.ADRIFT)
@@ -196,7 +196,7 @@ func shatter() -> void:
 		return
 	_broken = true
 	_show_bits()
-	if _home.is_finite():
+	if _home.is_finite() and not get_parent() is Nearby:  # (that one brings it back by itself)
 		_grow_back()
 	queue_free()
 

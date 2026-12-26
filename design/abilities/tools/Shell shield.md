@@ -3,6 +3,7 @@ tags: [tool]
 ---
 Hold it to block hits from the front, or from above while holding up. The attacker is dazed.
 
+- Can be thrown: see [[Tools]].
 - **Costs:** 20 [[Ink]] per mask blocked. Without enough, it breaks for 1.5 seconds.
 - A blocked hit pushes you back a little.
 - You walk slowly and can't [[Slash|slash]] behind it.

@@ -1,11 +1,17 @@
 class_name HoopRoom
 extends Level
-## The hoop game. Talk to the crab to play: one hoop at a time appears, and you throw
+## The hoop game. Talk to the crab to play: a hoop appears, and you throw
 ## pebbles through them before they close. A miss makes them close sooner. Three may
 ## close, then it's over. The holes and Shelby are off limits until then.
 ##   the challenge   the hoops under the Challenge node, in that order. Hit them all to win.
 ##   for points      once you've won: hoops made up on the spot (see HoopMaker), without
 ##                   end. First there's Shelby's score to beat, then Pia's.
+## Playing for points has some special hoops (see Hoop.Kind):
+##   green   smaller. Comes after every 4 in a row. Hit it for one more chance. Missing it or
+##           letting it close costs nothing, and it's an extra: it doesn't count as a hoop.
+##   red     bigger. Every prime number after 10 is one.
+## And later there are several at once (MORE_AT). Hitting one gives the others half their time
+## back; they stay where they are.
 ## A try at the challenge costs pearls. Winning it pays once, and then it's over: from there
 ## on you play for points, for free and for nothing but the board. At SECRET_AT hoops in one
 ## go, something opens.
@@ -18,6 +24,10 @@ const PRIZE := 33  # for winning, once
 const SECRET_AT := 100
 const MISS_COSTS := 1.0  # seconds
 const BREAK_TIME := 0.7  # between two hoops
+const GREEN_EVERY := 4  # in a row
+const RED_AFTER := 10
+const MORE_AT: Array[int] = [37, 63, 84]  # from so many hits on there are two at once, then three, then four
+const TIME_BACK := 0.5  # of the other hoops' whole time, when you hit one
 const HOOP_AREA := Rect2(80, 130, 1120, 490)  # clear of the HUD
 const YOU := "You"
 const NPC_SCORE := 40
@@ -49,6 +59,9 @@ const PLACEHOLDER_BARKS := {
 	"beat_shelby": ["You beat ME?!"],
 	"beat_pia": ["You beat PIA?!"],
 	"secret": ["Did you hear that?"],
+	"green": ["A green one! That's for free.", "Green! Get it!"],
+	"green_hit": ["One more chance!", "That's a chance for you!"],
+	"more": ["Two at once now!", "Three! Keep up!", "Four! All arms!"],
 }
 
 @export_group("Pearls")
@@ -58,10 +71,15 @@ var mode := Mode.NONE
 var hits := 0
 var row := 0  # in a row without a miss
 var chances := 0
-var hoop: Hoop  # the one to hit now
+var hoops: Array[Hoop] = []  # the ones to hit now
+var hoop: Hoop:  ## the one that's been there the longest
+	get:
+		return hoops[0] if not hoops.is_empty() else null
 var maker: HoopMaker
 var _wait := 0.0
-var _aimed_at := {}  # flying pebble -> the hoop that was there when it was thrown
+var _green_due := false
+var _again: Array[int] = []  # numbers whose hoop closed: they come once more
+var _flying := {}  # flying pebble -> which hoops were there when it was thrown (ids), and which it came closest to. {}: it went through one
 var _last_place := Vector2.INF
 var _counter := Label.new()
 
@@ -93,7 +111,7 @@ func _physics_process(delta: float) -> void:
 	if mode == Mode.NONE:
 		return
 	_watch_throws()
-	if hoop == null:
+	if hoops.size() < _how_many():
 		_wait -= delta
 		if _wait <= 0.0:
 			_next_hoop()
@@ -134,7 +152,9 @@ func start(how: Mode) -> void:
 	hits = 0
 	row = 0
 	chances = CHANCES
-	_aimed_at.clear()
+	_green_due = false
+	_again.clear()
+	_flying.clear()
 	_last_place = Vector2.INF
 	_wait = BREAK_TIME
 	npc.bark_any(PLACEHOLDER_BARKS["go"])
@@ -148,30 +168,78 @@ func _lock(locked: bool) -> void:
 		spot.on = not locked
 
 
-func _next_hoop() -> void:
+## Hoops at once.
+func _how_many() -> int:
 	if mode == Mode.CHALLENGE:
-		hoop = _challenge[hits]
+		return 1
+	return 1 + MORE_AT.filter(func(at: int) -> bool: return hits >= at).size()
+
+
+func _next_hoop() -> void:
+	var one: Hoop
+	if mode == Mode.CHALLENGE:
+		one = _challenge[hits]
 	else:
-		hoop = maker.make(hits, _last_place)
-		_connect_hoop(hoop)
-		add_child(hoop)
-	hoop.wake()
-	_last_place = hoop.position
+		var others: Array[Vector2] = []
+		for other in hoops:
+			others.append(other.home())
+		if _last_place != Vector2.INF:
+			others.append(_last_place)
+		if _green_due:
+			_green_due = false
+			one = maker.make(hits, others, Hoop.Kind.GREEN, _how_many())
+		else:
+			var number := _next_number()
+			one = maker.make(number - 1, others, Hoop.Kind.RED if number > RED_AFTER and is_prime(number) else Hoop.Kind.PLAIN, _how_many())
+			one.number = number
+		_connect_hoop(one)
+		add_child(one)
+		if one.kind == Hoop.Kind.GREEN:
+			npc.bark_any(PLACEHOLDER_BARKS["green"])
+	hoops.append(one)
+	one.wake()
+	_last_place = one.position
+	_wait = BREAK_TIME
+
+
+## One that closed comes first. Else it's the one after those you've hit and those that are there.
+func _next_number() -> int:
+	if not _again.is_empty():
+		return _again.pop_front()
+	return hits + 1 + hoops.filter(func(h: Hoop) -> bool: return h.number > 0).size()
+
+
+static func is_prime(number: int) -> bool:
+	for i in range(2, int(sqrt(number)) + 1):
+		if number % i == 0:
+			return false
+	return number > 1
 
 
 func _connect_hoop(one: Hoop) -> void:
-	one.scored.connect(_on_scored)
-	one.timed_out.connect(_on_timed_out)
+	one.scored.connect(_on_scored.bind(one))
+	one.timed_out.connect(_on_timed_out.bind(one))
 
 
-func _on_scored(rock: Pebble) -> void:
-	if hoop == null:
+func _on_scored(rock: Pebble, one: Hoop) -> void:
+	if one not in hoops:
 		return
-	_aimed_at[rock] = null  # that wasn't a miss
-	_put_away()
+	_flying[rock] = {}  # that wasn't a miss
+	_put_away(one)
+	for other in hoops:
+		other.gain_time(other.time_limit * TIME_BACK)
+	if one.kind == Hoop.Kind.GREEN:
+		chances += 1
+		npc.bark_any(PLACEHOLDER_BARKS["green_hit"])
+		_update_counter()
+		return
 	hits += 1
 	row += 1
-	if row % 3 == 0:
+	if mode == Mode.POINTS and row % GREEN_EVERY == 0:
+		_green_due = true
+	if mode == Mode.POINTS and hits in MORE_AT:
+		npc.bark(PLACEHOLDER_BARKS["more"][MORE_AT.find(hits)])
+	elif row % 3 == 0:
 		npc.bark("%d in a row!" % row)
 	elif hits % 2 == 1:
 		npc.bark_any(PLACEHOLDER_BARKS["hit"])
@@ -195,10 +263,14 @@ func _check_targets() -> void:
 			_open_secret()
 
 
-func _on_timed_out() -> void:
-	if hoop == null:
+func _on_timed_out(one: Hoop) -> void:
+	if one not in hoops:
 		return
-	_put_away()
+	_put_away(one)
+	if one.kind == Hoop.Kind.GREEN:
+		return
+	if one.number > 0:
+		_again.append(one.number)
 	row = 0
 	chances -= 1
 	if chances > 0:
@@ -208,31 +280,50 @@ func _on_timed_out() -> void:
 	_update_counter()
 
 
-func _put_away() -> void:
-	hoop.sleep()
+func _put_away(one: Hoop) -> void:
+	if hoops.size() >= _how_many():
+		_wait = BREAK_TIME  # (else the next one's on its way already)
+	one.sleep()
 	if mode == Mode.POINTS:
-		get_tree().create_timer(1.0, false).timeout.connect(hoop.queue_free)
-	hoop = null
-	_wait = BREAK_TIME
+		get_tree().create_timer(1.0, false).timeout.connect(one.queue_free)
+	hoops.erase(one)
 
 
-## A pebble that comes down without having gone through ends your row, and costs time.
+## A pebble that comes down without having gone through ends your row, and costs time: on the
+## hoop it came closest to.
 func _watch_throws() -> void:
-	for rock: Variant in _aimed_at.keys():
+	for rock: Variant in _flying.keys():
 		if not is_instance_valid(rock):
-			_aimed_at.erase(rock)
-	for rock: Pebble in get_tree().get_nodes_in_group("pebbles"):
-		if rock.is_flying() and not _aimed_at.has(rock):
-			_aimed_at[rock] = hoop
-		elif not rock.is_flying() and _aimed_at.has(rock):
-			var target: Variant = _aimed_at[rock]
-			_aimed_at.erase(rock)
-			if is_instance_valid(target) and target == hoop and not rock.is_held():
-				_miss()
+			_flying.erase(rock)
+	for rock: Pebble in get_tree().get_nodes_in_group("pebbles") + get_tree().get_nodes_in_group(ThrownTool.GROUP):
+		if rock.is_flying():
+			if not _flying.has(rock):
+				_flying[rock] = {"there": hoops.map(func(h: Hoop) -> int: return h.get_instance_id()), "closest": 0, "distance": INF}
+			_see_how_close(rock)
+		elif _flying.has(rock):
+			var closest: int = _flying[rock].get("closest", 0)
+			_flying.erase(rock)
+			for one in hoops:
+				if one.get_instance_id() == closest and not rock.is_held():
+					_miss(one)
+					break
 
 
-func _miss() -> void:
-	hoop.lose_time(MISS_COSTS)
+func _see_how_close(rock: Pebble) -> void:
+	var flight: Dictionary = _flying[rock]
+	if flight.is_empty():
+		return
+	for one in hoops:
+		var distance := one.global_position.distance_to(rock.global_position)
+		if distance < flight["distance"] and one.get_instance_id() in flight["there"]:
+			flight["distance"] = distance
+			flight["closest"] = one.get_instance_id()
+
+
+func _miss(one: Hoop) -> void:
+	one.lose_time(MISS_COSTS)
+	if one.kind == Hoop.Kind.GREEN:
+		return
 	if row >= 2:
 		npc.bark_any(PLACEHOLDER_BARKS["miss"])
 	row = 0
@@ -241,8 +332,8 @@ func _miss() -> void:
 
 func _finish(won: bool) -> void:
 	var played := mode
-	if hoop != null:
-		_put_away()
+	for one: Hoop in hoops.duplicate():
+		_put_away(one)
 	mode = Mode.NONE
 	_lock(false)
 	var bark: Array = PLACEHOLDER_BARKS["lost"]

@@ -1,7 +1,7 @@
 class_name GameMenu
 extends CanvasLayer
-## The menu you open while playing, with a tab for each page: the map, the bag and the
-## tools. Each has its own key, which also closes it again; two more keys go back and
+## The menu you open while playing, with a tab for each page: the map, the bag, the
+## tools and the achievements. Each has its own key, which also closes it again; two more keys go back and
 ## forth between them, or click on a tab. Pauses the game. Lives under Game.
 ## A new page is a MenuPage and a line in _ready.
 
@@ -11,6 +11,7 @@ const TAB_SIZE := Vector2(132, 40)
 var map := MapPage.new()
 var bag := BagPage.new()
 var tools := (load("res://ui/tool_page.tscn") as PackedScene).instantiate() as ToolPage
+var achievements := AchievementsPage.new()
 
 var _pages: Array[MenuPage] = []
 var _keys: Array[StringName] = []  # the action that opens each
@@ -44,6 +45,7 @@ func _ready() -> void:
 	_add_page(map, "Map", &"map")
 	_add_page(bag, "Bag", &"bag")
 	_add_page(tools, "Tools", &"menu")
+	_add_page(achievements, "Achievements", &"achievements")
 	_row.add_child(_next_key)
 	add_child(_row)
 	_hint.position = Vector2(60, 688)

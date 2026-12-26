@@ -16,6 +16,8 @@ extends Node2D
 ##   - corals to climb on (world/coral.tscn, see coral.gd) and kelp for looks (world/kelp.tscn)
 ##   - currents that carry you along (world/current.tscn, see current.gd)
 ##   - scrap metal to make things from (world/scrap.tscn) and a bench for it (world/bench.tscn)
+##   - Nearby: a group for everything that needn't exist while you're far away. In a big room
+##     that's where creatures, corals, plankton, pebbles and pictures go (see nearby.gd)
 ##   - pickups: abilities and tools to find (world/pickup.tscn, see pickup.gd)
 ## The camera limits follow the painted area.
 ##
@@ -67,6 +69,8 @@ func _ready() -> void:
 		if Game.arrival_gate == "":  # (or else the way in is gone since, but you've come far already)
 			player.start_weak()
 	hud.bind(player)
+	for group: Nearby in get_tree().get_nodes_in_group("nearby"):  # (the first in the Scene panel comes first)
+		group.look.call_deferred()
 	if darkness > 0.0:
 		_make_dark()
 	if WorldMap.ROOMS.has(scene_file_path.get_file()):  # (test rooms aren't on the map)

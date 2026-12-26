@@ -11,8 +11,8 @@ const PROJECT_PATH := "res://settings.cfg"
 
 const GAMEPLAY_ACTIONS: Array[StringName] = [
 	&"move_left", &"move_right", &"move_up", &"move_down",
-	&"jump", &"dash", &"arm_1", &"arm_2", &"arm_3", &"arm_4", &"heal",
-	&"map", &"bag", &"menu", &"tab_left", &"tab_right", &"pause",
+	&"jump", &"dash", &"arm_1", &"arm_2", &"arm_3", &"arm_4", &"throw_tool", &"heal",
+	&"map", &"bag", &"menu", &"achievements", &"tab_left", &"tab_right", &"pause",
 ]
 const DEBUG_ACTIONS: Array[StringName] = [
 	&"debug_panel", &"debug_menu", &"debug_fly", &"debug_info", &"debug_hitboxes", &"debug_invulnerable",
@@ -47,6 +47,7 @@ const WRITE_DELAY := 0.4  # so dragging a slider doesn't write the file all the 
 
 var on_gamepad := false  ## what you touched last
 var user_path := "user://settings.cfg"
+var for_tests := false  # those need the debug tools, whatever settings.cfg says
 
 var _project := ConfigFile.new()  # settings.cfg: the defaults
 var _user := ConfigFile.new()  # what you changed in the settings menu
@@ -65,6 +66,11 @@ func _ready() -> void:
 		InputMap.action_add_event(pair[0], button)
 	SafeFile.bring_along(OS.get_data_dir().path_join("godot/app_userdata/Octopus Metroidvania"))
 	load_settings()
+
+
+## Is there anything for testing: the debug menu, the panel, their keys? (See Debug.)
+func is_debug_on() -> bool:
+	return OS.is_debug_build() and (for_tests or get_value("debug", "enabled", false))
 
 
 func _process(delta: float) -> void:
@@ -198,6 +204,8 @@ func _bindable(section: String) -> Array:
 	var game := GAMEPLAY_ACTIONS.map(func(a: StringName) -> Array: return ["gamepad" if section == "gamepad" else "keyboard", String(a)])
 	if section == "gamepad":
 		return game
+	if not is_debug_on():
+		return game
 	return game + DEBUG_ACTIONS.map(func(a: StringName) -> Array: return ["debug_keys", String(a)])
 
 
@@ -264,7 +272,8 @@ func _apply_controls() -> void:
 		_add_pad(action, inputs("gamepad", action))
 	for action in DEBUG_ACTIONS:
 		_reset_action(action, deadzone)
-		_add_keys(action, inputs("debug_keys", action))
+		if is_debug_on():
+			_add_keys(action, inputs("debug_keys", action))
 	for action: StringName in MENU_ACTIONS:
 		InputMap.action_erase_events(action)
 		for event: InputEvent in _menu_events[action] + InputMap.action_get_events(MENU_ACTIONS[action]):

@@ -45,7 +45,7 @@ const INFO := {
 	},
 	FAST_FALL: {
 		"name": "Fast fall",
-		"text": "Hold {move_down} while you sink to dive, even against a strong current.",
+		"text": "{move_down} and {jump} in mid-water: shoot down once, or off to a side with {move_left} or {move_right}. Keep holding {jump} to go on, even against a strong current.",
 	},
 	THIRD_ARM: {
 		"name": "Third arm",

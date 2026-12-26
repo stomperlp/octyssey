@@ -26,6 +26,7 @@ signal ink_denied  ## tried something without enough ink for it
 ## impossible to carry it because another arm joined or left.
 signal arm_grab_changed(arm: int, thing: Node2D, carried: bool)
 signal arms_changed(busy: int)  ## one bit per arm that's in use right now
+signal tools_changed  ## one was thrown, or is back in its slot
 
 enum State { NORMAL, CLING, CEILING, LEAN, SPAN, CORNER, DASH, GRAPPLE, HANG, LATCH, HEALING, IN_HOLE, HURT, FROZEN, CAUGHT, DOWN }
 enum Surface { NONE, GRIPPY, SLICK }
@@ -97,8 +98,9 @@ const FLY_FAST := 1500.0
 
 @export_group("Double jump and fast fall")
 @export_range(0.1, 1.0, 0.05) var double_jump_lift := 0.85  ## as a share of a normal jump
-@export var dive_speed := 620.0  ## holding down while sinking. More than any stream that should let you through
+@export var dive_speed := 620.0  ## down and jump in mid-water. More than any stream that should let you through
 @export var dive_accel := 2600.0
+@export var dive_least := 0.12  ## a tap dives this long (seconds), holding jump keeps you going
 
 @export_group("Wall & ceiling cling")
 @export var climb_up_speed := 150.0
@@ -166,7 +168,7 @@ const FLY_FAST := 1500.0
 @export_group("Carrying")
 @export var hold_distance := 46.0  ## held enemies dangle this far in front (inside slash range)
 @export var hold_break_time := 1.2  ## enemies too healthy to eat wriggle free after this long (if they don't set their own struggle_time)
-@export var throw_speed := 720.0  ## how hard you fling what you're carrying (bigger creatures fly slower)
+@export var throw_speed := 720.0  ## how hard you fling what you're carrying (bigger creatures fly slower, and anything heavier than a pebble needs winding up for that, see ThrowCharge)
 
 @export_group("Eating")
 ## Small enemies can be eaten at or below this many times the nail damage.
@@ -259,6 +261,9 @@ var _can_double_jump := true
 var _flew := false  # last frame
 var _free_spot := Vector2.ZERO  # flying: the last place we fit in
 var _diving := false
+var _can_fast_fall := true
+var _dive_t := -1.0  # how long we've been diving. Below 0: we aren't
+var _dive_way := 0  # -1 or 1: off to that side, 0: straight down
 var _flow := Vector2.ZERO  # what the current we're in adds to our own speed (see Current)
 var _in_strong_current := false
 var _float_blocked := false  # a slash or a hit cancels the glide until jump is pressed again
@@ -350,6 +355,8 @@ func _physics_process(delta: float) -> void:
 	_read_keys()
 	_floating = false
 	_diving = false
+	if state != State.NORMAL:
+		_dive_t = -1.0
 	_feel_current(delta)
 	_run_state(delta)
 
@@ -384,6 +391,8 @@ func _read_keys() -> void:
 		_float_blocked = false
 	for arm in _arms:
 		if _tapped(arm.action):
+			if _pressed("throw_tool") and carrying.draw_tool(arm):
+				continue
 			match arm.tool:
 				Tools.SLASH:
 					slash.buffer_t = action_buffer_time
@@ -512,8 +521,11 @@ func _state_normal(delta: float) -> void:
 		_drop_t = 0.25
 		velocity.y = 60.0
 
-	# Jumping
-	if _jump_buffer_t > 0.0 and _coyote_t > 0.0:
+	# Jumping. With down held in mid-water, it's a fast fall instead
+	if _jump_buffer_t > 0.0 and not on_floor and iy > 0 and Game.has(Abilities.FAST_FALL) and not _is_lifted():
+		if (_can_fast_fall or Debug.endless_jumps) and not _about_to_land():
+			_dive_off(ix)
+	elif _jump_buffer_t > 0.0 and _coyote_t > 0.0:
 		_jump_off()
 		_coyote_t = 0.0
 		Puff.bubbles(get_parent(), global_position + Vector2(0, body_size.y * 0.5), 4, Vector2(8, 3))
@@ -530,11 +542,9 @@ func _state_normal(delta: float) -> void:
 	_ease_jump_cut(delta)
 	if on_floor:
 		_float_blocked = false
-	var floats := _pressed("jump") and Game.has(Abilities.FLOAT) and not _float_blocked
-	_diving = not on_floor and velocity.y > 0.0 and _down_held() and not floats and Game.has(Abilities.FAST_FALL) and not _is_lifted()
-	if _diving:
-		velocity.y = move_toward(velocity.y, dive_speed, dive_accel * delta)
-	elif not _push_off(delta):
+	_diving = _keep_diving(ix, delta)
+	var floats := _pressed("jump") and Game.has(Abilities.FLOAT) and not _float_blocked and not _diving
+	if not _diving and not _push_off(delta):
 		_apply_gravity(delta)
 	# Float: hold jump while falling to sink slowly, for as long as you like
 	if not on_floor and velocity.y > float_fall_speed and floats:
@@ -721,6 +731,38 @@ func _jump_off(share := 1.0) -> void:
 	_can_cut_jump = true
 
 
+## Shoots down through the water: straight, or off to a side.
+func _dive_off(way: int) -> void:
+	_can_fast_fall = false
+	_dive_t = 0.0
+	_dive_way = way
+	_jump_buffer_t = 0.0
+	_coyote_t = 0.0
+	_can_cut_jump = false
+	_push_t = 0.0
+	_cut_t = 0.0
+	var burst := Vector2(way, 1).normalized() * dive_speed
+	velocity.y = burst.y
+	if way != 0:
+		velocity.x = way * maxf(absf(burst.x), velocity.x * way)  # (a dash may have been faster)
+	visual.squash(Vector2(0.8, 1.25))
+	Puff.bubbles(get_parent(), global_position - Vector2(way * 8.0, body_size.y * 0.5), 9, Vector2(14, 3))
+
+
+## Until you let go of jump, land or bounce off something. Says if we're still diving.
+func _keep_diving(ix: int, delta: float) -> bool:
+	if _dive_t < 0.0:
+		return false
+	_dive_t += delta
+	if is_on_floor() or velocity.y <= 0.0 or _is_lifted() or (_dive_t > dive_least and not _pressed("jump")):
+		_dive_t = -1.0
+		return false
+	if ix != _dive_way or velocity.x * _dive_way < run_speed * 0.5:  # (a wall stopped us)
+		_dive_way = 0  # from here on straight down
+	velocity.y = move_toward(velocity.y, (Vector2(_dive_way, 1).normalized() * dive_speed).y, dive_accel * delta)
+	return true
+
+
 ## Leaps away from a wall. `away` is which way that is, -1 or 1.
 func _jump_off_wall(away: float, strength := 1.0) -> void:
 	velocity.x = away * wall_jump_push * _eat_jump_mult()
@@ -822,14 +864,15 @@ func _about_to_land() -> bool:
 	return fall > 0.0 and test_move(global_transform, Vector2(0.0, fall * jump_buffer_time))
 
 
-## We touched something, or bounced: a dash and a second jump in mid-water are possible again.
 func _can_jump_again() -> bool:
 	return Debug.endless_jumps or (_can_double_jump and Game.has(Abilities.DOUBLE_JUMP))
 
 
+## We touched something, or bounced: a dash, a second jump and a fast fall in mid-water are possible again.
 func _refresh_air_moves() -> void:
 	_can_air_dash = true
 	_can_double_jump = true
+	_can_fast_fall = true
 
 
 ## The water around us moves. A strong stream also tears us off whatever we hold on to.
@@ -1194,7 +1237,7 @@ func catch_by(catcher: Node2D, amount: int) -> bool:
 	_catcher = catcher
 	_struggled = 0
 	_fling_to = Vector2.INF
-	var cutter := Game.loadout.find(Tools.SLASH)
+	var cutter := _arms.find_custom(func(arm: Arm) -> bool: return arm.tool == Tools.SLASH)
 	visual.show_key(Settings.keys_text(ARM_ACTIONS[cutter] if cutter >= 0 else &"jump").get_slice("/", 0))
 	return true
 

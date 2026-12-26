@@ -18,6 +18,7 @@ func _ready() -> void:
 	await _moments()
 	await _saves()
 	await _everywhere()
+	await _turned_off()
 	finish()
 
 
@@ -266,8 +267,28 @@ func _player() -> Player:
 	return get_tree().get_first_node_in_group("player") as Player
 
 
-func _menu() -> SettingsMenu:
-	return Game.get_node("SettingsMenu") as SettingsMenu
+## `enabled` under [debug] in settings.cfg.
+func _turned_off() -> void:
+	Settings.for_tests = false
+	Settings.change("debug", "enabled", false)
+	Settings.load_settings()
+	var off := (Debug.get_script() as GDScript).new() as CanvasLayer
+	add_child(off)
+	check("one line in settings.cfg and there's no debug menu, no panel, nothing", off.get("menu") == null and not off.visible and off.get_child_count() == 0
+		and not off.is_processing_unhandled_input() and not off.is_physics_processing())
+	press_key(KEY_F2)
+	await frames(2)
+	check("...its keys do nothing", not Debug.menu.visible and Settings.DEBUG_ACTIONS.all(func(a: StringName) -> bool: return InputMap.action_get_events(a).is_empty()))
+	check("...and are free for something else", Settings.bind("keyboard", "dash", 0, "F2") == "")
+	off.queue_free()
+	Settings.reset([["debug", "enabled"], ["keyboard", "dash"]])
+	check("it's on unless you turn it off", Settings.is_debug_on())
+	Settings.for_tests = true
+	Settings.load_settings()
+
+
+func _menu() -> DebugMenu:
+	return Debug.menu
 
 
 func _info() -> DebugInfo:

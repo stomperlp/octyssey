@@ -9,12 +9,12 @@ const ROOMS := {
 	"mothers_cave.tscn": Vector2i(0, 0),
 	"cave_exit.tscn": Vector2i(112, -74),
 	"cave_mouth.tscn": Vector2i(124, -96),
-	"reef.tscn": Vector2i(8, -164),
-	"hoop_room.tscn": Vector2i(189, -189),
-	"court.tscn": Vector2i(230, -195),
-	"combat_room.tscn": Vector2i(202, -72),
-	"eel_den.tscn": Vector2i(300, -72),
-	"eel_cave.tscn": Vector2i(300, -49),
+	"reef.tscn": Vector2i(-354, -296),
+	"hoop_room.tscn": Vector2i(212, -95),
+	"court.tscn": Vector2i(254, -95),
+	"combat_room.tscn": Vector2i(684, -95),
+	"eel_den.tscn": Vector2i(780, -95),
+	"eel_cave.tscn": Vector2i(780, -75),
 }
 const FACT := &"map"
 
@@ -26,6 +26,11 @@ static func rooms() -> Dictionary:
 	if not Game.recall(FACT, null) is Dictionary:
 		Game.remember(FACT, {})
 	return Game.recall(FACT, {})
+
+
+## How many rooms of the world you've been to.
+static func visited() -> int:
+	return rooms().keys().filter(func(file: String) -> bool: return ROOMS.has(file)).size()
 
 
 static func enter(file: String, title: String, size: Vector2i) -> Dictionary:

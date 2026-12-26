@@ -15,6 +15,11 @@ static func remember(verb: String, thing: Node) -> void:
 		Game.remember(id(verb, thing), true)
 
 
+## How many times in this saved game.
+static func count(verb: String) -> int:
+	return Game.count_facts(verb + " ")
+
+
 static func _counts(thing: Node) -> bool:
 	var level := thing.owner as Level
 	return thing.owner != null and (level == null or not level.forgets)

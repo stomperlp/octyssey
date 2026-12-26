@@ -21,7 +21,7 @@ func _ready() -> void:
 	await _controls()
 	await _others()
 	await _pausing()
-	await _debug_tab()
+	await _debug_menu()
 	finish()
 
 
@@ -134,7 +134,7 @@ func _controls() -> void:
 	check("Page Down goes to the next tab", menu._tabs.get_tab_title(menu._tabs.current_tab) == "Keyboard")
 	var bad := []
 	for action in Settings.GAMEPLAY_ACTIONS + Settings.DEBUG_ACTIONS:
-		if not SettingsMenu.ACTION_NAMES.has(action) or Settings.inputs("debug_keys" if action in Settings.DEBUG_ACTIONS else "keyboard", action).is_empty():
+		if not TabMenu._names.has(action) or Settings.inputs("debug_keys" if action in Settings.DEBUG_ACTIONS else "keyboard", action).is_empty():
 			bad.append(action)
 	check("every action has a name and a key %s" % [bad], bad.is_empty())
 
@@ -164,7 +164,7 @@ func _controls() -> void:
 	await frames(3)
 	var view := menu._tabs.get_current_tab_control().find_children("*", "GamepadView", true, false)[0] as GamepadView
 	check("the gamepad has its own tab, with a drawing that says what buttons do", view.is_visible_in_tree() and view.has_labels()
-		and view.label_text("A") == "Jump, float" and view.label_text("LeftStick") == "Move" and view.label_text("Y") == "Bag" and view.label_text("RStick") == "")
+		and view.label_text("A") == "Jump, float" and view.label_text("LeftStick") == "Move" and view.label_text("Y") == "Bag" and view.label_text("RStick") == "Achievements")
 	check("every input is on it", (Settings.JOY_BUTTONS.keys() + Settings.JOY_AXES.keys()).all(func(n: String) -> bool: return GamepadView.PARTS.has(n)))
 	_binding("gamepad", "dash", 0).grab_focus()
 	await frames(2)
@@ -309,24 +309,35 @@ func _pausing() -> void:
 	check("...then goes to the title screen, unpaused", _level().scene_file_path == Game.TITLE and not pause.visible and not get_tree().paused)
 
 
-func _debug_tab() -> void:
+func _debug_menu() -> void:
+	check("the settings have nothing for testing in them", range(menu._tabs.get_tab_count()).map(menu._tabs.get_tab_title) == ["General", "Keyboard", "Gamepad", "Sound", "Video"])
+	var had := get_viewport().gui_get_focus_owner()
+	await _press(KEY_F2)
+	check("the debug menu opens on the title screen too", Debug.menu.visible and not menu.visible and not get_tree().paused)
+	await _press(KEY_F2)
+	check("...its key closes it, and you're back where you were", not Debug.menu.visible and had != null and get_viewport().gui_get_focus_owner() == had)
 	Game.new_game()
 	await frames(60)
 	await _press(KEY_ESCAPE)
-	menu.open()
-	menu._tabs.current_tab = menu._tabs.get_tab_count() - 1
-	await frames(2)
-	check("there's a debug tab", menu._tabs.get_tab_title(menu._tabs.current_tab) == "Debug")
+	await _press(KEY_F2)
+	check("...and over the pause menu", Debug.menu.visible and pause.visible)
+	for amount: float in [1.5, 1.0]:
+		Settings.change("display", "gui_scale", amount)
+		var cut := await _cut_off_texts(Debug.menu)
+		check("nothing's cut off in there at %d %% %s" % [roundi(amount * 100.0), cut], cut.is_empty())
+	await _press(KEY_ESCAPE)
+	check("Escape goes back to that", not Debug.menu.visible and pause.visible and get_tree().paused)
+	await _press(KEY_F2)
 	Settings.change("abilities", "dash", true)
 	check("what new games start with doesn't change this one", not Game.has(Abilities.DASH))
 	Game.set_fate(Eel.KRESNEK, Eel.Fate.DEAD)
 	Debug.revive_bosses()
 	await frames(60)
-	check("Bosses are back: closes the menus and restarts the room", Game.fate(Eel.KRESNEK) == 0 and not menu.visible and not pause.visible and not get_tree().paused)
+	check("Bosses are back: closes the menus and restarts the room", Game.fate(Eel.KRESNEK) == 0 and not Debug.menu.visible and not pause.visible and not get_tree().paused)
 	Game.new_game()
 	await frames(60)
 	check("...but the next one", Game.has(Abilities.DASH))
-	Settings.reset(menu._keys_of[-1])
+	Settings.reset(Debug.menu._keys_of[3])
 	Debug.reload()
 	check("Reload settings.cfg gives you what it says", not Game.has(Abilities.DASH))
 	Game.unlock_everything()
@@ -334,10 +345,10 @@ func _debug_tab() -> void:
 	Debug.hitboxes = true
 	Debug.hitboxes = false
 	await _press(KEY_ESCAPE)
-	menu.open()
+	Debug.menu.open()
 	Debug.teleport("res://tests/creature_room.tscn", "GateBack")
 	await frames(90)
-	check("teleporting takes you there, menus closed", _level() is CreatureRoom and not menu.visible and not pause.visible and not get_tree().paused)
+	check("teleporting takes you there, menus closed", _level() is CreatureRoom and not Debug.menu.visible and not pause.visible and not get_tree().paused)
 	Game.new_game()
 	await frames(60)
 
@@ -351,12 +362,12 @@ func check_quietly(what: String, ok: bool) -> void:
 
 
 ## Texts in the settings that don't fit where they are, on any tab.
-func _cut_off_texts() -> Array[String]:
+func _cut_off_texts(of: TabMenu = menu) -> Array[String]:
 	var cut: Array[String] = []
-	for tab in menu._tabs.get_tab_count():
-		menu._tabs.current_tab = tab
+	for tab in of._tabs.get_tab_count():
+		of._tabs.current_tab = tab
 		await frames(3)
-		for node: Control in menu._tabs.get_current_tab_control().find_children("*", "Control", true, false):
+		for node: Control in of._tabs.get_current_tab_control().find_children("*", "Control", true, false):
 			if not (node is Label or node is Button) or node.get("text") == "" or node.get("autowrap_mode") == TextServer.AUTOWRAP_WORD_SMART:
 				continue
 			var room := node.size.x

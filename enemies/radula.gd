@@ -76,6 +76,8 @@ const SHOW: Array[Attack] = [Attack.GRAB, Attack.SLAP, Attack.POUND, Attack.WEB]
 @export var flee_every := 2.6
 
 @export_group("The test")
+@export var test_quickness := 1.1  ## how she moves and attacks, not how long her breaks are
+@export var test_quickness_early := 1.2  ## the same if you made it out before most of your siblings
 @export var rest_careful := Vector2(0.6, 1.0)  ## between two attacks: shortest and longest
 @export var rest_fierce := Vector2(0.3, 0.55)
 @export var fierce_tempo := 1.2  ## how much faster her attacks are below half health
@@ -119,6 +121,7 @@ var max_health := 100
 var angry := false  ## below half health
 var area := Rect2()  ## the room she moves around in: right up to its walls
 var player: Player
+var early := false  ## you made it out before most of your siblings: she's a bit faster in the test
 
 var velocity := Vector2.ZERO  # worked out, for the arms
 var _at := 0.0  # where she is on the way around the room, see _on_track
@@ -413,12 +416,16 @@ func _enter(to: State) -> void:
 	_t = 0.0
 
 
+func _quickness() -> float:
+	return test_quickness_early if early else test_quickness
+
+
 func _tempo() -> float:
 	if mood == Mood.FURY:
 		if _showing:
 			return show_tempo
 		return frantic_tempo if angry else fury_tempo
-	return fierce_tempo if angry else 1.0
+	return (fierce_tempo if angry else 1.0) * _quickness()
 
 
 func _touch_hurts() -> bool:
@@ -558,7 +565,7 @@ func _roam(delta: float) -> void:
 			_goal = _new_goal()
 			_linger = randf_range(0.5, 1.3) if mood == Mood.CALM else randf_range(0.1, 0.5)
 		return
-	var fastest := calm_speed if mood == Mood.CALM else fierce_speed if angry or mood == Mood.FURY else walk_speed
+	var fastest := calm_speed if mood == Mood.CALM else fierce_speed if mood == Mood.FURY else _quickness() * (fierce_speed if angry else walk_speed)
 	# Walking around, she doesn't walk into you: that would be a hit without a warning
 	var next := _on_track(_at + signf(left) * 12.0)
 	var gap := next.distance_to(player.global_position)

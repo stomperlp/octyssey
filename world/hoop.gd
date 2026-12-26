@@ -13,6 +13,9 @@ extends Area2D
 signal scored(rock: Pebble)
 signal timed_out
 
+## Special ones, for a game (see HoopRoom).
+enum Kind { PLAIN, GREEN, RED }
+
 const OPENING := 28.0  # from the middle to the rim, at size 1; matches hoop.tscn
 const DIM := Color(0.75, 0.65, 0.85)
 const LIT := Color(1.5, 1.2, 0.6)
@@ -20,6 +23,9 @@ const LAST_MOMENTS := 1.0  # it flickers this long before it goes out
 const FADE_TIME := 0.25
 const CLOCK_COLOR := Color(0.6, 0.85, 1.0, 0.55)
 const CLOCK_LATE := Color(1.0, 0.45, 0.4, 0.9)
+const CLOCK_MORE := Color(0.6, 1.0, 0.6, 0.9)
+const LOOKS := {Kind.PLAIN: DIM, Kind.GREEN: Color(0.4, 1.4, 0.55), Kind.RED: Color(1.6, 0.38, 0.38)}
+const SIZES := {Kind.PLAIN: 1.0, Kind.GREEN: 0.7, Kind.RED: 1.5}  # next to a plain one
 
 @export var size := 1.0:
 	set(value):
@@ -39,6 +45,8 @@ const CLOCK_LATE := Color(1.0, 0.45, 0.4, 0.9)
 @export var opens := &""  ## name of the Barrier
 @export var lit_time := 0.0  ## goes out again after this many seconds; 0: stays lit
 
+var kind := Kind.PLAIN
+var number := 0  # the how-many-th of a game it is; 0: doesn't count
 var lit := false
 var time_left := 0.0
 var way := {}  # one throw that gets it, if HoopMaker made it: from, aim and lift
@@ -46,6 +54,7 @@ var _lit_t := 0.0
 var _move_t := 0.0
 var _flash := 0.0
 var _scare := 0.0  # the clock turns red for a moment
+var _cheer := 0.0  # or green
 var _seen := {}  # rock near us -> where it was a moment ago
 var _fade: Tween
 
@@ -68,7 +77,7 @@ func _ready() -> void:
 	if ($Visual/Art as Sprite2D).texture != null:
 		$Visual/Back.visible = false
 		$Visual/Front.visible = false
-	_visual.modulate = DIM
+	_visual.modulate = LOOKS[kind]
 	visible = awake
 	time_left = time_limit
 
@@ -83,7 +92,7 @@ func wake() -> void:
 	rotation = _start_rotation
 	_seen.clear()
 	_flash = 1.0
-	_visual.modulate = DIM
+	_visual.modulate = LOOKS[kind]
 	visible = true
 	_fade_to(1.0)
 
@@ -92,6 +101,12 @@ func wake() -> void:
 func lose_time(seconds: float) -> void:
 	time_left -= seconds
 	_scare = 1.0
+
+
+## The clock goes back, at most to the start.
+func gain_time(seconds: float) -> void:
+	time_left = minf(time_left + seconds, time_limit)
+	_cheer = 1.0
 
 
 ## Done with it: it fades away.
@@ -133,6 +148,11 @@ func _physics_process(delta: float) -> void:
 			timed_out.emit()
 
 
+## Where it's placed. It moves around from there.
+func home() -> Vector2:
+	return _home
+
+
 ## How far it is from where it's placed, this many seconds after it woke up.
 func drift(seconds: float) -> Vector2:
 	var phase := PI * seconds / move_time
@@ -148,9 +168,10 @@ static func goes_through(before: Vector2, now: Vector2) -> bool:
 func _process(delta: float) -> void:
 	_flash = move_toward(_flash, 0.0, delta * 3.0)
 	_scare = move_toward(_scare, 0.0, delta * 2.0)
+	_cheer = move_toward(_cheer, 0.0, delta * 2.0)
 	_visual.scale = Vector2.ONE * (1.0 + 0.25 * _flash)
 	var going_out := lit and lit_time > 0.0 and _lit_t < LAST_MOMENTS and fmod(_lit_t, 0.2) < 0.1
-	_visual.modulate = _visual.modulate.lerp(LIT if lit and not going_out else DIM, minf(1.0, 14.0 * delta))
+	_visual.modulate = _visual.modulate.lerp(LIT if lit and not going_out else LOOKS[kind], minf(1.0, 14.0 * delta))
 
 
 ## How much time is left.
@@ -158,7 +179,7 @@ func _draw() -> void:
 	if time_limit > 0.0:
 		var share := clampf(time_left / time_limit, 0.0, 1.0)
 		draw_set_transform(Vector2.ZERO, -rotation)
-		draw_arc(Vector2.ZERO, OPENING + 16.0, -PI * 0.5, -PI * 0.5 + TAU * share, 40, CLOCK_COLOR.lerp(CLOCK_LATE, 1.0 if share < 0.3 else _scare), 3.0 + 4.0 * _scare)
+		draw_arc(Vector2.ZERO, OPENING + 16.0, -PI * 0.5, -PI * 0.5 + TAU * share, 40, CLOCK_COLOR.lerp(CLOCK_LATE, 1.0 if share < 0.3 else _scare).lerp(CLOCK_MORE, _cheer), 3.0 + 4.0 * maxf(_scare, _cheer))
 
 
 ## Did it go through since last time?

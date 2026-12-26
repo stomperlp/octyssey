@@ -19,9 +19,11 @@ const LOW_DOWN := 500.0  # that far down the screen it would
 const ARM_SLOT_SCENE := preload("res://ui/arm_slot.tscn")
 
 var _masks: Array[ColorRect] = []
+var _new_achievements: Array[StringName] = []  # the ones being shown, and those that wait
 var _ink_back: ColorRect
 var _ink_fill: ColorRect
 var _heal_key := Label.new()  # lights up when there's ink to heal with and something to heal
+var _player: Player
 var _health := 0
 var _max_health := 0
 var _ink := 0.0
@@ -74,7 +76,7 @@ func _ready() -> void:
 	Game.materials_changed.connect(_on_materials_changed)
 	Game.pearls_changed.connect(_on_pearls_changed)
 	Game.unlocked.connect(_on_unlocked)
-	Game.achieved.connect(_show_achievement)
+	Game.achieved.connect(_on_achieved)
 	Game.said.connect(_show_note.bind(2.0))
 	Debug.invulnerable_toggled.connect(func() -> void: _on_health_changed(_health, _max_health))
 	Settings.reloaded.connect(_refresh_arms)
@@ -84,6 +86,8 @@ func _ready() -> void:
 
 
 func bind(player: Player) -> void:
+	_player = player
+	player.tools_changed.connect(_refresh_arms)
 	player.health_changed.connect(_on_health_changed)
 	_on_health_changed(player.health, player.max_health)
 
@@ -179,7 +183,7 @@ func _on_materials_changed() -> void:
 func _refresh_arms() -> void:
 	for i in _arm_slots.size():
 		_arm_slots[i].visible = i < Game.arm_count()
-		_arm_slots[i].set_tool(Game.loadout[i], Settings.keys_text(Player.ARM_ACTIONS[i]).get_slice("/", 0))
+		_arm_slots[i].set_tool(Game.loadout[i], Settings.keys_text(Player.ARM_ACTIONS[i]).get_slice("/", 0), _player.carrying.tools_out.has(Game.loadout[i]))
 
 
 ## The key for it, under the ink, like the ones under the arms.
@@ -221,8 +225,16 @@ func _on_unlocked(what: StringName) -> void:
 	_show_note(text, NOTE_TIME)
 
 
-## Slides in at the bottom right for a while.
-func _show_achievement(what: StringName) -> void:
+func _on_achieved(what: StringName) -> void:
+	_new_achievements.append(what)
+	if _new_achievements.size() == 1:
+		_show_achievements.call_deferred()  # (all that come at once)
+
+
+## Slides in at the bottom right for a while. Then the ones that came meanwhile.
+func _show_achievements() -> void:
+	var names := _new_achievements.map(func(what: StringName) -> String: return Achievements.INFO[what]["name"])
+	var shown := _new_achievements.size()
 	var layer := CanvasLayer.new()
 	layer.layer = layer.layer + 1
 	add_child(layer)
@@ -232,7 +244,12 @@ func _show_achievement(what: StringName) -> void:
 	panel.theme = SettingsMenu.THEME
 	panel.add_theme_stylebox_override("panel", SettingsMenu.THEME.get_stylebox("pressed", "Button"))
 	var label := Label.new()
-	label.text = "Achievement: %s\n%s" % [Achievements.INFO[what]["name"], Achievements.INFO[what]["text"]]
+	if shown > 1:
+		label.text = "%d achievements\n%s" % [shown, "\n".join(names)]
+	else:
+		label.text = "Achievement: %s" % names[0]
+		if not (get_parent() as Level).wordless:
+			label.text += "\n%s" % Achievements.INFO[_new_achievements[0]]["text"]
 	panel.add_child(label)
 	layer.add_child(panel)
 	var spot := GuiScale.SCREEN - panel.get_combined_minimum_size() - Vector2(20, 20)
@@ -242,6 +259,10 @@ func _show_achievement(what: StringName) -> void:
 	tween.tween_interval(NOTE_TIME)
 	tween.tween_property(panel, "modulate:a", 0.0, 0.6)
 	tween.tween_callback(layer.queue_free)
+	tween.tween_callback(func() -> void:
+		_new_achievements = _new_achievements.slice(shown)
+		if not _new_achievements.is_empty():
+			_show_achievements())
 
 
 func _show_note(text: String, how_long: float) -> void:

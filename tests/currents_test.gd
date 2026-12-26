@@ -60,19 +60,75 @@ func _double_jump() -> void:
 func _fast_fall() -> void:
 	print("  -- fast fall --")
 	_only([Abilities.TENTACLE])
-	var slow := await _fall_time("move_down")
+	var slow := await _fall_time(true)
 	_only([Abilities.TENTACLE, Abilities.FAST_FALL])
-	var normal := await _fall_time("")
-	var fast := await _fall_time("move_down")
-	check("hold down and you're down in %.2f s instead of %.2f" % [fast, normal], fast < normal * 0.65)
+	var normal := await _fall_time(false)
+	var fast := await _fall_time(true)
+	check("down and jump, and you're down in %.2f s instead of %.2f" % [fast, normal], fast < normal * 0.65)
 	check("...if you can (%.2f)" % slow, absf(slow - normal) < 0.05)
 	await _put(5.0, FLOOR - 12.0)
-	Input.action_press("move_down")
-	await frames(25)
-	check("let go...", me.velocity.y > 500.0)
-	Input.action_release("move_down")
+	await hold("move_down", 20)
+	check("down alone does nothing", me.velocity.y < 320.0 and me._can_fast_fall)
+	await _put(5.0, FLOOR - 12.0)
+	await _press_dive([])
 	await frames(20)
-	check("...and the water slows you down again", me.velocity.y < 320.0 and not me.is_on_floor())
+	check("keep holding jump, and you keep going...", me.velocity.y > 500.0)
+	_let_go()
+	await frames(20)
+	check("...let go, and the water slows you down again", me.velocity.y < 320.0 and not me.is_on_floor())
+	await _press_dive([])
+	check("it works once until you touch something", not me._diving and me.velocity.y < 320.0)
+	_let_go()
+	await until(func() -> bool: return me.is_on_floor(), 200)
+	await frames(5)
+	check("...then you have it back", me._can_fast_fall)
+
+	# --- off to a side
+	var across: Array[float] = []
+	for way: String in ["", "move_left", "move_right"]:
+		await _put(12.0, FLOOR - 9.0)
+		var from := me.global_position
+		await _press_dive([] if way == "" else [way])
+		await frames(12)
+		var gone := me.global_position - from
+		across.append(gone.x)
+		check("%s: down %.1f tiles, across %.1f" % ["straight" if way == "" else way, gone.y / TILE, gone.x / TILE], me._diving and gone.y > 1.5 * TILE)
+		_let_go()
+	await _put(1.5, FLOOR - 9.0)
+	await _press_dive(["move_left"])
+	await frames(20)
+	check("into a wall, you go on straight down", me._diving and me.velocity.y > 600.0)
+	_let_go()
+	check("with a side held you shoot off that way, as far as down", absf(across[0]) < 4.0 and across[1] < -1.5 * TILE and across[2] > 1.5 * TILE)
+
+	# --- while going up, and together with the others
+	_only([Abilities.TENTACLE, Abilities.FAST_FALL, Abilities.DOUBLE_JUMP, Abilities.FLOAT])
+	await _put(5.0, FLOOR)
+	Input.action_press("jump")
+	await frames(12)
+	Input.action_release("jump")
+	await frames(1)
+	var rising := me.velocity.y < -50.0
+	await _press_dive([])
+	check("on your way up it turns you around at once", rising and me.velocity.y > 300.0)
+	check("...and holding jump dives, it doesn't float", me._diving and not me._floating)
+	_let_go()
+	await _put(5.0, FLOOR - 8.0)
+	await _press_dive([])
+	_let_go()
+	await frames(10)
+	check("the double jump is still there after it", me._can_double_jump and not me._can_fast_fall)
+	Input.action_press("jump")
+	await frames(6)
+	check("...and takes you up again", me.velocity.y < -100.0 and not me._can_double_jump)
+	_let_go()
+	await until(func() -> bool: return me.is_on_floor(), 300)
+	await _put(5.0, FLOOR)
+	await frames(5)
+	await _press_dive([])
+	check("on the ground, down and jump still jumps", me.velocity.y < 0.0 and me._can_fast_fall)
+	_let_go()
+	await frames(150)
 
 
 func _gentle() -> void:
@@ -100,7 +156,7 @@ func _geyser() -> void:
 		var deep := await _down_the_shaft(plan)
 		check("no way down with: %s (%.1f of 10 tiles)" % [plan, deep], deep < 7.0)
 	_only([Abilities.TENTACLE, Abilities.FAST_FALL])
-	var all_the_way := await _down_the_shaft("hold down")
+	var all_the_way := await _down_the_shaft("dive")
 	check("diving gets you down (%.1f)" % all_the_way, all_the_way > 13.0)
 	Input.action_press("move_right")
 	Input.action_press("move_down")
@@ -147,7 +203,7 @@ func _crossing() -> void:
 	for plan: String in ["sink", "hold down", "dash", "long dash", "arms"]:
 		check("you're swept past the hole with: %s" % plan, not await _into_the_hole(plan))
 	_only([Abilities.TENTACLE, Abilities.FAST_FALL])
-	check("diving gets you in", await _into_the_hole("hold down"))
+	check("diving gets you in", await _into_the_hole("dive"))
 	_only([Abilities.TENTACLE])
 	await _put(110.0, FLOOR + 6.9)
 	await until(func() -> bool: return me.global_position.y < (FLOOR - 0.7) * TILE, 500)
@@ -195,16 +251,29 @@ func _jump_height(again: bool) -> float:
 	return from - float(top[0])
 
 
-func _fall_time(key: String) -> float:
-	await _put(5.0, FLOOR - 12.0)
-	if key != "":
+## Down and jump, with a side or without. They stay held.
+func _press_dive(sides: Array) -> void:
+	for key: String in ["move_down"] + sides:
 		Input.action_press(key)
-	var n := 0
+	await get_tree().physics_frame
+	Input.action_press("jump")
+	await frames(3)
+
+
+func _let_go() -> void:
+	for key: String in ["move_down", "move_left", "move_right", "jump"]:
+		Input.action_release(key)
+
+
+func _fall_time(dive: bool) -> float:
+	await _put(5.0, FLOOR - 12.0)
+	if dive:
+		await _press_dive([])
+	var n := 4 if dive else 0  # (pressing the keys took that long)
 	while not me.is_on_floor() and n < 300:
 		await get_tree().physics_frame
 		n += 1
-	if key != "":
-		Input.action_release(key)
+	_let_go()
 	return n / 60.0
 
 
@@ -263,6 +332,8 @@ func _try(plan: String, time: int, done: Callable) -> float:
 				me.add_ink(100.0)
 				Input.action_press("dash")
 			"long dash" when i % 90 == 80: Input.action_release("dash")
+			"dive" when i % 60 == 5: Input.action_press("jump")
+			"dive" when i % 60 == 4 and not me._diving: Input.action_release("jump")  # (for another try)
 			"arms" when i % 12 == 0: Input.action_press("arm_%d" % (1 + i / 12 % 4))
 			"arms" when i % 12 == 3: Input.action_release("arm_%d" % (1 + i / 12 % 4))
 		if plan == "sink":
@@ -271,7 +342,7 @@ func _try(plan: String, time: int, done: Callable) -> float:
 		deepest = maxf(deepest, me.global_position.y)
 		if done.call():
 			break
-	for key: String in ["move_down", "move_left", "move_right", "dash", "arm_1", "arm_2", "arm_3", "arm_4"]:
+	for key: String in ["move_down", "move_left", "move_right", "jump", "dash", "arm_1", "arm_2", "arm_3", "arm_4"]:
 		Input.action_release(key)
 	return deepest
 
@@ -290,6 +361,8 @@ func _put(x: float, floor_y: float) -> void:
 	me._flow = Vector2.ZERO
 	me._dash_rest = Vector2.ZERO
 	me._fall_t = 0.0
+	me._dive_t = -1.0
 	me._refresh_air_moves()
 	me.heal(me.max_health)
 	await frames(2)
+	me._coyote_t = 0.0  # (nor from where we were before)

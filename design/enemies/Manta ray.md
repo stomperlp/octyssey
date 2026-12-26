@@ -14,7 +14,7 @@ Huge and peaceful. Glides back and forth over a long stretch and doesn't mind yo
 **Hurt it** and it's angry for 9 seconds: it stops, rears up, and swoops at you. Move once it has stopped turning. Then it needs a rest. Leave it alone and it calms down and goes back to its place. Four tentacles stop it completely, but then no arm is left for a [[Tools|tool]].
 
 # Where
-- [[The reef]]: one over the trench, one over the basin on the left. They fly too low for a ride and a jump to get you onto the islands, and they don't swoop up much higher either.
+- [[The reef]]: one over the arch, one over the trench, one over the basin on the left. They fly too low for a ride and a jump to get you onto the islands, and they don't swoop up much higher either.
 - the creature room: see [[Testing]]
 
 # See also

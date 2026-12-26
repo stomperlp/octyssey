@@ -8,13 +8,6 @@ radius = 3.0
 [node name="Basket" type="Node2D"]
 script = ExtResource("1_basket")
 
-[node name="Board" type="StaticBody2D" parent="."]
-collision_layer = 2048
-collision_mask = 0
-
-[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Board"]
-polygon = PackedVector2Array(-46, 14, -46, -104, -36, -92, -36, 14)
-
 [node name="Rims" type="StaticBody2D" parent="."]
 collision_layer = 2048
 collision_mask = 0
@@ -26,10 +19,6 @@ shape = SubResource("CircleShape2D_rim")
 [node name="Front" type="CollisionShape2D" parent="Rims"]
 position = Vector2(31, 0)
 shape = SubResource("CircleShape2D_rim")
-
-[node name="BoardVisual" type="Polygon2D" parent="."]
-color = Color(0.72, 0.8, 0.84, 1)
-polygon = PackedVector2Array(-46, 14, -46, -104, -36, -92, -36, 14)
 
 [node name="Net" type="Node2D" parent="."]
 
@@ -75,8 +64,18 @@ default_color = Color(0.85, 0.9, 0.95, 0.55)
 
 [node name="Ring" type="Line2D" parent="."]
 z_index = 3
-points = PackedVector2Array(-36, 0, 32, 0)
+points = PackedVector2Array(-32, 0, 32, 0)
 width = 5.0
 default_color = Color(0.95, 0.42, 0.3, 1)
 begin_cap_mode = 2
 end_cap_mode = 2
+
+[node name="FloatL" type="Polygon2D" parent="."]
+z_index = 2
+color = Color(0.8, 0.9, 0.95, 0.85)
+polygon = PackedVector2Array(-34.0, -1.0, -34.9, 2.5, -37.5, 5.1, -41.0, 6.0, -44.5, 5.1, -47.1, 2.5, -48.0, -1.0, -47.1, -4.5, -44.5, -7.1, -41.0, -8.0, -37.5, -7.1, -34.9, -4.5)
+
+[node name="FloatR" type="Polygon2D" parent="."]
+z_index = 2
+color = Color(0.8, 0.9, 0.95, 0.85)
+polygon = PackedVector2Array(48.0, -1.0, 47.1, 2.5, 44.5, 5.1, 41.0, 6.0, 37.5, 5.1, 34.9, 2.5, 34.0, -1.0, 34.9, -4.5, 37.5, -7.1, 41.0, -8.0, 44.5, -7.1, 47.1, -4.5)

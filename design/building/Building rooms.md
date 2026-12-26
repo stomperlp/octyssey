@@ -17,4 +17,6 @@ How to build and change [[Rooms]] in Godot. Step by step, and how to add anythin
 - Every [[Trinkets|trinket]], keepsake and material needs a name, a text and a picture.
 - Two things to press up at can stand next to each other. Only the nearer one reacts.
 
+- In [[The reef]], put creatures, corals and the like into their group (`Enemies`, `Corals`...). Then they only exist while you're near: [[Big rooms and pictures]].
+
 Trying it out: [[Testing]]

@@ -15,7 +15,7 @@ A ball of spines that rolls around. Once it sees you it bristles for a moment, t
 **Answer:** jump over it and hit it from behind. Every [[Slash]] knocks it back, and [[Pebbles and rocks|pebbles]] are safer still. Killed, it snaps open into two halves, and the meat inside is a meal: see [[Eating]].
 
 # Where
-- [[The reef]]: six, two of them in the trench
+- [[The reef]]: ten, two of them in the trench
 
 # See also
 The other one you can't grab when it's spiky: [[Puffer]].

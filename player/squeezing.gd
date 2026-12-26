@@ -4,6 +4,7 @@ extends Node
 ## holes themselves are in world/hole.gd). You also rest in one at a save point. Its numbers
 ## are on the Player node, under "Holes".
 
+const LONG_WAY := 2600.0  # px, about three seconds
 const State := Player.State
 const REACH := Vector2(24, 32)  # how close to a hole you have to be, sideways and up/down
 const AIM_TIME := 0.05  # inside a hole: time to press a second key for a diagonal
@@ -116,10 +117,22 @@ func _goes_elsewhere() -> bool:
 	return true
 
 
+func _come_to(hole: Hole) -> void:
+	_arrive(hole)
+	if not _goes_elsewhere() and inside.connected().size() == 1:
+		leave()
+
+
+## A long way is a moment of darkness: nobody wants to see all of the room rush past.
 func _squeeze_to(hole: Hole) -> void:
 	inside.peek(false)
 	inside.hint(hole.connected().size() > 1)
-	heading_for = hole
+	if _player.global_position.distance_to(hole.global_position) < LONG_WAY:
+		heading_for = hole
+		return
+	Game.blink(func() -> void:
+		_come_to(hole)
+		_player.camera.reset_smoothing())
 
 
 ## Point at another hole to go there, jump to come out. There isn't enough air in
@@ -130,13 +143,8 @@ func state_in_hole(delta: float) -> void:
 	inside_t += delta
 	if heading_for != null:
 		_player.global_position = _player.global_position.move_toward(heading_for.global_position, _player.hole_speed * delta)
-		if _player.global_position != heading_for.global_position:
-			return
-		_arrive(heading_for)
-		if _goes_elsewhere():
-			return
-		if inside.connected().size() == 1:
-			leave()
+		if _player.global_position == heading_for.global_position:
+			_come_to(heading_for)
 		return
 	var aim := Vector2(_player._key_x(), _player._key_y())
 	if _waiting:

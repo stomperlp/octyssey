@@ -5,7 +5,7 @@ extends TestCase
 
 const ROOM := "res://levels/reef.tscn"
 const TILE := 32.0
-const TOP := 15.0  # of the needle, and about where the islands are
+const TOP := 48.0  # of the needle, and about where the islands are
 
 var _best := Vector2.ZERO
 
@@ -19,7 +19,10 @@ func _ready() -> void:
 	await _islands()
 	await _shelf()
 	await _nook()
+	await _tunnel()
 	await _secrets()
+	await _coming_and_going()
+	await _seamless()
 	await _left_of_the_cave()
 	await _no_ways_around()
 	await _coral()
@@ -30,19 +33,38 @@ func _arriving() -> void:
 	print("  -- out of the cave --")
 	_only([Abilities.TENTACLE, Abilities.WALL_CLING, Tools.SLASH])
 	await _enter("GateToCave")
-	check("you come out on the ledge", _at(4.8, 37.0, 40.0) and _player().is_on_floor())
-	await hold("move_right", 260)
-	check("walk on and you're down in the reef (%.0f, %.0f)" % [_tile().x, _tile().y], _tile().x > 15.0 and _tile().y > 40.0)
+	check("you come out on the ledge", _at(14.0, 111.0, 40.0) and _player().is_on_floor())
+	await hold("move_right", 420)
+	check("walk on and you're down in the reef (%.0f, %.0f)" % [_tile().x, _tile().y], _tile().x > 43.0 and _tile().y > 115.0)
 	for gate: String in ["GateToCave", "GateToHoops", "GateToArena"]:
 		check("%s stands on the floor" % gate, _level().terrain.kind_at((_level().get_node(gate) as Node2D).global_position + Vector2(0, 4)) == "solid")
+	for thing: Node2D in get_tree().get_nodes_in_group("spots") + get_tree().get_nodes_in_group("holes") + _level().find_children("*", "Item", true, false):
+		var up := Vector2(0, -20) if thing is Spot else Vector2.ZERO
+		if _level().terrain.kind_at(thing.global_position + up) != "":
+			check("%s isn't inside a rock" % thing.name, false)
+	check("only what's near you exists (%d creatures)" % _count("Creature"), _count("Creature") > 0 and _count("Creature") < 40)
+	for group: Nearby in get_tree().get_nodes_in_group("nearby"):
+		group.make_all()
+	check("there's a lot more (%d)" % _count("Creature"), _count("Creature") > 120)
 	var buried: Array[String] = []
 	for thing: Node2D in _level().find_children("*", "Creature", true, false) + _level().find_children("*", "Snack", true, false) \
 			+ _level().find_children("*", "Pebble", true, false) + _level().find_children("*", "Item", true, false):
-		if _level().terrain.kind_at(thing.global_position) in ["solid", "slick", "spikes"] or _in_coral(thing.global_position):
+		if _level().terrain.kind_at(thing.global_position) in ["solid", "slick", "spikes"] or _in_coral(thing.global_position) or _in_breakable(thing.global_position):
 			buried.append(thing.name)
-	check("nothing sits inside a rock or a coral %s" % [buried], buried.is_empty())
+	check("nothing sits inside a rock, a coral or a wall that breaks %s" % [buried], buried.is_empty())
+	await frames(3)
 	var loose := _level().find_children("*", "Slug", true, false).filter(func(s: Slug) -> bool: return not s._stuck)
 	check("every slug has something to crawl on %s" % [loose], loose.is_empty())
+	await _enter("GateToCave")
+
+
+func _count(kind: String) -> int:
+	return _level().find_children("*", kind, true, false).size()
+
+
+func _in_breakable(at: Vector2) -> bool:
+	return _level().find_children("*", "Breakable", true, false).any(func(wall: Breakable) -> bool:
+		return Rect2(-wall.size.x * 0.5, -wall.size.y, wall.size.x, wall.size.y).grow(4.0).has_point(wall.to_local(at)))
 
 
 func _in_coral(at: Vector2) -> bool:
@@ -59,35 +81,29 @@ func _climbing() -> void:
 	print("  -- climbing --")
 	_only([Abilities.TENTACLE, Abilities.WALL_CLING])
 	_peace()
-	var up := false
-	# under the ledges you hang from the ceiling, plant a tentacle and it carries you around the edge
-	for ledge: Array in [[50.0, 45.0], [45.0, 30.0]]:
-		await _put(78.5, ledge[0])
+	# the needle gets narrower a step at a time. Under a ledge you hang from the ceiling, plant a
+	# tentacle, and it carries you around the edge
+	for stretch: Array in [[237.0, 171.0, 138.2], [240.0, 134.0, 92.2], [245.0, 88.0, 47.9]]:
+		await _put(stretch[0], stretch[1])
+		var there := await _climb("right", stretch[2], 1500)
+		check("the needle from %d up to %d (%.0f)" % [stretch[1], stretch[2], _tile().y], there)
+		_let_go()
+	for ledge: Array in [[240.5, 146.0, 134.0], [245.5, 96.0, 88.0]]:
+		await _put(ledge[0], ledge[1])
 		Input.action_press("move_right")
 		Input.action_press("move_up")
 		await until(func() -> bool: return _player().state == Player.State.CLING, 60)
 		Input.action_release("move_right")
-		up = await until(func() -> bool: return _player().state == Player.State.CEILING, 700)
+		var up := await until(func() -> bool: return _player().state == Player.State.CEILING, 700)
 		await tap("arm_1")
 		await frames(20)
 		Input.action_press("move_left")
-		await until(func() -> bool: return _player().state == Player.State.CLING, 300)
+		await until(func() -> bool: return _player().state == Player.State.CLING, 500)
 		Input.action_release("move_left")
-		up = up and await until(func() -> bool: return _tile().y < ledge[1] and _player().is_on_floor(), 300)
-		check("around the ledge at %d (%.0f, %.0f)" % [ledge[1], _tile().x, _tile().y], up)
+		up = up and await until(func() -> bool: return _tile().y < ledge[2] and _player().is_on_floor(), 300)
+		check("around the ledge at %d (%.0f, %.0f)" % [ledge[2], _tile().x, _tile().y], up)
 		_let_go()
-	# each stretch on its own: it's the walls that matter, not one long climb
-	for stretch: Array in [[78.5, 30.0, 17.9, "right"], [97.0, 24.0, 20.9, "left"]]:
-		await _put(stretch[0], stretch[1])
-		Input.action_press("move_" + stretch[3])
-		Input.action_press("move_up")
-		up = await until(func() -> bool: return _tile().y < stretch[2], 700)
-		check("the needle from %d up to %d" % [stretch[1], stretch[2]], up)
-		_let_go()
-	await _put(81.0, 18.0)
-	await _jump_around("right", 100)
-	check("and you're on top, where the ink dash is", _tile().y < TOP)
-	await _put(48.5, 57.0)
+	await _put(144.5, 171.0)
 	Input.action_press("move_up")
 	Input.action_press("jump")
 	await until(func() -> bool: return _player().state == Player.State.CEILING, 60)
@@ -95,9 +111,31 @@ func _climbing() -> void:
 	await tap("arm_1")
 	await frames(20)
 	Input.action_press("move_right")
-	var across := await until(func() -> bool: return _tile().x > 54.0 and _tile().y < 56.0, 700)
+	var across := await until(func() -> bool: return _tile().x > 164.0 and _tile().y < 170.0, 900)
 	check("under the arch you crawl along the ceiling (%.0f, %.0f)" % [_tile().x, _tile().y], across and _player().health == _player().max_health)
 	_let_go()
+	await _put(142.0, 171.0)
+	Input.action_press("move_right")
+	for i in 900:
+		var ahead := _level().terrain.kind_at(_player().global_position + Vector2(20, 40))
+		_press("jump", (_player().is_on_floor() and ahead != "solid") or (Input.is_action_pressed("jump") and _player().velocity.y < 0.0))
+		await get_tree().physics_frame
+		if _tile().x > 199.0:
+			break
+	check("...or hop from stone to stone (%.0f)" % _tile().x, _tile().x > 199.0 and _player().health == _player().max_health)
+	_let_go()
+
+
+## Climbs up on this side, over every step, until it's above `to`.
+func _climb(side: String, to: float, time: int) -> bool:
+	Input.action_press("move_" + side)
+	Input.action_press("move_up")
+	for i in time:
+		_press("jump", (_player().is_on_floor() and i % 20 < 10) or (Input.is_action_pressed("jump") and _player().velocity.y < 0.0))
+		await get_tree().physics_frame
+		if _tile().y < to:
+			return true
+	return false
 
 
 # ---------------------------------------------------------------- what takes an ability
@@ -105,7 +143,7 @@ func _climbing() -> void:
 ## From the needle to the islands on both sides.
 func _islands() -> void:
 	print("  -- the islands --")
-	for way: Array in [["right", 91.0, 113.0, "east"], ["left", 84.0, 62.0, "west"]]:
+	for way: Array in [["right", 275.0, 297.0, "east"], ["left", 250.0, 228.0, "west"]]:
 		_only([Abilities.TENTACLE, Abilities.WALL_CLING])
 		check("the island in the %s is too far for a jump (%.1f tiles short)" % [way[3], await _cross(way[0], way[1], way[2], [])], _best.x > 0.5)
 		_only([Abilities.TENTACLE, Abilities.WALL_CLING, Abilities.DASH])
@@ -118,15 +156,15 @@ func _islands() -> void:
 func _shelf() -> void:
 	print("  -- the high shelf --")
 	_only([Abilities.TENTACLE, Abilities.WALL_CLING, Abilities.DASH])
-	check("even the ink dash doesn't get you to the shelf (%.1f tiles short)" % await _cross("left", 41.0, 11.0, ["dash"]), _best.x > 0.5)
+	check("even the ink dash doesn't get you to the shelf (%.1f tiles short)" % await _cross("left", 63.0, 33.0, ["dash"]), _best.x > 0.5)
 	_only([Abilities.TENTACLE, Abilities.WALL_CLING, Abilities.FLOAT])
-	check("floating does (%.1f)" % await _cross("left", 41.0, 11.0, ["float"]), _best.x <= 0.0)
+	check("floating does (%.1f)" % await _cross("left", 63.0, 33.0, ["float"]), _best.x <= 0.0)
 	_only([Abilities.TENTACLE, Abilities.WALL_CLING, Abilities.DASH])
-	check("...or the dash straight up from the cliff's edge", await _dash_up(11.3, 27.0, 13.0, "left"))
+	check("...or the dash straight up from the cliff's edge", await _dash_up(33.3, 61.0, 47.0, "left"))
 	_only([Abilities.TENTACLE, Abilities.WALL_CLING])
 	var highest := INF
-	for x: float in [4.0, 6.0, 9.0, 11.0]:
-		await _put(x, 26.0 if x < 10.0 else 27.0)
+	for x: float in [6.0, 12.0, 28.0, 33.0]:
+		await _put(x, 60.0 if x < 32.0 else 61.0)
 		Input.action_press("move_up")
 		Input.action_press("jump")
 		for i in 90:
@@ -135,22 +173,126 @@ func _shelf() -> void:
 			await get_tree().physics_frame
 			highest = minf(highest, _tile().y)
 		_let_go()
-	check("with neither you can't get up there from below (%.1f)" % highest, highest > 16.5)
+	check("with neither you can't get up there from below (%.1f)" % highest, highest > 50.5)
 
 
 ## Closed off. Only for those who can squeeze.
 func _nook() -> void:
 	print("  -- the nook --")
 	_only([Abilities.TENTACLE, Abilities.WALL_CLING])
-	await _put(97.5, 38.0)
+	await _put(291.0, 114.0)
 	await tap("move_up")
 	await frames(60)
-	check("a hole you can't fit through", not _player().is_hidden() and _tile().x > 94.0)
+	check("a hole you can't fit through", not _player().is_hidden() and _tile().x > 288.0)
 	_only([Abilities.TENTACLE, Abilities.WALL_CLING, Abilities.SQUEEZE])
-	await _put(97.5, 38.0)
+	await _put(291.0, 114.0)
 	await tap("move_up")
-	await frames(120)
-	check("squeeze, and you're in the nook (%.0f, %.0f)" % [_tile().x, _tile().y], _tile().x > 83.0 and _tile().x < 91.0 and _tile().y > 31.0 and _tile().y < 37.5)
+	await frames(180)
+	check("squeeze, and you're in the nook (%.0f, %.0f)" % [_tile().x, _tile().y], _tile().x > 252.0 and _tile().x < 267.0 and _tile().y > 97.0 and _tile().y < 104.5)
+
+
+## The long tunnel to the corners of the room.
+func _tunnel() -> void:
+	print("  -- the long tunnel --")
+	var player := _player()
+	await _put(34.0, 111.0)
+	await tap("move_up")
+	await frames(20)
+	check("in the hole at the start", player.is_hidden())
+	await hold("move_right", 10)
+	await frames(6)
+	check("a long way goes dark", Game._fade.color.a > 0.3)
+	await frames(40)
+	var far := player.global_position.x / TILE
+	check("...and you're somewhere else, still in the hole (%.0f)" % far, far > 200.0 and player.is_hidden())
+	check("the camera's there too", absf(player.camera.get_screen_center_position().x - player.global_position.x) < 700.0)
+	check("what's here is here", _count("Creature") + _count("Kelp") > 0)
+	await tap("jump")
+	await frames(20)
+	check("out again", not player.is_hidden() and not get_tree().paused)
+
+
+## What dies stays dead, what got away keeps its health, and what's eaten or broken comes back.
+func _coming_and_going() -> void:
+	print("  -- coming and going --")
+	await _enter("GateToCave")
+	_player()._invuln_t = 600.0
+	await _enter_again(100.0, 172.0)
+	var enemies := _level().get_node("Enemies") as Nearby
+	var waddler := enemies.get_children().filter(func(n: Node) -> bool: return n is Creature)
+	check("somebody lives in the garden", waddler.size() >= 2)
+	var one := waddler[0] as Creature
+	var two := waddler[1] as Creature
+	var names := [one.name, two.name]
+	two.max_health += 1  # (so it counts as hurt whatever it is)
+	two.health = 3
+	one.take_hit(999, Vector2.RIGHT)
+	await frames(3)
+	await _put(262.0, 48.0)
+	await frames(30)
+	check("far away they're gone", not enemies.has_node(NodePath(names[0])) and not enemies.has_node(NodePath(names[1])))
+	await _enter_again(100.0, 172.0)
+	check("back again: the dead one stays dead", not enemies.has_node(NodePath(names[0])))
+	check("...the hurt one is there, and still hurt", enemies.has_node(NodePath(names[1])) and (enemies.get_node(NodePath(names[1])) as Creature).health == 3)
+	await _enter("GateToCave")
+	_player()._invuln_t = 600.0
+	await _enter_again(100.0, 172.0)
+	enemies = _level().get_node("Enemies")
+	check("come back into the room, and both are there", enemies.has_node(NodePath(names[0])) and enemies.has_node(NodePath(names[1])))
+	# what you carry comes along
+	await _enter_again(27.0, 111.0)
+	_only([Abilities.TENTACLE, Abilities.WALL_CLING])
+	var pebble := _level().get_node("Pebbles/Pebble1") as Pebble
+	_player().global_position = pebble.global_position + Vector2(-40, -14)
+	await frames(5)
+	await tap("arm_1")
+	await frames(30)
+	check("a pebble in your arm", pebble.is_held())
+	for i in 60:
+		_player().global_position += Vector2(70, -20)
+		_player().velocity = Vector2.ZERO
+		await get_tree().physics_frame
+	check("carried far away it's still there", is_instance_valid(pebble) and pebble.is_inside_tree())
+
+
+## Nothing may turn up while you're looking, however fast you get around.
+func _seamless() -> void:
+	print("  -- seamless --")
+	_only([Abilities.TENTACLE, Abilities.WALL_CLING])
+	await _enter("GateToCave")
+	var player := _player()
+	player.set_physics_process(false)
+	var popped: Array[String] = []
+	var made := [0]
+	var watch := func(thing: Node) -> void:
+		if not thing.has_meta(Nearby.PLACED):
+			return  # (bubbles and the like)
+		made[0] += 1
+		var view := player.get_viewport().get_canvas_transform().affine_inverse() * player.get_viewport_rect()
+		var box := Rect2((thing as Node2D).position, Vector2.ZERO).grow(20.0)
+		if thing is Coral:
+			box = box.merge(Rect2(box.position - (thing as Coral).size * Vector2(0.5, 1.0), (thing as Coral).size))
+		if view.intersects(box):
+			popped.append(thing.name)
+	for way: Array in [[Vector2(-500, 60), Vector2(500, 60), 900.0], [Vector2(490, 165), Vector2(-500, 165), 900.0],
+			[Vector2(-300, 10), Vector2(-300, 185), 640.0], [Vector2(370, 10), Vector2(340, 188), 640.0]]:
+		player.global_position = way[0] * TILE
+		player.camera.reset_smoothing()
+		await frames(20)
+		for group: Nearby in get_tree().get_nodes_in_group("nearby"):
+			group.child_entered_tree.connect(watch)
+		while player.global_position != way[1] * TILE:
+			player.global_position = player.global_position.move_toward(way[1] * TILE, way[2] / 60.0)
+			await get_tree().physics_frame
+		for group: Nearby in get_tree().get_nodes_in_group("nearby"):
+			group.child_entered_tree.disconnect(watch)
+	check("all over the room, %d things turned up, none of them while you were looking %s" % [made[0], popped], made[0] > 300 and popped.is_empty())
+	player.set_physics_process(true)
+
+
+func _enter_again(x: float, row: float) -> void:
+	await _put(x, row)
+	await frames(30)
 
 
 func _secrets() -> void:
@@ -168,8 +310,8 @@ func _secrets() -> void:
 			wall.strike(Breakable.Kind.STRONG)
 	# with the wall broken you really can walk in, and out again
 	_peace()
-	for way: Array in [["NeedleWall", 76.5, 57.0, "PearlsInTheNeedle"], ["TrenchWall", 110.0, 64.0, "ScrapInTheTrench"],
-			["HoneycombWall", -127.0, 57.0, "PearlsInTheHoneycomb"], ["CliffWall", -32.0, 57.0, "PearlsInTheCliff"]]:
+	for way: Array in [["NeedleWall", 235.5, 171.0, "PearlsInTheNeedle"], ["TrenchWall", 321.0, 192.0, "ScrapInTheTrench"],
+			["HoneycombWall", -391.0, 171.0, "PearlsInTheHoneycomb"], ["CliffWall", -93.0, 171.0, "PearlsInTheCliff"]]:
 		var prize := _level().get_node(way[3]) as Node2D
 		var there := prize.global_position.x
 		await _put(way[1], way[2])
@@ -183,6 +325,7 @@ func _secrets() -> void:
 		_let_go()
 		await frames(50)
 		check("behind %s you get to what's in there (%.0f px away)" % [way[0], absf(_player().global_position.x - there)], _player().global_position.distance_to(prize.global_position) < 80.0)
+	await _put(325.0, 192.0)
 	var boulder := _level().get_node("Pebbles/Boulder1") as Rock
 	check("there's a boulder for the strong one", boulder != null and not boulder.is_held())
 	var place := boulder.position
@@ -200,23 +343,23 @@ func _left_of_the_cave() -> void:
 	await frames(60)
 	_only([Abilities.TENTACLE, Abilities.WALL_CLING])
 	_peace()
-	await _put(4.8, 37.0)
-	await hold("move_left", 330)
-	check("out of the cave and to the left you're in the other half (%.0f, %.0f)" % [_tile().x, _tile().y], _tile().x < -19.0 and _tile().y > 45.0)
+	await _put(14.0, 111.0)
+	await hold("move_left", 760)
+	check("out of the cave and to the left you're in the other half (%.0f, %.0f)" % [_tile().x, _tile().y], _tile().x < -44.0 and _tile().y > 115.0)
 	# up between the two pillars, on the left one
-	await _put(-73.0, 57.0)
+	await _put(-222.0, 171.0)
 	Input.action_press("move_right")
 	Input.action_press("move_up")
 	Input.action_press("jump")
 	await frames(20)
 	Input.action_release("jump")
-	await _put(-71.6, 48.0)
+	await _put(-220.6, 160.0)
 	Input.action_press("move_right")
 	Input.action_press("move_up")
-	var up := await until(func() -> bool: return _tile().y < 22.0 and _player().is_on_floor(), 900)
-	check("the right pillar, up to 22", up)
+	var up := await until(func() -> bool: return _tile().y < 66.0 and _player().is_on_floor(), 3000)
+	check("the right pillar, all the way up", up)
 	_let_go()
-	await _put(-70.0, 22.0)
+	await _put(-218.0, 66.0)
 	Input.action_press("move_left")
 	Input.action_press("jump")
 	await frames(24)
@@ -225,42 +368,44 @@ func _left_of_the_cave() -> void:
 	up = await until(func() -> bool: return _tile().y < TOP and _player().is_on_floor(), 900)
 	check("over to the left one, and you're on top (%.0f, %.0f)" % [_tile().x, _tile().y], up)
 	_let_go()
-	await _put(-66.0, 57.0)
-	await hold("move_left", 400)
-	check("or walk right through below (%.0f)" % _tile().x, _tile().x < -84.0)
+	await _put(-210.0, 171.0)
+	await hold("move_left", 800)
+	check("or walk right through below (%.0f)" % _tile().x, _tile().x < -250.0)
 	# through the honeycomb: in at the bottom right, out at the left and at the top
-	await _put(-124.0, 57.0)
-	await hold("move_left", 60)
+	await _put(-365.0, 171.0)
+	await hold("move_left", 300)
+	check("into the honeycomb (%.0f)" % _tile().x, _tile().x < -389.0)
+	await _put(-393.0, 171.0)
 	Input.action_press("move_left")
 	Input.action_press("move_up")
 	Input.action_press("jump")
 	await frames(20)
 	Input.action_release("jump")
 	var out := false
-	for i in 1500:
+	for i in 3600:
 		await get_tree().physics_frame
 		_press("jump", _player().is_on_wall() and _player().is_on_floor())
-		if _tile().x < -147.0:
+		if _tile().x < -451.0:
 			out = true
 			break
 	check("through the honeycomb to the shore (%.0f, %.0f)" % [_tile().x, _tile().y], out)
 	_let_go()
-	await _put(-143.2, 44.0)
+	await _put(-427.2, 130.0)
 	Input.action_press("jump")
 	Input.action_press("move_up")
 	await frames(22)
 	Input.action_press("move_right")
-	up = await until(func() -> bool: return _tile().y < 30.0, 700)
+	up = await until(func() -> bool: return _tile().y < 87.0, 1800)
 	check("or out at its top (%.0f, %.0f)" % [_tile().x, _tile().y], up)
 	_let_go()
 	var tunnel := _level().get_node("HoneycombInside") as Node2D
 	_only([Abilities.TENTACLE, Abilities.WALL_CLING, Abilities.SQUEEZE])
-	await _put(-137.0, 44.0)
+	await _put(-411.0, 130.0)
 	await tap("move_up")
-	await frames(120)
+	await frames(200)
 	check("squeeze into the closed-off chamber", _player().global_position.distance_to(tunnel.global_position) < 80.0)
 	# the island and the shelf
-	for way: Array in [["the island", -81.0, -104.0, ["dash"], ["float"]], ["the west shelf", -113.0, -144.0, [], ["float"]]]:
+	for way: Array in [["the island", -245.0, -268.0, ["dash"], ["float"]], ["the west shelf", -408.0, -439.0, [], ["float"]]]:
 		_only([Abilities.TENTACLE, Abilities.WALL_CLING])
 		check("%s is too far for a jump (%.1f tiles short)" % [way[0], await _cross("left", way[1], way[2], [])], _best.x > 0.5)
 		_only([Abilities.TENTACLE, Abilities.WALL_CLING, Abilities.DASH])
@@ -269,10 +414,10 @@ func _left_of_the_cave() -> void:
 		_only([Abilities.TENTACLE, Abilities.WALL_CLING, Abilities.FLOAT])
 		check("...but not for floating", await _cross("left", way[1], way[2], ["float"]) <= 0.0)
 	_only([Abilities.TENTACLE, Abilities.WALL_CLING, Abilities.DASH])
-	check("the west shelf: also with the dash straight up from the lookout", await _dash_up(-155.6, 30.0, 12.6, "right"))
+	check("the west shelf: also with the dash straight up from the lookout", await _dash_up(-467.6, 63.0, 45.6, "right"))
 	# nor from above: the walls next to them can't be climbed
 	_only([Abilities.TENTACLE, Abilities.WALL_CLING, Abilities.DASH])
-	for wall: Array in [["left", -173.0, 36.0], ["right", -11.5, 37.0], ["right", 172.0, 26.0]]:
+	for wall: Array in [["left", -520.0, 70.0, 45.0], ["right", -37.5, 111.0, 54.0], ["right", 521.0, 78.0, 65.0]]:
 		var highest := INF
 		await _put(wall[1], wall[2])
 		Input.action_press("move_" + wall[0])
@@ -284,7 +429,7 @@ func _left_of_the_cave() -> void:
 			highest = minf(highest, _tile().y)
 			_player().health = _player().max_health
 		_let_go()
-		check("no way up the cliff at %d (%.0f)" % [wall[1], highest], highest > 12.0)
+		check("no way up the cliff at %d (%.0f)" % [wall[1], highest], highest > wall[3])
 
 
 ## Ways around the abilities that testers found.
@@ -292,7 +437,7 @@ func _no_ways_around() -> void:
 	print("  -- no ways around --")
 	_only([Abilities.TENTACLE, Abilities.WALL_CLING, Abilities.DASH])
 	var held: Array[int] = []
-	for x: int in [-150, -120, -81, -40, 10, 60, 86, 120, 160]:
+	for x: int in [-450, -360, -245, -120, 30, 180, 262, 360, 480]:
 		await _put(x, 5.0)
 		Input.action_press("move_up")
 		_player().global_position = Vector2(x + 0.5, 1.0) * TILE + Vector2(0, 24)
@@ -309,21 +454,21 @@ func _no_ways_around() -> void:
 	_only([Abilities.TENTACLE, Abilities.WALL_CLING])
 	var hung := 0
 	for try in 6:
-		await _put(-147.0, 30.0)
+		await _put(-468.0, 63.0)
 		Input.action_press("jump")
 		if try % 2 == 0:
-			Input.action_press("move_left")
+			Input.action_press("move_right")
 		await frames(16 + try * 4)
 		Input.action_press("move_up")
 		await tap("arm_1")
 		await frames(20)
-		hung += int(_tile().y < 24.5 or _player().state in [Player.State.HANG, Player.State.CEILING])
+		hung += int(_tile().y < 57.0 or _player().state in [Player.State.HANG, Player.State.CEILING])
 	_let_go()
 	check("nothing hangs down from the west shelf to climb up by (%d)" % hung, hung == 0)
 	var ray := (load("res://enemies/manta.tscn") as PackedScene).instantiate() as Manta
-	ray.position = Vector2(-100, 29.5) * TILE
+	ray.position = Vector2(-318, 84) * TILE
 	_level().add_child(ray)
-	await _put(-100.0, 27.0)
+	await _put(-318.0, 80.0)
 	var top := INF
 	_player()._invuln_t = 60.0
 	for i in 400:
@@ -333,18 +478,18 @@ func _no_ways_around() -> void:
 			ray.take_hit(1, Vector2.DOWN)
 		await get_tree().physics_frame
 		top = minf(top, ray.global_position.y / TILE)
-	check("an angry manta is no lift to the island (row %.1f)" % top, top > 26.0)
+	check("an angry manta is no lift to the island (row %.1f)" % top, top > 80.0)
 	ray.free()
 	_player()._invuln_t = 0.0
-	await _put(-33.0, 57.0)
+	await _put(-95.0, 171.0)
 	Input.action_press("move_left")
-	for i in 400:
+	for i in 1200:
 		_press("jump", i % 45 > 24)
 		await get_tree().physics_frame
-		if _tile().x < -47.0:
+		if _tile().x < -150.0:
 			break
 	_let_go()
-	check("along the sea floor below the platform (%.0f, %.0f)" % [_tile().x, _tile().y], _tile().x < -47.0)
+	check("along the sea floor through the kelp (%.0f, %.0f)" % [_tile().x, _tile().y], _tile().x < -150.0)
 
 
 # ---------------------------------------------------------------- coral
@@ -358,7 +503,7 @@ func _coral() -> void:
 		coral.form = form as Coral.Form
 		coral.size = [Vector2(170, 230), Vector2(190, 200), Vector2(120, 200), Vector2(150, 110)][form]
 		coral.look = 1
-		coral.position = ground.position + Vector2(-190, -900)
+		coral.position = ground.position + Vector2(-190, -460)
 		_level().add_child(coral)
 		await frames(2)
 		_player().global_position = coral.global_position + Vector2(-coral.size.x * 0.5 - 30.0, -coral.size.y * 0.35)
@@ -453,7 +598,7 @@ func _dash_up(from: float, row: float, turn: float, side: String) -> bool:
 
 
 func _ground(x: float) -> float:
-	for y in range(2, 60):
+	for y in range(2, 190):
 		if _level().terrain.kind_at(Vector2(x, y + 0.5) * TILE) == "solid":
 			return y
 	return 0.0
@@ -490,6 +635,8 @@ func _only(have: Array[StringName]) -> void:
 
 ## No enemies, nothing to eat: only the way.
 func _peace() -> void:
+	for group: String in ["Enemies", "Snacks"]:
+		(_level().get_node(group) as Nearby).clear()
 	for kind: String in ["Creature", "Snack", "Pickup"]:
 		for thing in _level().find_children("*", kind, true, false):
 			if thing.name != "PickupShield":

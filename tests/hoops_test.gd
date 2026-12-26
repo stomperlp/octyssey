@@ -16,6 +16,8 @@ func _ready() -> void:
 	await _always_possible()
 	await _challenge()
 	await _points()
+	await _special()
+	await _several()
 	await _secret()
 	await _quitting()
 	finish()
@@ -95,7 +97,7 @@ func _always_possible() -> void:
 		if best < 0.15:
 			bad.append("%s (%.2f)" % [hoop.name, best])
 	check("the challenge can be done without jumping %s" % [bad], bad.is_empty())
-	var last := Vector2.INF
+	var last: Array[Vector2] = []
 	var shares: Array[float] = []
 	for n in 150:
 		var hoop := maker.make(n, last)
@@ -104,12 +106,72 @@ func _always_possible() -> void:
 		shares.append(share)
 		if share <= 0.0 or hoop.time_limit < 6.9 or not HoopRoom.HOOP_AREA.has_point(hoop.position):
 			bad.append("%d (%.2f)" % [n, share])
-		last = hoop.position
+		last = [hoop.position]
 		hoop.free()
 	check("150 made-up ones can all be hit %s" % [bad], bad.is_empty())
 	var early: float = shares.slice(0, 15).reduce(func(a: float, b: float) -> float: return a + b) / 15.0
 	var late: float = shares.slice(100).reduce(func(a: float, b: float) -> float: return a + b) / 50.0
 	check("...and they get harder: a well aimed throw hits %d %% of the time at first, %d %% later" % [early * 100, late * 100], late < early - 0.1)
+
+
+	for kind: Hoop.Kind in [Hoop.Kind.GREEN, Hoop.Kind.RED]:
+		bad.clear()
+		for n in range(0, 150, 3):
+			var hoop := maker.make(n, last, kind)
+			room.add_child(hoop)
+			if HoopMaker.share_of_hits(hoop, maker.path(hoop.way["from"] - Vector2(0, hoop.way["lift"]), hoop.way["aim"])) <= 0.0:
+				bad.append(str(n))
+			last = [hoop.position]
+			hoop.free()
+		check("so can the %s ones %s" % ["green" if kind == Hoop.Kind.GREEN else "red", bad], bad.is_empty())
+	_ideal_player(maker)
+
+
+## Several at once: somebody who goes for the nearest one, unless another would close meanwhile, and
+## needs as long as HoopMaker thinks, must be able to get them all.
+func _ideal_player(maker: HoopMaker) -> void:
+	var closed := {2: 0, 3: 0, 4: 0}
+	var tight := {2: INF, 3: INF, 4: INF}
+	for game in 6:
+		for many: int in [2, 3, 4]:
+			var there: Array[Dictionary] = []  # hoop, left
+			var at := Vector2(640, FLOOR)
+			for n in range(HoopRoom.MORE_AT[many - 2], HoopRoom.MORE_AT[many - 2] + 21):
+				while there.size() < many:
+					var others: Array[Vector2] = []
+					for one in there:
+						others.append(one["hoop"].position)
+					var hoop := maker.make(n, others, Hoop.Kind.PLAIN, many)
+					there.append({"hoop": hoop, "left": hoop.time_limit})
+				there.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["left"] < b["left"])
+				var next := there[0]
+				for one in there:
+					var there_by := _takes(at, one)
+					if there_by < _takes(at, next) and there.all(func(o: Dictionary) -> bool:
+							return o == one or minf(o["left"] - there_by + o["hoop"].time_limit * HoopRoom.TIME_BACK, o["hoop"].time_limit) > _takes(one["hoop"].way["from"], o) and o["left"] > there_by):
+						next = one
+				there.erase(next)
+				var takes := _takes(at, next)
+				at = next["hoop"].way["from"]
+				tight[many] = minf(tight[many], next["left"] - takes)
+				closed[many] += int(next["left"] < takes)
+				next["hoop"].free()
+				for one: Dictionary in there.duplicate():
+					one["left"] -= takes
+					if one["left"] <= 0.0:
+						closed[many] += 1
+						one["hoop"].free()
+						there.erase(one)
+					else:
+						one["left"] = minf(one["left"] + one["hoop"].time_limit * HoopRoom.TIME_BACK, one["hoop"].time_limit)
+			for one in there:
+				one["hoop"].free()
+	check("two, three and four at once can all be got in time (closed: %s of 126 each, tightest %s s)" % [closed, tight],
+		closed.values().all(func(c: int) -> bool: return c == 0))
+
+
+func _takes(at: Vector2, one: Dictionary) -> float:
+	return HoopMaker.time_between(at, one["hoop"].way["from"])
 
 
 func _path_error(maker: HoopMaker) -> float:
@@ -215,14 +277,18 @@ func _points() -> void:
 	await _talk(0)
 	check("after winning you play for points, for free", _level().mode == HoopRoom.Mode.POINTS and Game.pearls == 33)
 	check("...with Shelby to beat", "Shelby: 40" in _level()._counter.text)
-	var places := {}
-	for i in 17:
+	var last := Vector2.INF
+	var nearest := INF
+	while _level().hits < 17:
 		await until(func() -> bool: return _level().hoop != null)
-		places[_level().hoop.position] = true
+		if last != Vector2.INF:
+			nearest = minf(nearest, last.distance_to(_level().hoop.home()))
+		last = _level().hoop.home()
 		await _hit()
-	check("...as long as you like, each somewhere else", _level().hits == 17 and places.size() == 17)
-	for i in 3:
-		await _let_close()
+	check("...as long as you like, each well away from the last one (%.0f px)" % nearest, _level().hits == 17 and nearest > HoopMaker.APART_AT_LEAST)
+	for i in _level().chances + 1:  # (one of them may be green)
+		if _level().mode != HoopRoom.Mode.NONE:
+			await _let_close()
 	check("your score goes on the board (%s)" % _board(), _board() == "Pia 86, Shelby 40, Old Tusk 27, You 17, Bo 8")
 	await frames(70)
 	check("the used ones are gone", get_tree().get_nodes_in_group("hoops").size() == 20)
@@ -248,6 +314,125 @@ func _points() -> void:
 	await frames(60)
 	check("continuing brings them back", Game.pearls == pearls and _board().contains("You 17") and Game.recall(&"hoops_won", false))
 	Game._real_game = false
+
+
+## Green after every four in a row, red on the primes.
+func _special() -> void:
+	_level().start(HoopRoom.Mode.POINTS)
+	for i in 3:
+		await _hit()
+	await until(func() -> bool: return _level().hoop != null)
+	check("three in a row: nothing special yet", _level().hoop.kind == Hoop.Kind.PLAIN)
+	var plain := _level().hoop.size
+	await _hit()
+	await until(func() -> bool: return _level().hoop != null)
+	var green := _level().hoop
+	check("four in a row: a green one, and smaller (%.2f, before %.2f)" % [green.size, plain], green.kind == Hoop.Kind.GREEN and green.size < plain * 0.8 and _awake() == 1)
+	await _miss()
+	check("missing it only costs time", _level().row == 4 and _level().chances == 3 and _level().hoop == green and green.time_left < green.time_limit - 1.0)
+	await _let_close()
+	check("letting it close costs nothing", _level().row == 4 and _level().chances == 3 and _level().hits == 4)
+	await until(func() -> bool: return _level().hoop != null)
+	check("...and then it goes on as usual", _level().hoop.kind == Hoop.Kind.PLAIN and _level().hoop.number == 5)
+	for i in 4:
+		await _hit()
+	await until(func() -> bool: return _level().hoop != null)
+	check("eight in a row: another one", _level().hoop.kind == Hoop.Kind.GREEN and _level().hits == 8)
+	await _hit()
+	check("hit it: one more chance, but it's no hoop on the board", _level().chances == 4 and _level().hits == 8 and _level().row == 8 and "4 chances" in _level()._counter.text)
+	_level()._finish(false)
+
+	var primes: Array[int] = []
+	for i in 40:
+		if i > HoopRoom.RED_AFTER and HoopRoom.is_prime(i):
+			primes.append(i)
+	check("the primes: %s" % [primes], primes == [11, 13, 17, 19, 23, 29, 31, 37])
+	_level().start(HoopRoom.Mode.POINTS)
+	await _skip_to(6)
+	var red: Array[int] = []
+	var sizes := {}
+	while _level().hits < 24:
+		await until(func() -> bool: return _level().hoop != null)
+		var one := _level().hoop
+		if one.kind == Hoop.Kind.RED:
+			red.append(one.number)
+		sizes[one.kind] = one.size
+		await _hit()
+	check("red ones are number %s" % [red], red == [11, 13, 17, 19, 23])
+	check("...and bigger (%s)" % [sizes], sizes[Hoop.Kind.RED] > sizes[Hoop.Kind.PLAIN] * 1.3)
+	_level()._finish(false)
+
+
+## Later there are two, three and four at once.
+func _several() -> void:
+	for i in 3:
+		_level().start(HoopRoom.Mode.POINTS)
+		await _skip_to(HoopRoom.MORE_AT[i] - 1)
+		await frames(170)
+		check("before number %d: %d at once" % [HoopRoom.MORE_AT[i], i + 1], _awake() == i + 1)
+		await _hit()
+		await frames(200)
+		check("from %d on: %d" % [_level().hits, _awake()], _awake() == i + 2 and _level().hits == HoopRoom.MORE_AT[i])
+		var apart := INF
+		for a in _level().hoops:
+			for b in _level().hoops:
+				if a != b:
+					apart = minf(apart, a.home().distance_to(b.home()))
+		check("...not on top of each other (%.0f px)" % apart, apart > 100.0)
+		if i < 2:
+			_level()._finish(false)
+			await frames(70)
+
+	# --- four at once now
+	var room := _level()
+	for one in room.hoops:
+		one.time_left = one.time_limit * 0.3
+	var others := room.hoops.slice(1)
+	var homes := others.map(func(h: Hoop) -> Vector2: return h.home())
+	var gone := room.hoops[0]
+	room._on_scored(null, gone)
+	check("hit one, and the others get half their time back",
+		others.all(func(h: Hoop) -> bool: return is_equal_approx(h.time_left, h.time_limit * 0.8)) and room.hoops == others)
+	others[0].gain_time(100.0)
+	check("...but never more than they started with", others[0].time_left == others[0].time_limit)
+	await frames(60)
+	check("they stay where they are, and a new one comes", room.hoops.size() == 4 and room.hoops.slice(0, 3) == others
+		and others.map(func(h: Hoop) -> Vector2: return h.home()) == homes)
+
+	# --- a miss
+	var near := room.hoops[2]
+	for one in room.hoops:
+		one.set_physics_process(false)
+	room.row = 3
+	var before := room.hoops.map(func(h: Hoop) -> float: return h.time_left)
+	var pebble := _pebble(near.global_position + near.global_transform.y.normalized() * 45.0)
+	pebble.throw(Vector2(0, 30))
+	await until(func() -> bool: return not pebble.is_flying(), 200)
+	await frames(3)
+	pebble.queue_free()
+	var lost: Array[int] = []
+	for i in room.hoops.size():
+		if room.hoops[i].time_left < before[i]:
+			lost.append(i)
+	check("a miss costs only one of them its time (%s)" % [lost], lost.size() == 1 and room.row == 0)
+	for one in room.hoops:
+		one.set_physics_process(true)
+
+	# --- one closes
+	var chances := room.chances
+	var number := room.hoops[1].number
+	var numbers := room.hoops.map(func(h: Hoop) -> int: return h.number)
+	room.hoops[1].time_left = 0.01
+	await frames(60)
+	check("one that closes costs one chance, and its number comes again (%d)" % number, room.chances == chances - 1 and room.hoops.size() == 4
+		and room.hoops[3].number == number and numbers.max() == room.hoops.map(func(h: Hoop) -> int: return h.number).max())
+	room.chances = 1
+	room.hoops[0].time_left = 0.01
+	room.hoops[1].time_left = 0.01
+	await frames(5)
+	check("the last chance gone: all of them go", room.mode == HoopRoom.Mode.NONE and room.hoops.is_empty() and _awake() == 0 and room.chances == 0)
+	Game.remember(&"hoop_record", 17)
+	await frames(70)
 
 
 func _secret() -> void:
@@ -317,7 +502,7 @@ func _quitting() -> void:
 	Game.save_at(_level().get_node("SaveHoops"))
 	_level().start(HoopRoom.Mode.POINTS)
 	await frames(90)
-	_level()._on_scored(null)
+	_level()._on_scored(null, _level().hoop)
 	check("a game is on", _level().hits == 1 and not (_level().get_node("SaveHoops") as SavePoint).on)
 	Game.to_title()
 	await frames(60)
@@ -335,14 +520,13 @@ func _hit() -> void:
 	await until(func() -> bool: return _level().hoop != null)
 	await frames(3)
 	var hoop := _level().hoop
-	var before := _level().hits
 	var along := hoop.global_transform.x.normalized()
 	for attempt in 6:
 		var pebble := _pebble(hoop.global_position - along * 40.0)
 		pebble.throw(along * 720.0)
 		await frames(12)
 		pebble.queue_free()
-		if _level().hits > before:
+		if not hoop.awake:
 			return
 	print("  (couldn't hit %s)" % hoop.name)
 
@@ -352,6 +536,8 @@ func _skip_to(count: int) -> void:
 	await until(func() -> bool: return _level().hoop != null)
 	_level().hits = count
 	_level().row = 0
+	for one in _level().hoops:
+		one.number = count + 1
 	_level()._update_counter()
 
 

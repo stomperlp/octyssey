@@ -14,7 +14,7 @@ var here := Vector2i.ZERO  ## the tile you're in, counted from the room's top le
 var _level: Level
 var _room: Dictionary
 var _origin := Vector2i.ZERO
-var _rock := {}  # tile -> true
+var _terrain: Terrain
 var _looked_at := Vector2i.MAX
 var _wait := 0.0
 
@@ -29,10 +29,7 @@ func _ready() -> void:
 	var area := _level.terrain.get_used_rect()
 	_origin = area.position
 	_room = WorldMap.enter(_level.scene_file_path.get_file(), _level.title, area.size)
-	var cells := _level.terrain.cells_by_kind()
-	for kind: String in ["solid", "slick"]:
-		for cell: Vector2i in cells[kind]:
-			_rock[cell - _origin] = true
+	_terrain = _level.terrain
 
 
 func _physics_process(delta: float) -> void:
@@ -49,7 +46,7 @@ func _look() -> void:
 	var size: Vector2i = _room["size"]
 	var view := Rect2i(here - REACH, REACH * 2 + Vector2i.ONE).intersection(Rect2i(Vector2i.ZERO, size))
 	var shut := _shut()
-	if not view.has_point(here) or _rock.has(here):
+	if not view.has_point(here) or _terrain.is_rock(here + _origin):
 		return
 	var found := {here: true}
 	var tiles: Array[Vector2i] = [here]
@@ -57,7 +54,7 @@ func _look() -> void:
 	while next < tiles.size():
 		for way in NEIGHBORS:
 			var tile := tiles[next] + way
-			if not found.has(tile) and view.has_point(tile) and not _rock.has(tile) and not shut.has(tile):
+			if not found.has(tile) and view.has_point(tile) and not _terrain.is_rock(tile + _origin) and not shut.has(tile):
 				found[tile] = true
 				tiles.append(tile)
 		next += 1

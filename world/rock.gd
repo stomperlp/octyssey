@@ -33,6 +33,10 @@ func throw_speed_mult() -> float:
 	return 1.1
 
 
+func throw_charge_time() -> float:
+	return 0.5
+
+
 func half_size() -> Vector2:
 	return Vector2(SIZE, SIZE)
 

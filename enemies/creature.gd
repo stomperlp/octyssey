@@ -26,6 +26,7 @@ const GET_GOING := 14.0  # how readily it walks on after a knock
 # Per weight class, TINY to HUGE
 const ARMS_NEEDED: Array[int] = [1, 1, 2, 3, 4]
 const THROW_SPEED: Array[float] = [1.0, 0.85, 0.65, 0.5, 0.0]  # share of the player's throw speed
+const THROW_CHARGE: Array[float] = [0.0, 0.3, 0.45, 0.6, 0.0]  # seconds to wind up for a full throw. Tiny ones are as light as a pebble
 const SNACKS_DROPPED: Array[int] = [1, 2, 3, 5, 8]
 const THROW_FLIGHT := 0.25  # a flat throw flies straight this long before it drops
 const LANDING_DAZE := 0.45
@@ -209,8 +210,9 @@ func take_hit(damage: int, dir: Vector2) -> void:
 	if dir.x != 0.0:
 		velocity.x = dir.x * 320.0
 		_knock_t = 0.15
+	if absf(dir.x) >= 0.5:
 		if not is_on_floor():
-			velocity.y = minf(velocity.y, -air_knock_up)  # juggle: keep airborne enemies up
+			velocity.y = minf(velocity.y, -air_knock_up) + minf(dir.y, 0.0) * 120.0  # juggle: keep airborne enemies up
 	elif dir.y < 0.0:
 		velocity.y = -250.0
 
@@ -287,6 +289,10 @@ func grip_mult() -> float:
 
 func throw_speed_mult() -> float:
 	return THROW_SPEED[weight] * _fought(1.0)
+
+
+func throw_charge_time() -> float:
+	return THROW_CHARGE[weight]
 
 
 ## The player's shield stopped our hit: bounce off (unless we're too big to budge).

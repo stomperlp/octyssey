@@ -33,19 +33,19 @@ polygon = PackedVector2Array(64, 640, 1216, 640, 1216, 650, 64, 650)
 
 [node name="HerSide" type="Polygon2D" parent="Paint"]
 color = Color(0.62, 0.33, 0.24, 1)
-polygon = PackedVector2Array(64, 640, 470, 640, 470, 650, 64, 650)
+polygon = PackedVector2Array(64, 640, 590, 640, 590, 650, 64, 650)
 
 [node name="YourSide" type="Polygon2D" parent="Paint"]
 color = Color(0.62, 0.33, 0.24, 1)
-polygon = PackedVector2Array(810, 640, 1216, 640, 1216, 650, 810, 650)
+polygon = PackedVector2Array(690, 640, 1216, 640, 1216, 650, 690, 650)
 
 [node name="HerLine" type="Polygon2D" parent="Paint"]
 color = Color(0.95, 0.93, 0.85, 1)
-polygon = PackedVector2Array(467, 639, 473, 639, 473, 652, 467, 652)
+polygon = PackedVector2Array(587, 639, 593, 639, 593, 652, 587, 652)
 
 [node name="YourLine" type="Polygon2D" parent="Paint"]
 color = Color(0.95, 0.93, 0.85, 1)
-polygon = PackedVector2Array(807, 639, 813, 639, 813, 652, 807, 652)
+polygon = PackedVector2Array(687, 639, 693, 639, 693, 652, 687, 652)
 
 [node name="ScoreBoard" parent="." instance=ExtResource("score_board")]
 position = Vector2(640, 230)
@@ -62,11 +62,10 @@ label = "Back to the hoops"
 position = Vector2(480, 640)
 
 [node name="HerBasket" parent="." instance=ExtResource("basket")]
-position = Vector2(110, 464)
+position = Vector2(270, 464)
 
 [node name="YourBasket" parent="." instance=ExtResource("basket")]
-position = Vector2(1170, 464)
-scale = Vector2(-1, 1)
+position = Vector2(1010, 464)
 ring_color = Color(0.98, 0.45, 0.72, 1)
 
 [node name="Arc" type="Node2D" parent="."]

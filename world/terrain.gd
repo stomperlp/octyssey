@@ -26,23 +26,27 @@ const EDGE_COLORS := {
 	"slick": Color(0.45, 0.95, 0.75),
 }
 
-var _edges: Node2D
+const PATCH := 32  # tiles. The light edges are drawn in patches this big, so only those in view cost anything
+const NOTHING := 0  # in the grid; otherwise 1 + the number of its kind in KINDS
+
+var _patches := {}  # Vector2i -> Node2D
+var _grid: PackedByteArray = []  # what each tile is, row by row (only in the game, where nothing's painted)
+var _used := Rect2i()
 
 
 func _ready() -> void:
-	# Light strip on top of exposed surfaces so platforms read clearly.
-	# Drawn on an internal child so it sits above the tiles.
-	_edges = Node2D.new()
-	_edges.draw.connect(_draw_edges)
-	add_child(_edges, false, Node.INTERNAL_MODE_BACK)
-	if not Engine.is_editor_hint():
-		_build_collision()
+	if Engine.is_editor_hint():
+		_make_patches(get_used_cells())
+		return
+	_read_grid()
+	_make_patches([])
+	_build_collision()
 
 
 ## Called by Godot whenever tiles are painted or erased.
-func _update_cells(_coords: Array[Vector2i], _forced_cleanup: bool) -> void:
-	if _edges != null:
-		_edges.queue_redraw()
+func _update_cells(coords: Array[Vector2i], _forced_cleanup: bool) -> void:
+	if Engine.is_editor_hint() and is_node_ready():
+		_make_patches(coords)
 
 
 ## The level's area in pixels, relative to this node.
@@ -62,97 +66,156 @@ func _tile_size() -> Vector2:
 	return Vector2(tile_set.tile_size)
 
 
-## Every painted cell, grouped by kind: { kind: { cell: true } }
-func cells_by_kind() -> Dictionary:
-	var cells := {}
-	for kind in KINDS:
-		cells[kind] = {}
+## Is this tile rock? (Only in the game.)
+func is_rock(cell: Vector2i) -> bool:
+	if not _used.has_point(cell):
+		return false
+	var kind := _grid[(cell.y - _used.position.y) * _used.size.x + cell.x - _used.position.x]
+	return kind == 1 or kind == 2  # solid, slick
+
+
+## A big room has 200,000 tiles, so this and what follows is written to be quick.
+func _read_grid() -> void:
+	_used = get_used_rect()
+	_grid.clear()
+	_grid.resize(_used.size.x * _used.size.y)
+	var kinds := {}  # tile in the tileset -> its number in KINDS + 1
+	var wide := _used.size.x
+	var left := _used.position.x
+	var top := _used.position.y
 	for cell in get_used_cells():
-		var data := get_cell_tile_data(cell)
-		var kind: String = data.get_custom_data(KIND_DATA) if data != null else ""
-		if cells.has(kind):
-			cells[kind][cell] = true
-		elif not Engine.is_editor_hint():
-			push_warning("Terrain tile at %s has no valid kind (\"%s\"), so it has no collision" % [cell, kind])
-	return cells
+		var tile := get_cell_atlas_coords(cell)
+		if not kinds.has(tile):
+			var data := get_cell_tile_data(cell)
+			kinds[tile] = KINDS.find(data.get_custom_data(KIND_DATA) if data != null else "") + 1
+			if kinds[tile] == NOTHING:
+				push_warning("The terrain tile at %s has no valid kind, so it has no collision" % cell)
+		_grid[(cell.y - top) * wide + cell.x - left] = kinds[tile]
 
 
-## Horizontal runs of touching cells, as one-row rects, top to bottom.
-func _rows(cells: Dictionary) -> Array[Rect2i]:
-	var rows: Array[Rect2i] = []
-	for cell in _sorted(cells):
-		if not rows.is_empty() and rows[-1].position.y == cell.y and rows[-1].end.x == cell.x:
-			rows[-1] = rows[-1].grow_side(SIDE_RIGHT, 1)
-		else:
-			rows.append(Rect2i(cell, Vector2i.ONE))
-	return rows
+## All cells of one kind as as few rectangles as possible (fewer seams to snag on). With
+## `rows`, each is only one tile high.
+func _rects(kind: String, rows := false) -> Array[Rect2i]:
+	var want := KINDS.find(kind) + 1
+	var out: Array[Rect2i] = []
+	var above := {}  # Vector2i(from, to) -> which of `out` ends right above
+	var wide := _used.size.x
+	for y in _used.size.y:
+		var row := _grid.slice(y * wide, (y + 1) * wide)
+		var here := {}
+		var x := row.find(want)
+		while x >= 0:
+			var end := x + 1
+			while end < wide and row[end] == want:
+				end += 1
+			var run := Vector2i(x, end)
+			if not rows and above.has(run):
+				out[above[run]].size.y += 1
+				here[run] = above[run]
+			else:
+				here[run] = out.size()
+				out.append(Rect2i(_used.position + Vector2i(x, y), Vector2i(end - x, 1)))
+			x = row.find(want, end)
+		above = here
+	return out
 
 
-## Merges cells into as few rectangles as possible (fewer seams to snag on).
-func _blocks(cells: Dictionary) -> Array[Rect2i]:
-	var blocks: Array[Rect2i] = []
-	var free := cells.duplicate()
-	for cell in _sorted(cells):
-		if not free.has(cell):
-			continue
-		var block := Rect2i(cell, Vector2i.ONE)
-		while free.has(Vector2i(block.end.x, cell.y)):
-			block.size.x += 1
-		while range(block.position.x, block.end.x).all(func(x: int) -> bool: return free.has(Vector2i(x, block.end.y))):
-			block.size.y += 1
-		for y in range(block.position.y, block.end.y):
-			for x in range(block.position.x, block.end.x):
-				free.erase(Vector2i(x, y))
-		blocks.append(block)
-	return blocks
+# ---------------------------------------------------------------- the light edges
+
+## A light strip on top of whatever you can stand on, so it reads clearly.
+func _make_patches(changed: Array[Vector2i]) -> void:
+	var dirty := {}
+	if Engine.is_editor_hint():
+		for cell in changed:
+			dirty[_patch_of(cell)] = true
+			dirty[_patch_of(cell + Vector2i.DOWN)] = true
+	else:
+		var from := _patch_of(_used.position)
+		var to := _patch_of(_used.end - Vector2i.ONE)
+		for y in range(from.y, to.y + 1):
+			for x in range(from.x, to.x + 1):
+				dirty[Vector2i(x, y)] = true
+	for patch: Vector2i in dirty:
+		if not _patches.has(patch):
+			var edges := Node2D.new()
+			edges.draw.connect(_draw_edges.bind(edges, patch))
+			add_child(edges, false, Node.INTERNAL_MODE_BACK)  # above the tiles
+			_patches[patch] = edges
+		(_patches[patch] as Node2D).queue_redraw()
 
 
-## Cells in reading order: row by row, left to right.
-func _sorted(cells: Dictionary) -> Array[Vector2i]:
-	var sorted: Array[Vector2i] = []
-	sorted.assign(cells.keys())
-	sorted.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
-		return a.x < b.x if a.y == b.y else a.y < b.y)
-	return sorted
+func _patch_of(cell: Vector2i) -> Vector2i:
+	return Vector2i((Vector2(cell) / PATCH).floor())
 
 
-func _draw_edges() -> void:
-	if tile_set == null:
-		return
+func _draw_edges(on: Node2D, patch: Vector2i) -> void:
 	var tile := _tile_size()
-	var top := get_used_rect().position.y
-	var cells := cells_by_kind()
-	for kind: String in EDGE_COLORS:
-		var exposed := {}
-		for cell: Vector2i in cells[kind]:
-			if cell.y > top and not cells[kind].has(cell + Vector2i.UP):
-				exposed[cell] = true
-		for row in _rows(exposed):
-			_edges.draw_rect(Rect2(Vector2(row.position) * tile, Vector2(row.size.x * tile.x, EDGE_THICKNESS)), EDGE_COLORS[kind])
+	var top := get_used_rect().position.y if _grid.is_empty() else _used.position.y
+	for y in range(patch.y * PATCH, (patch.y + 1) * PATCH):
+		if y <= top:
+			continue
+		var from := 0
+		var last := ""
+		for x in range(patch.x * PATCH, (patch.x + 1) * PATCH + 1):
+			var kind := ""
+			if x < (patch.x + 1) * PATCH:
+				kind = _kind_of(Vector2i(x, y))
+				if not EDGE_COLORS.has(kind) or _kind_of(Vector2i(x, y - 1)) == kind:
+					kind = ""
+			if kind != last:
+				if last != "":
+					on.draw_rect(Rect2(from * tile.x, y * tile.y, (x - from) * tile.x, EDGE_THICKNESS), EDGE_COLORS[last])
+				from = x
+				last = kind
+
+
+func _kind_of(cell: Vector2i) -> String:
+	if not _grid.is_empty():
+		if not _used.has_point(cell):
+			return ""
+		var kind := _grid[(cell.y - _used.position.y) * _used.size.x + cell.x - _used.position.x]
+		return KINDS[kind - 1] if kind != NOTHING else ""
+	var data := get_cell_tile_data(cell)
+	return data.get_custom_data(KIND_DATA) if data != null else ""
 
 
 # ---------------------------------------------------------------- collision
 
 func _build_collision() -> void:
 	var tile := _tile_size()
-	var cells := cells_by_kind()
-	for block in _blocks(cells["solid"]):
+	for block in _rects("solid"):
 		_add_block(block, Player.LAYER_WORLD)
-	for block in _blocks(cells["slick"]):
+	for block in _rects("slick"):
 		_add_block(block, Player.LAYER_SLICK)
-	for up: Vector2i in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
-		var these := {}
-		for cell: Vector2i in cells["spikes"]:
-			if _points_to(cell) == up:
-				these[cell] = true
-		for block in _blocks(these) if up.x != 0 else _rows(these):
-			_add_spikes(Rect2(Vector2(block.position) * tile, Vector2(block.size) * tile), up)
-	for row in _rows(cells["plank"]):
+	_add_all_spikes()
+	for row in _rects("plank", true):
 		_add_plank(Rect2(Vector2(row.position) * tile, Vector2(row.size) * tile))
-	for cell in _sorted(cells["hook"]):
-		var circle := CircleShape2D.new()
-		circle.radius = HOOK_GRAB_RADIUS
-		_add_body(circle, (Vector2(cell) + Vector2(0.5, 0.5)) * tile, Player.LAYER_HOOKS)
+	for row in _rects("hook", true):
+		for x in range(row.position.x, row.end.x):
+			var circle := CircleShape2D.new()
+			circle.radius = HOOK_GRAB_RADIUS
+			_add_body(circle, Vector2(x + 0.5, row.position.y + 0.5) * tile, Player.LAYER_HOOKS)
+
+
+## Rows of them, or columns if they stick out of a wall.
+func _add_all_spikes() -> void:
+	var tile := _tile_size()
+	var strips := {}  # cell -> the strip it belongs to
+	for row in _rects("spikes", true):
+		for x in range(row.position.x, row.end.x):
+			var cell := Vector2i(x, row.position.y)
+			var up := _points_to(cell)
+			var before := cell - (Vector2i.RIGHT if up.x == 0 else Vector2i.DOWN)
+			var strip: Array = strips.get(before, [])  # [area, up]
+			if strip.is_empty() or strip[1] != up:
+				strip = [Rect2i(cell, Vector2i.ONE), up]
+			else:
+				strips.erase(before)
+				strip[0] = (strip[0] as Rect2i).merge(Rect2i(cell, Vector2i.ONE))
+			strips[cell] = strip
+	for strip: Array in strips.values():
+		var area: Rect2i = strip[0]
+		_add_spikes(Rect2(Vector2(area.position) * tile, Vector2(area.size) * tile), strip[1])
 
 
 func _add_block(block: Rect2i, layer: int) -> void:

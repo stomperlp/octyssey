@@ -50,6 +50,14 @@ func _enter_tree() -> void:
 	_start.call_deferred()
 
 
+## Right before Godot saves: what's in a Nearby is only made when you get close to it.
+func _apply_changes() -> void:
+	var room := EditorInterface.get_edited_scene_root()
+	if room != null:
+		for group: Node in room.find_children("*", "Nearby", true, false):
+			group.call("mark")
+
+
 func _exit_tree() -> void:
 	if _bar != null:
 		remove_control_from_container(CONTAINER_CANVAS_EDITOR_MENU, _bar)

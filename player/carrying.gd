@@ -5,13 +5,18 @@ extends Node
 ## behind a corner. Its numbers are on the Player node, under "Carrying" and "Eating".
 
 const State := Player.State
+const HOLDS_IN := [State.NORMAL, State.CLING, State.CEILING, State.LEAN, State.SPAN, State.CORNER, State.GRAPPLE, State.HANG, State.LATCH, State.HEALING]
+const THROWN_TOOL := preload("res://world/thrown_tool.tscn")
 const TRAIL_STEP := 10.0
 const TRAIL_LENGTH := 30
 const LEAD_SIZE := Vector2(9, 9)  # half of the gap it looks for; bigger things slide around the edges
 const SEPARATE_SPEED := 900.0  # how fast carried things are pushed off each other
 const MEAL_COMING := 0.3  # seconds: a weak creature we just grabbed is on its way to our mouth
+const PAT_TIME := 0.07  # the ball stays on your arm this long between two bounces
 const EAT_BITE_TIME := 0.22  # a chomp (squash + flash) this often while eating
 
+var charge := ThrowCharge.new()
+var tools_out := {}  # tool -> the ThrownTool it is right now
 var _grab_counter := 0
 var _trail: PackedVector2Array = []  # where we were lately, newest first
 var _snack_query := PhysicsShapeQueryParameters2D.new()
@@ -24,6 +29,8 @@ var _lead_query := PhysicsShapeQueryParameters2D.new()
 
 
 func _ready() -> void:
+	charge.name = "ThrowCharge"
+	_player.add_child.call_deferred(charge)
 	_snack_query.collision_mask = Player.LAYER_SNACKS
 	_room_query.shape = _room_shape
 	_room_query.collision_mask = Player.SOLID
@@ -53,6 +60,8 @@ func attach(arm: Arm, target: Node2D) -> void:
 	arm.near = _player.global_position.distance_to(target.global_position)
 	arm.pull_t = 0.0
 	arm.eat_t = 0.0
+	arm.charge_t = -1.0
+	arm.clicks = 0
 	_grab_counter += 1
 	arm.grab_order = _grab_counter
 	for other in arms_on(target):
@@ -102,18 +111,18 @@ func meal() -> Node2D:
 			continue
 		if arm.eat_t > 0.0:
 			return arm.held
-		if arm.held.call("can_be_eaten") and is_carried(arm.held) and (first == null or arm.grab_order < order):
+		if arm.held.call("can_be_eaten") and charging(arm.held) == null and is_carried(arm.held) and (first == null or arm.grab_order < order):
 			first = arm.held
 			order = arm.grab_order
 	return first
 
 
 ## Everything our arms are on that takes up room, in the order it was grabbed.
-## Snacks and items don't count: they go straight to you.
+## What goes straight to you doesn't count.
 func _grabbed() -> Array[Node2D]:
 	var arms: Array[Arm] = []
 	for arm in _player._arms:
-		if arm.state == Arm.State.HOLD and is_instance_valid(arm.held) and arm.held is not Snack and arm.held is not Item:
+		if arm.state == Arm.State.HOLD and is_instance_valid(arm.held) and not _comes_to_us(arm.held):
 			arms.append(arm)
 	arms.sort_custom(func(a: Arm, b: Arm) -> bool: return a.grab_order < b.grab_order)
 	var out: Array[Node2D] = []
@@ -121,6 +130,57 @@ func _grabbed() -> Array[Node2D]:
 		if arm.held not in out:
 			out.append(arm.held)
 	return out
+
+
+## Snacks, items, and a tool we're fetching: they don't get carried around.
+func _comes_to_us(thing: Node2D) -> bool:
+	return thing is Snack or thing is Item or (thing is ThrownTool and not (thing as ThrownTool).in_hand)
+
+
+# ---------------------------------------------------------------- throwing tools
+
+## Takes the tool out of this arm's slot, winding up to throw it. False if that can't be done now.
+func draw_tool(arm: Arm) -> bool:
+	if not Game.has(Abilities.TENTACLE) or not Tools.INFO.has(arm.tool) or arm.tool == Tools.NONE \
+			or _player.in_scene or _player.state not in HOLDS_IN or is_eating():
+		return false
+	var thing := THROWN_TOOL.instantiate() as ThrownTool
+	thing.tool = arm.tool
+	thing.player = _player
+	thing.position = _player.position
+	if arm.tool == Tools.SLASH:
+		_player.slash.cancel()
+	tools_out[arm.tool] = thing
+	arm.tool = Tools.NONE
+	_player.get_parent().add_child(thing)
+	attach(arm, thing)
+	thing.grab()
+	arm.wrap = 0.0
+	wind_up(arm)
+	_player.tools_changed.emit()
+	return true
+
+
+## It's back: into the slot it came from, whichever arm fetched it. If that arm was busy
+## without it, it lets go.
+func put_back(tool: StringName) -> void:
+	tools_out.erase(tool)
+	_player.tentacles.apply_loadout()
+	_player.tools_changed.emit()
+
+
+## A tool you took out of its slot in the menu while it was lying around isn't there any more.
+func forget_put_away() -> void:
+	for tool: StringName in tools_out.keys():
+		if Game.has(tool) and tool in Game.loadout.slice(0, Game.arm_count()):
+			continue
+		var thing: ThrownTool = tools_out[tool]
+		tools_out.erase(tool)
+		for arm in arms_on(thing):
+			free_arm(arm)
+		Puff.bubbles(thing.get_parent(), thing.global_position, 6)
+		thing.queue_free()
+		_player.tools_changed.emit()
 
 
 # ---------------------------------------------------------------- holding, eating, throwing
@@ -136,7 +196,7 @@ func update_hold(arm: Arm, delta: float) -> void:
 		arm.state = Arm.State.RETRACT
 		return
 	# (You keep hold while grappling, hanging or latched with another arm.)
-	if _player.state not in [State.NORMAL, State.CLING, State.CEILING, State.LEAN, State.SPAN, State.CORNER, State.GRAPPLE, State.HANG, State.LATCH, State.HEALING]:
+	if _player.state not in HOLDS_IN:
 		release(arm)
 		return
 	arm.length = _player.global_position.distance_to(held.global_position)
@@ -150,12 +210,23 @@ func update_hold(arm: Arm, delta: float) -> void:
 		if arm.hold_t >= _player.tether_time or arm.length > limit:
 			release(arm)
 		return
+	if arm.hold_t == 0.0 and held.has_method("charges_when_caught") and _player._pressed(arm.action):
+		if _can_dribble(held):
+			arm.charge_t = 0.0
+			arm.clicks = 0
+		else:
+			wind_up(arm)
+		arm.caught_it_so = true
+	if arm.charge_t >= 0.0:
+		_keep_winding_up(arm, delta)
+		if arm.state != Arm.State.HOLD:
+			return
 	if arm != arms_on(held)[0]:
 		return
 	var creature := held.has_method("set_arms")
 	var edible: bool = held.call("can_be_eaten")
 	arm.hold_t += delta
-	if held == meal() or (edible and not creature):
+	if charging(held) == null and (held == meal() or (edible and not creature)):
 		var mouth := _player.global_position + Vector2(_player.facing * 6.0, 4.0)
 		held.set("hold_point", mouth)
 		if held.global_position.distance_to(mouth) < _player.eat_reach or arm.eat_t > 0.0:
@@ -171,7 +242,7 @@ func update_hold(arm: Arm, delta: float) -> void:
 				if held.has_method("chomped"):
 					held.call("chomped")
 	else:
-		if edible:
+		if edible and charging(held) == null:
 			return  # too weak to struggle, waiting its turn to be eaten
 		var limit := _player.hold_break_time
 		if held is Creature:
@@ -181,12 +252,17 @@ func update_hold(arm: Arm, delta: float) -> void:
 			release(arm)
 
 
-## It's all gone (or in your bag, if it's an item).
+## It's all gone (or in your bag, if it's an item, or in its slot, if it's a tool).
 func _eat(arm: Arm, enemy: Node2D) -> void:
 	if enemy is Item:
 		free_arm(arm)
 		_player.visual.squash(Vector2(1.2, 0.85))
 		(enemy as Item).take(_player)
+		return
+	if enemy is ThrownTool:
+		free_arm(arm)
+		_player.visual.squash(Vector2(1.2, 0.85))
+		(enemy as ThrownTool).come_back()
 		return
 	var ink_gain: float = enemy.get("ink_value")
 	var healed: int = enemy.call("get_eaten")
@@ -223,9 +299,92 @@ func _aim_throw() -> Vector2:
 	return Vector2(ix, 0) if ix != 0 else _player._aim_direction(_player.state)
 
 
+## Seconds to wind up for a full throw. 0: it's as light as a pebble and flies at once.
+func charge_time(thing: Node2D) -> float:
+	return thing.call("throw_charge_time") if thing.has_method("throw_charge_time") else 0.0
+
+
+## The arm that's winding up to throw this.
+func charging(thing: Node2D) -> Arm:
+	for arm in _player._arms:
+		if arm.state == Arm.State.HOLD and arm.charge_t >= 0.0 and arm.held == thing:
+			return arm
+	return null
+
+
+## Press the arm that carries something: light things fly at once. Anything heavier than a
+## pebble waits until you let go, and the longer you hold, the further it goes.
+func wind_up(arm: Arm) -> void:
+	if _can_dribble(arm.held):
+		dribble(arm)
+	elif charge_time(arm.held) <= 0.0:
+		throw(arm.held)
+	elif charging(arm.held) == null:
+		arm.charge_t = 0.0
+		arm.clicks = 0
+		arm.caught_it_so = false
+
+
+## Holding down with the ball on an arm: pats it onto the floor. As long as you keep the arm's key
+## down, it takes the ball again when it comes back up, and so on.
+func _can_dribble(thing: Node2D) -> bool:
+	return thing is Ball and _player._input_y() > 0 and _player.is_on_floor()
+
+
+func dribble(arm: Arm) -> void:
+	var ball := arm.held as Ball
+	for a in arms_on(ball):
+		free_arm(a)
+		a.cd = 0.0
+	arm.dribbles = true
+	ball.pat_down(Ball.pat(_player.velocity.x, _player.facing))
+	charge.pat()
+
+
+## After a dribble: it's back up, and the key is still down. (Not if somebody else got it, or it
+## rolled out of reach: then the arm mustn't shoot out for it later.)
+func keep_dribbling(arm: Arm) -> void:
+	var ball := get_tree().get_first_node_in_group(Ball.GROUP) as Ball
+	if not _player._pressed(arm.action) or arm.state not in [Arm.State.IDLE, Arm.State.RETRACT] \
+			or ball == null or ball.holder != null or ball.dead or ball.thrown_by != _player \
+			or ball.global_position.distance_to(_player.global_position) > _player.tentacle_range:
+		arm.dribbles = false
+		return
+	if ball.is_back_up():
+		arm.dribbles = false
+		arm.buffer_t = _player.action_buffer_time
+
+
+func _keep_winding_up(arm: Arm, delta: float) -> void:
+	arm.charge_t += delta
+	if _can_dribble(arm.held) and arm.charge_t >= PAT_TIME:
+		dribble(arm)
+		return
+	var clicks := mini(ThrowCharge.CLICKS, floori(arm.charge_t / charge_time(arm.held) * ThrowCharge.CLICKS + 0.01))
+	if clicks > arm.clicks:
+		arm.clicks = clicks
+		charge.click(arm.held, clicks)
+	if _player._pressed(arm.action):
+		return
+	if _can_dribble(arm.held):
+		dribble(arm)
+	elif arm.caught_it_so and clicks == 0:
+		arm.charge_t = -1.0  # that was only the press that caught it
+	else:
+		throw(arm.held)
+
+
+## How much of a full throw it would be now.
+func _power(thing: Node2D) -> float:
+	if charge_time(thing) <= 0.0:
+		return 1.0
+	var arm := charging(thing)
+	return ThrowCharge.POWER[arm.clicks if arm != null else 0]
+
+
 ## How fast it would fly, and where to, if you threw it now.
 func throw_velocity(thing: Node2D) -> Vector2:
-	var speed := _player.throw_speed
+	var speed := _player.throw_speed * _power(thing)
 	if thing.has_method("throw_speed_mult"):
 		speed *= thing.call("throw_speed_mult")
 	return _aim_throw() * speed + Vector2(0.0, -60.0)
@@ -234,10 +393,15 @@ func throw_velocity(thing: Node2D) -> Vector2:
 ## Flings it where you point, off every arm that holds it.
 func throw(thing: Node2D) -> void:
 	var velocity := throw_velocity(thing)
+	var arm := charging(thing)
+	var clicks := arm.clicks if arm != null else 0
 	for a in arms_on(thing):
 		free_arm(a)
+		if thing is Ball:
+			a.cd = 0.0  # you can have it back at once
 	thing.call("throw", velocity)
 	_player.visual.squash(Vector2(1.2, 0.85))
+	charge.let_go(clicks, velocity.normalized())
 
 
 ## Let go of what this arm holds. If it's being carried, every arm on it lets go;
@@ -260,6 +424,7 @@ func release(arm: Arm) -> void:
 func free_arm(arm: Arm) -> void:
 	arm.held = null
 	arm.eat_t = 0.0
+	arm.charge_t = -1.0
 	arm.state = Arm.State.RETRACT
 	arm.cd = _player.tentacle_recovery  # short beat before this arm is ready again
 
@@ -274,7 +439,7 @@ func apply_leash() -> void:
 		var from_held := _player.global_position - arm.held.global_position
 		var over := from_held.length() - _player.tentacle_range
 		var out := from_held.normalized()
-		if arm.held is not Snack and arm.held is not Item:
+		if not _comes_to_us(arm.held):
 			var carried := is_carried(arm.held)
 			var taut := _player.tentacle_range if carried else maxf(_player.tether_snap, arm.near + 30.0)
 			var loose := taut - 30.0 if carried else maxf(taut * 0.55, arm.near)
@@ -318,6 +483,8 @@ func arrange() -> void:
 		if thing == eaten or not is_carried(thing):
 			taken.append(_drawn_rect(thing))
 	var dir := _player._pointing().normalized()
+	if alone and things[0] is Ball and dir.y > 0.0 and _player.is_on_floor():
+		dir = Vector2(signf(dir.x), 0)  # about to dribble: not into the floor
 	if dir == Vector2.ZERO:
 		dir = Vector2(_player.facing, 0)
 	var up := signf(dir.rotated(-0.1).y - dir.rotated(0.1).y)
@@ -329,6 +496,9 @@ func arrange() -> void:
 			continue
 		var half: Vector2 = thing.call("half_size")
 		var reach := _player.hold_distance + maxf(half.x - 15.0, 0.0)  # keep big ones clear of us
+		var winding := charging(thing)
+		if winding != null:
+			reach -= 3.0 + 4.0 * winding.clicks  # drawn back a bit further with every click
 		var spot := _hold_offset(dir, reach, half)
 		if not alone:
 			var best := INF

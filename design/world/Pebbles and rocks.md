@@ -5,11 +5,11 @@ tags: [object]
 
 **Rocks**, or boulders, are bigger. Five lie in the den in [[The way out]] and one in the trench of [[The reef]]. They come down when [[Kresnek the Devourer|Kresnek]] slaps the wall in [[Kresnek's den]].
 - Dust and a shadow show where one will land. Blocks and the [[Shell shield]] stop them.
-- Up to five stay lying around in the eel's den. Thrown, they do 12 damage and break. Three of them get through any [[Breakable walls|breakable wall]].
+- Up to five stay lying around in the eel's den. Thrown, they do 12 damage and break. They're heavy: hold the button to wind up for a far throw (see [[Tentacles]]). Three of them get through any [[Breakable walls|breakable wall]].
 - The eel kicks them around as it swims through. Then they hurt you: 1 mask.
 
 **Whose is it?** What somebody else threw or kicked hurts you. [[Slash]] it back and it's yours: it can't hurt you, only them. A [[Rock thrower]] throws pebbles at you all the time. [[Radula]] catches what you throw while she isn't attacking.
 
-The ball in [[Pebble ball]] is thrown the same way, but it bounces, never breaks and hurts nobody.
+The ball in [[Pebble ball]] is heavy too, but it bounces, never breaks and hurts nobody.
 
 Both work for the [[Hoop game]] and any other [[Hoops]].

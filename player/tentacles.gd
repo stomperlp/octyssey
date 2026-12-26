@@ -86,9 +86,13 @@ func make_arms() -> Array[Arm]:
 
 
 ## Match the arms to the tools picked in the menu. An arm that was busy lets go.
+## (One whose tool has been thrown is bare until it's back.)
 func apply_loadout() -> void:
+	_player.carrying.forget_put_away()
 	for arm in _player._arms:
 		var tool := Game.loadout[arm.index] if arm.index < Game.arm_count() else Tools.LOCKED
+		if _player.carrying.tools_out.has(tool):
+			tool = Tools.NONE
 		if arm.tool == tool:
 			continue
 		arm.tool = tool
@@ -109,7 +113,8 @@ func apply_loadout() -> void:
 
 
 ## A bare tentacle's key is a toggle: press to lash it out, press again to pull
-## it back. If it's carrying something, that always throws it where you aim.
+## it back. If it's carrying something, that always throws it where you aim: at once if it's
+## light, and when you let go if it's heavier (see Carrying.wind_up).
 func press(arm: Arm) -> void:
 	match arm.state:
 		Arm.State.EXTEND:
@@ -117,10 +122,12 @@ func press(arm: Arm) -> void:
 		Arm.State.HOLD:
 			if not is_instance_valid(arm.held) or _player.carrying.is_eating():
 				return
+			if arm.held is ThrownTool and not (arm.held as ThrownTool).in_hand:
+				return  # on its way back to its slot
 			if arm.held == _player.carrying.meal() and arm.hold_t < Carrying.MEAL_COMING:
 				return  # on its way to our mouth: pressing again means the same thing
 			if _player.carrying.is_carried(arm.held) and arm.held.has_method("throw"):
-				_player.carrying.throw(arm.held)
+				_player.carrying.wind_up(arm)
 			else:
 				_player.carrying.release(arm)  # not enough arms to lift it: just this one lets go
 		Arm.State.ATTACHED:
@@ -137,6 +144,8 @@ func press(arm: Arm) -> void:
 ## Fires every arm whose key was pressed (or buffered).
 func try_pressed() -> void:
 	for arm in _player._arms:
+		if arm.dribbles:
+			_player.carrying.keep_dribbling(arm)
 		if arm.buffer_t > 0.0:
 			_try(arm)
 
@@ -275,12 +284,12 @@ func _seek(things: Array[Node2D], dir: Vector2, snacks := true, only_items := fa
 	for thing in things:
 		if (thing is Snack and not snacks) or (only_items and not _is_at_our_feet(thing)):
 			continue
-		var spread := PI / 4.0 if is_hook(thing) else _player.tentacle_aim_help
+		var spread := PI / 4.0 if is_hook(thing) else PI if thing is Ball and (thing as Ball).is_loose() else _player.tentacle_aim_help
 		var to := _nearest_part(thing)
 		var angle := minf(absf(dir.angle_to(to)), absf(dir.angle_to(thing.global_position - _player.global_position)))
 		if to.length() > _player.tentacle_range or (to.length() > touching and angle > spread + 0.02):
 			continue
-		var cost := to.length() + angle / spread * 60.0 + (100.0 if thing is Snack else 0.0) - (45.0 if thing is Creature else 20.0 if thing is Item else 0.0) \
+		var cost := to.length() + angle / spread * 60.0 + (100.0 if thing is Snack else 0.0) - (45.0 if thing is Creature else 20.0 if thing is Item or thing is ThrownTool else 0.0) \
 				+ (50.0 if thing is Creature and (thing as Creature).is_wary() else 0.0)
 		if thing == _player.marker.grab_target:
 			cost -= 15.0  # don't flicker between two that are about as good
@@ -412,10 +421,10 @@ func _home_in(arm: Arm, delta: float) -> void:
 	var to := thing.global_position - _player.global_position
 	if to.length() > 1.0:
 		var turn := arm.dir.angle_to(to)
-		if not is_hook(thing):
+		if not is_hook(thing) and not (thing is Ball and (thing as Ball).is_loose()):
 			turn = clampf(turn, -_player.tentacle_homing * delta, _player.tentacle_homing * delta)
 		arm.dir = arm.dir.rotated(turn)
-	arm.length += _player.tentacle_speed * delta
+	arm.length += _player.tentacle_speed * delta * (thing.call("arm_speed_mult") if thing.has_method("arm_speed_mult") else 1.0)
 	var near := _nearest_part(thing)
 	if arm.length > _player.tentacle_range + _player.tether_slack:
 		arm.state = Arm.State.RETRACT

@@ -63,24 +63,39 @@ func hint() -> String:
 	return "Move: look around   %s: %s" % [Settings.keys_text("jump"), "closer" if zoom < NEAR else "all of it"]
 
 
+## A room can have 200,000 tiles, so this isn't done tile by tile: what you've seen has one bit
+## for each tile, and a whole byte of it is turned into eight pixels at once.
 func _paint(file: String, room: Dictionary) -> void:
 	var room_size: Vector2i = room["size"]
-	var image := Image.create_empty(room_size.x + 2, room_size.y + 2, false, Image.FORMAT_RGBA8)
-	var water := WATER_HERE if file == _here else WATER
-	var area := Rect2i()
-	for y in room_size.y:
-		for x in room_size.x:
-			var tile := Vector2i(x, y)
-			if not WorldMap.has_seen(room, tile):
-				continue
-			image.set_pixelv(tile + Vector2i.ONE, water)
-			area = Rect2i(tile, Vector2i.ONE) if not area.has_area() else area.merge(Rect2i(tile, Vector2i.ONE))
-			for way in NEIGHBORS:
-				if not WorldMap.has_seen(room, tile + way):
-					image.set_pixelv(tile + way + Vector2i.ONE, WALL)
-	if area.has_area():
-		_pictures[file] = ImageTexture.create_from_image(image)
-		_areas[file] = Rect2(area.position + WorldMap.ROOMS[file], area.size)
+	var seen: PackedByteArray = room["seen"]
+	var water := _colored(seen, room_size, WATER_HERE if file == _here else WATER)
+	var area := water.get_used_rect()
+	if not area.has_area():
+		return
+	var wall := _colored(seen, room_size, WALL)
+	var picture := Image.create_empty(room_size.x + 2, room_size.y + 2, false, Image.FORMAT_RGBA8)
+	for way in NEIGHBORS:
+		picture.blend_rect(wall, area, area.position + Vector2i.ONE + way)
+	picture.blend_rect(water, area, area.position + Vector2i.ONE)
+	_pictures[file] = ImageTexture.create_from_image(picture)
+	_areas[file] = Rect2(area.position + WorldMap.ROOMS[file], area.size)
+
+
+## What you've seen of a room in this color, the rest see-through.
+func _colored(seen: PackedByteArray, room_size: Vector2i, color: Color) -> Image:
+	var eight: Array[PackedByteArray] = []  # for every possible byte, what its pixels look like
+	for bits in 256:
+		var pixels := PackedByteArray()
+		pixels.resize(32)
+		for i in 8:
+			if (bits >> i) & 1:
+				pixels.encode_u32(i * 4, color.to_abgr32())
+		eight.append(pixels)
+	var data := PackedByteArray()
+	for bits in seen:
+		data.append_array(eight[bits])
+	data.resize(room_size.x * room_size.y * 4)
+	return Image.create_from_data(room_size.x, room_size.y, false, Image.FORMAT_RGBA8, data)
 
 
 ## Everything you've seen so far, in tiles.

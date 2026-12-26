@@ -3,13 +3,15 @@ tags: [room]
 ---
 The first room outside the cave, right behind [[The mouth of the cave]]. You come out in the middle of it, in a passage through a cliff, and can go either way. Large and open: rocks and [[Coral]] to jump around on, climb and explore. Most of it takes only [[Suckers]].
 
+By far the largest room: 1056 × 198 tiles, 33 screens wide and 11 high. Running from the start to [[The arena]] takes about a minute and a half. How that stays quick: [[Big rooms and pictures]].
+
 **Leads to:** [[The mouth of the cave]] (on the ledge at the start), [[The hoops]] (one step below it), [[The arena]] (far right)
 **Rest:** big [[Save holes|save holes]] at the start, past the trench and at the far left, a small one in the nook
 
 # To the right
 - **The cliff:** where you come out. Steps lead down to the sea floor.
 - **The coral garden:** the first things to climb, with weak enemies.
-- **The arch:** go over the top, or crawl along its underside above the [[Spikes]]. There's something in its belly.
+- **The arch:** go over the top, or crawl along its underside above the [[Spikes]], or hop from stone to stone below. There's something in its belly.
 - **The needle:** a tall rock in the middle. Climb it with [[Suckers]]: under each ledge, plant a [[Tentacles|tentacle]] and it carries you around the edge. The [[Ink dash]] is at the top.
 - **The trench:** deep, with [[Urchin|urchins]] at the bottom.
 - **The far side:** plates of rock above each other, to crawl around. [[Slick walls|Slick]] in one spot.
@@ -43,9 +45,9 @@ As large as the right half. No new ability here, so it's for whoever likes to lo
 > - In the honeycomb, just inside on the ground, a normal wall that looks like rock: 15 pearls.
 
 # Who lives here
-**With attacks:** [[Rock thrower]] (5), [[Urchin]] (6), [[Snapper]] (4), [[Puffer]] (3), [[Lancer]] (2), [[Horseshoe crab]] (2)
-**Without:** [[Sea slug]] (21), [[Jellyfish]] (10), [[Shrimp]] (6), [[Guppy]] (4), [[Waddler]] (4)
-**Leaves you alone if you do too:** a [[Manta ray]] on each side, over the trench and over the basin
+**With attacks:** [[Snapper]] (13), [[Urchin]] (10), [[Puffer]] (8), [[Rock thrower]] (8), [[Lancer]] (6), [[Horseshoe crab]] (6)
+**Without:** [[Sea slug]] (35), [[Jellyfish]] (26), [[Shrimp]] (18), [[Guppy]] (14), [[Waddler]] (12)
+**Leaves you alone if you do too:** three [[Manta ray|manta rays]], over the arch, over the trench and over the basin
 
 [[Plankton]] and [[Pebbles and rocks|pebbles]] all over.
 

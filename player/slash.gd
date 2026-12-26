@@ -7,6 +7,7 @@ extends Polygon2D
 const State := Player.State
 const REACH := Vector2(42, 44)  # how far it sits from the body
 const FADE_TIME := 0.12
+const AWAY := 0.35  # what it hits also flies off away from us, this much compared to where we slash
 const LANES := 5  # it's cut into this many strips, and each stops at the first wall
 
 var cooldown := 0.0
@@ -130,7 +131,7 @@ func _hit(target: Object) -> void:
 	var held := not _player.carrying.arms_on(target).is_empty()
 	var grabbed := held or _player.is_riding(target as Node2D)
 	if target.has_method("take_hit"):
-		target.call("take_hit", Debug.hit(_player.attack_damage), direction)
+		target.call("take_hit", Debug.hit(_player.attack_damage), _knocks(target as Node2D))
 		_push_back(true, not grabbed)
 	elif target is Breakable:
 		if (target as Breakable).strike(Breakable.Kind.NORMAL):
@@ -141,15 +142,25 @@ func _hit(target: Object) -> void:
 		# Pebbles: knocked flying like a throw (but not one you're carrying)
 		if held:
 			return
-		var launch := direction * _player.pebble_hit_speed
+		var launch := _knocks(target as Node2D) * _player.pebble_hit_speed
 		if direction.x != 0.0:
 			launch.y -= 60.0
+			if _player.is_on_floor():
+				launch.y = minf(launch.y, -60.0)  # not into the floor
 		target.call("slash_hit", launch)
 		_push_back(false, not grabbed)
 		Game.hit_stop(0.03)
 		_player.shake(2.0)
 	elif target is Node and (target as Node).is_in_group("pogo"):
 		_push_back(false, true)
+
+
+## Which way that sends it: where we slash, and a little away from us. What somebody threw at us
+## goes straight back, or it would fly over their head.
+func _knocks(target: Node2D) -> Vector2:
+	if target is Pebble and (target as Pebble).thrower != null:
+		return direction
+	return (direction + (target.global_position - _player.global_position).normalized() * AWAY).normalized()
 
 
 ## It hit something: we bounce off what's below us. Other than that, hitting never changes

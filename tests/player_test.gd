@@ -1088,6 +1088,7 @@ func _run_planted_and_pebbles() -> void:
 	var hp := target.health
 	await tap("arm_3")
 	var thrown_speed := rock.linear_velocity.length()
+	check("a pebble needs no winding up", player.carrying.charge_time(rock) == 0.0)
 	check("pressing again flings the pebble (%.0f px/s)" % thrown_speed, thrown_speed > 400.0 and not rock.is_held())
 	var hurt := false
 	for i in 40:
@@ -1322,7 +1323,14 @@ func _run_weight_classes() -> void:
 	await tap("arm_3")
 	await frames(18)
 	check("small enemy: one arm picks it up", small.is_held())
-	await tap("arm_3")
+	Input.action_press("arm_3")
+	await frames(3)
+	var before_click := player.carrying.throw_velocity(small).x
+	await frames(roundi(small.throw_charge_time() * 60.0) + 1)
+	check("it's heavier than a pebble: holding the key winds up (%.0f, then %.0f px/s)" % [before_click, player.carrying.throw_velocity(small).x],
+		small.is_held() and player._arms[2].clicks == ThrowCharge.CLICKS and player.carrying.throw_velocity(small).x > before_click * 2.0)
+	Input.action_release("arm_3")
+	await frames(2)
 	check("...and throws it (%.0f px/s)" % small.velocity.length(), not small.is_held() and small.velocity.x > 300.0)
 	# it skims, lands and stays put instead of sliding
 	for i in 90:
@@ -1374,7 +1382,8 @@ func _run_weight_classes() -> void:
 	await tap("arm_4")
 	await frames(12)
 	var both := brute.is_held()
-	await tap("arm_4")
+	await hold("arm_4", roundi(brute.throw_charge_time() * 60.0) + 3)
+	await frames(2)
 	check("pressing either arm throws it (%.0f px/s)" % brute.velocity.x, both and not brute.is_held()
 		and brute.velocity.x > 200.0 and player.carrying.arms_on(brute).is_empty())
 	await frames(40)
@@ -2213,6 +2222,29 @@ func _run_two_tentacles() -> void:
 	c.queue_free()
 	await frames(30)
 
+	# --- what it hits also flies off a bit away from you: up if it's above you, down if it's below
+	var flew: Array[Vector2] = []
+	for side: float in [-18.0, 0.0, 18.0]:
+		rock = PEBBLE_SCENE.instantiate() as Pebble
+		level.add_child(rock)
+		_teleport(Vector2(4 * TILE, ground_y - 60.0))
+		player.velocity = Vector2.ZERO
+		player.facing = 1
+		await frames(int(player.attack_cooldown * 60.0) + 2)
+		_teleport(Vector2(4 * TILE, ground_y - 60.0))
+		player.facing = 1
+		rock.teleport(player.global_position + Vector2(40, side))
+		Input.action_press("arm_2")
+		await frames(2)
+		Input.action_release("arm_2")
+		flew.append(rock.linear_velocity)
+		rock.queue_free()
+		await frames(2)
+	check("a slashed pebble also flies a bit away from you (%s)" % str(flew.map(func(v: Vector2) -> Vector2: return v.round())),
+		flew[0].y < flew[1].y - 40.0 and flew[1].y < flew[2].y - 40.0 and flew.all(func(v: Vector2) -> bool: return v.x > 600.0))
+	_teleport(Vector2(4 * TILE, ground_y))
+	await frames(40)
+
 	# --- a pebble you're holding isn't knocked away by your own slash
 	rock = PEBBLE_SCENE.instantiate() as Pebble
 	level.add_child(rock)
@@ -2746,6 +2778,7 @@ func _run_ink() -> void:
 	check("slash an enemy while holding it (%d -> %d)" % [hp, c.health], c.health < hp and c.is_held())
 	Input.action_release("arm_3")
 	await tap("arm_3")
+	await frames(2)
 	check("pressing again throws it", is_instance_valid(c) and not c.is_held())
 	c.queue_free()
 	await frames(30)

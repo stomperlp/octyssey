@@ -60,4 +60,4 @@ You're supposed to be late. Beating them takes practice: half of them are out 21
 An animation where hundreds of them swarm. For now it's a simple crowd: `amount` on the Swarm node in the room sets how many.
 
 # Placeholders
-There's only a placeholder text for each case. Ideas: [[Radula]] waits in the next room and treats you differently, siblings remember it when you meet them again, [[Clara-Marie]] says something about it.
+There's only a placeholder text for each case, and [[Radula]] in the next room is slightly faster and says other things if you were early. Ideas: siblings remember it when you meet them again, [[Clara-Marie]] says something about it.

@@ -15,7 +15,7 @@ A crab with one oversized claw. Rears it back over its shell, then swipes in fro
 
 # Where
 - [[The way out]]: four in the fight
-- [[The reef]]: four, one of them on top of the needle
+- [[The reef]]: 13, one of them on top of the needle
 - [[The arena]]: two
 
 # See also

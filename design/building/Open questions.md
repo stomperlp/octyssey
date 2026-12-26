@@ -10,6 +10,7 @@ What the testers found in December 2026 and nobody has decided yet. Everything t
 - **The secret of [[The hoops]]** gives 300 pearls. Too many?
 - **Where to find the [[Double jump]] and the [[Fast fall]].** An idea: the fast fall in the left half of [[The reef]], with one of the strong [[Currents]] on the way there. The double jump later, because it makes many jumps easier.
 - **Which of the [[Creature ideas]]** come into the world
+- **[[Achievements]]:** the names and texts, which ones there should be, and whether they give you anything. So far they're only for show.
 - **What [[Pia]] says**, who she is, and what beating her at her best could be good for
 
 **Known, and left like that**

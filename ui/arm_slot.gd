@@ -8,14 +8,31 @@ const IDLE := Color(0.65, 0.65, 0.7)
 const FRAME_CARRIED := Color(1.0, 0.55, 0.8)
 const FRAME_PARTLY := Color(0.55, 0.6, 1.0)
 
+var _away := TextureRect.new()  # the tool that belongs here, while it's lying around somewhere
+
 @onready var _slot: TextureRect = $Slot
 @onready var _tool: TextureRect = $Tool
 @onready var _thing: ThingIcon = $Thing
 @onready var _key: Label = $Key
 
 
-func set_tool(tool: StringName, key: String) -> void:
-	_tool.texture = Tools.icon(tool)
+func _ready() -> void:
+	_away.name = "Away"
+	_away.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_away.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_away.position = Vector2(27, 27)
+	_away.size = Vector2(18, 18)
+	_away.modulate = Color(1.0, 1.0, 1.0, 0.6)
+	_away.visible = false
+	add_child(_away)
+
+
+## `away`: it has been thrown, so for now this is a bare tentacle.
+func set_tool(tool: StringName, key: String, away := false) -> void:
+	_tool.texture = Tools.icon(Tools.NONE if away else tool)
+	if away:
+		_away.texture = Tools.icon(tool)
+	_away.visible = away
 	_key.text = key
 
 
